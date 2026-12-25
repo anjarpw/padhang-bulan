@@ -8,8 +8,7 @@ import { KindSwatch } from './KindSwatch'
 
 type Tool = 'raise' | 'lower' | 'flatten' | 'smooth'
 const TOOLS: Tool[] = ['raise', 'lower', 'flatten', 'smooth']
-/** How many times smoothing goes over a whole selection at one click. */
-const PASSES = 3
+const EVERY = 100 // milliseconds between the passes while Smooth all is held
 
 type Props = {
   area: string
@@ -34,6 +33,7 @@ export function useElevation({ area, mesh, heights, version, onChange }: Props) 
   const [picking, setPicking] = useState<'kind' | 'height' | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set())
   const [fade, setFade] = useState(1) // tiles
+  const [passes, setPasses] = useState(0) // goes up while a held button keeps changing the heights
 
   const present = useMemo(() => [...new Set(mesh?.zones)].sort(), [mesh])
   const only = useMemo(
@@ -67,6 +67,25 @@ export function useElevation({ area, mesh, heights, version, onChange }: Props) 
     return tool === 'flatten' ? { flatten: toReference ? reference : height } : { smooth: true }
   }
 
+  /** Smooths the selection again and again until the button is let go. */
+  const holdSmooth = () => {
+    if (!heights || !only) return
+    const before = heights.units.slice()
+    const pass = () => {
+      reshape(heights, heights.units.slice(), only, { smooth: true })
+      setPasses((n) => n + 1)
+    }
+    pass()
+    const timer = window.setInterval(pass, EVERY)
+    const ends = ['pointerup', 'pointercancel', 'blur']
+    const stop = () => {
+      window.clearInterval(timer)
+      ends.forEach((end) => window.removeEventListener(end, stop))
+      if (heights.units.some((u, i) => u !== before[i])) onChange(before)
+    }
+    ends.forEach((end) => window.addEventListener(end, stop))
+  }
+
   /** Does one thing to the whole selection. */
   const applyAll = (what: Tool) => {
     if (!heights || !only) return
@@ -80,7 +99,7 @@ export function useElevation({ area, mesh, heights, version, onChange }: Props) 
     if (!weight) return
     const to: Change =
       what === 'raise' ? { raise: amount } : what === 'lower' ? { raise: -amount } : what === 'smooth' ? { smooth: true } : { flatten: toReference ? reference : total / weight }
-    for (let pass = 0; pass < (what === 'smooth' ? PASSES : 1); pass++) reshape(heights, heights.units.slice(), only, to)
+    reshape(heights, before, only, to)
     if (heights.units.some((u, i) => u !== before[i])) onChange(before)
   }
 
@@ -114,7 +133,8 @@ export function useElevation({ area, mesh, heights, version, onChange }: Props) 
           {toggled('Strict', strict, () => setStrict(true))}
         </div>
       )}
-      {(tool === 'smooth' || (tool === 'flatten' && !strict)) && slider(`Each stroke: ${share}% of the way`, share, setShare, 10, 100, 10)}
+      {tool === 'smooth' && slider(`Strength: ${share}%`, share, setShare, 10, 100, 10)}
+      {tool === 'flatten' && !strict && slider(`Each stroke: ${share}% of the way`, share, setShare, 10, 100, 10)}
 
       <h2>Amount and level</h2>
       {number('Raise or lower by', amount, setAmount, 0.1, 10)}
@@ -145,10 +165,15 @@ export function useElevation({ area, mesh, heights, version, onChange }: Props) 
       {selected.size > 0 && (
         <>
           {slider(`Soft edge: ${fade} tiles`, fade, setFade, 0, 6, 0.5)}
-          <small>Brushes only touch the lit ground. Or change all of it at once:</small>
+          <small>Brushes only touch the lit ground. Or change all of it at once; hold Smooth all to keep smoothing:</small>
           <div className="grid">
             {TOOLS.map((t) => (
-              <button key={t} onClick={() => applyAll(t)}>
+              <button
+                key={t}
+                onPointerDown={(e) => t === 'smooth' && e.button === 0 && holdSmooth()}
+                // a smoothing click from the keyboard has no pointer to hold, and does one pass
+                onClick={(e) => (t !== 'smooth' || e.detail === 0) && applyAll(t)}
+              >
                 {t[0].toUpperCase() + t.slice(1)} all
               </button>
             ))}
@@ -162,7 +187,7 @@ export function useElevation({ area, mesh, heights, version, onChange }: Props) 
             ? 'The right button does the opposite.'
             : tool === 'flatten'
               ? `Flattens to ${toReference ? 'the reference height' : 'the height in the middle of the brush where the stroke starts'}.`
-              : 'Evens out bumps and edges.'}
+              : 'Evens out bumps and edges for as long as you hold the button.'}
       </small>
     </>
   )
@@ -172,7 +197,7 @@ export function useElevation({ area, mesh, heights, version, onChange }: Props) 
       key={area}
       mesh={mesh}
       heights={heights}
-      version={version}
+      version={version + passes}
       diameter={picking ? null : diameter}
       hard={tool === 'flatten' && strict}
       peak={tool === 'smooth' || (tool === 'flatten' && !strict) ? share / 100 : 1}

@@ -30,6 +30,7 @@ type Props = {
 }
 
 const RING = 64
+const EVERY = 40 // milliseconds between the passes of a held smoothing brush
 const LIT = new THREE.Color(0xffe08a)
 /** A colour of the selected ground. */
 const lit = (colour: string) => `#${new THREE.Color(colour).lerp(LIT, 0.3).getHexString()}`
@@ -162,14 +163,18 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
       render()
     }
 
-    type Stroke = { before: Float32Array; cover: Float32Array; last: [number, number]; diameter: number; change: Change }
+    type Stroke = { before: Float32Array; cover: Float32Array; last: [number, number]; at: [number, number]; diameter: number; change: Change; timer?: number }
     let stroke: Stroke | null = null
     let held: { x: number; y: number } | null = null // the middle button's last place
-    const move = (to: [number, number]) => {
+    /** Brushes from where it brushed last to where the pointer is now. */
+    const paint = () => {
       const { hard, peak, only } = latest.current
-      const { before, cover, last: from, diameter, change } = stroke!
+      const { before, cover, last: from, at: to, diameter, change } = stroke!
+      // smoothing works on what it has already smoothed, so it goes on for as long as the button is down
+      const again = 'smooth' in change
+      if (again) cover.fill(0)
       brushCover(heights, cover, from, to, diameter, peak, hard, only)
-      reshape(heights, before, cover, change)
+      reshape(heights, again ? heights.units.slice() : before, cover, change)
       stroke!.last = to
       // a corner changes the slope of what is up to a tile or two further off
       const reach = diameter / 2 + 3
@@ -186,8 +191,9 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
       if (!at) return
       const { diameter, change, onPick } = latest.current
       if (diameter === null) return onPick(at)
-      stroke = { before: heights.units.slice(), cover: new Float32Array(heights.units.length), last: at, diameter, change: change(heightAt(heights, ...at), event.button === 2) }
-      move(at)
+      stroke = { before: heights.units.slice(), cover: new Float32Array(heights.units.length), last: at, at, diameter, change: change(heightAt(heights, ...at), event.button === 2) }
+      paint()
+      if ('smooth' in stroke.change) stroke.timer = window.setInterval(paint, EVERY)
       showRing(at)
     }
     const moved = (event: PointerEvent) => {
@@ -207,13 +213,17 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
         return
       }
       const at = pick(event)
-      if (stroke && at) move(at)
+      if (stroke && at) {
+        stroke.at = at
+        if (stroke.timer === undefined) paint()
+      }
       showRing(at)
     }
     const up = () => {
       held = null
       if (!stroke) return
-      const { before } = stroke
+      const { before, timer } = stroke
+      window.clearInterval(timer)
       stroke = null
       if (heights.units.some((u, i) => u !== before[i])) latest.current.onStroke(before)
     }
@@ -242,6 +252,8 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     element.addEventListener('pointermove', moved)
     element.addEventListener('pointerup', up)
     element.addEventListener('pointercancel', up)
+    element.addEventListener('lostpointercapture', up)
+    window.addEventListener('blur', up)
     element.addEventListener('pointerleave', leave)
     element.addEventListener('wheel', wheel, { passive: false })
     element.addEventListener('contextmenu', menu)
@@ -260,6 +272,8 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
 
     return () => {
       refresh.current = null
+      window.clearInterval(stroke?.timer)
+      window.removeEventListener('blur', up)
       observer.disconnect()
       window.removeEventListener('keydown', key)
       cancelAnimationFrame(frame)
