@@ -9,7 +9,11 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "make:bagus": "node tools/make-bagus.mjs",
+    "make:house": "node tools/make-house.mjs",
+    "make:plans": "node tools/make-plans.mjs",
+    "make:trees": "node tools/make-trees.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

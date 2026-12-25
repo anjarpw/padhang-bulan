@@ -91,12 +91,18 @@ test('he walks in 8 directions, slides along walls, and never cuts corners', () 
   expect(walk(desa, open, 0, -1)).toMatchObject({ to: { x: 56, z: 46 }, facing: 'N' })
   const besideHouse = { x: 46, z: 42 } // the house is to the west
   expect(walk(desa, besideHouse, -1, -1)).toMatchObject({ to: { x: 46, z: 41 }, facing: 'N' })
-  expect(walk(desa, { x: 46, z: 46 }, -1, -1)).toMatchObject({ to: { x: 45, z: 46 }, facing: 'W' }) // around the corner
+  expect(walk(desa, { x: 44, z: 44 }, -1, 0)).toMatchObject({ to: { x: 43, z: 44 }, facing: 'W' })
+})
+
+test('he can step onto the terrace of a house, but not through the walls or chairs', () => {
+  for (let z = 46; z > 43; z--) expect(desa.canStep({ x: 42, z }, { x: 42, z: z - 1 })).toBe(true)
+  expect(desa.standingLevel({ x: 42, z: 44 })).toBeCloseTo(desa.standingLevel({ x: 42, z: 47 })! + 0.5, 1)
+  for (const blocked of [{ x: 41, z: 42 }, { x: 40, z: 43 }, { x: 45, z: 43 }]) expect(desa.standingLevel(blocked)).toBeNull()
 })
 
 test('a door opens only when he walks straight at it', () => {
-  expect(walk(desa, { x: 42, z: 46 }, 0, -1)?.exit?.to).toBe('rumah-bagus')
-  expect(walk(desa, { x: 41, z: 46 }, 1, -1)?.exit).toBeNull()
+  expect(walk(desa, { x: 42, z: 43 }, 0, -1)?.exit?.to).toBe('rumah-bagus')
+  expect(walk(desa, { x: 41, z: 43 }, 1, -1)?.exit).toBeNull()
 })
 
 test('houses, water and the edge of the map block Bagus', () => {
@@ -120,4 +126,45 @@ test('the village hill can be climbed from the south but not from the west', () 
   for (let z = 47; z > 30; z--) expect([z, desa.canStep({ x: 56, z }, { x: 56, z: z - 1 })]).toEqual([z, true])
   const row = line(45, 28, 1, 0, 12)
   expect(row.slice(1).every((t, i) => desa.canStep(row[i], t))).toBe(false)
+})
+
+const SHAPES = ['house', 'house-kecil', 'house-lebar', 'house-sayap-kanan', 'house-sayap-kiri', 'house-serambi', 'house-tinggi']
+const houses = SPECS.desa.objects.filter((o) => o.kind === 'house')
+
+test('every house shape stands somewhere in the village', () => {
+  expect(houses.map((h) => h.model).filter((m) => !m!.startsWith('house-plan')).sort()).toEqual(SHAPES)
+})
+
+test('village houses keep apart, off the roads and dry', () => {
+  for (const a of houses) {
+    for (const b of houses) {
+      if (a === b) continue
+      const apart = a.x + a.w + 1 <= b.x || b.x + b.w + 1 <= a.x || a.z + a.d + 1 <= b.z || b.z + b.d + 1 <= a.z
+      expect([a.id, b.id, apart]).toEqual([a.id, b.id, true])
+    }
+    for (let x = a.x; x < a.x + a.w; x++) {
+      for (let z = a.z; z < a.z + a.d; z++) {
+        expect([a.id, x, z, desa.standingLevel({ x, z }) === null || !a.solid!.some((r) => x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d)]).toEqual([a.id, x, z, true])
+        expect([a.id, desa.spec.path!(x + 0.5, z + 0.5) > 0, desa.spec.water!(x + 0.5, z + 0.5) < 0]).toEqual([a.id, true, true])
+      }
+    }
+  }
+})
+
+test('he can walk from the start onto the terrace of every house', () => {
+  const seen = new Set<string>()
+  const queue = [SPECS.desa.start]
+  while (queue.length) {
+    const t = queue.pop()!
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = { x: t.x + dx, z: t.z + dz }
+      if (n.x < -20 || n.x >= 100 || n.z < 0 || n.z >= 100 || seen.has(`${n.x},${n.z}`) || !desa.canStep(t, n)) continue
+      seen.add(`${n.x},${n.z}`)
+      queue.push(n)
+    }
+  }
+  for (const h of houses) {
+    const terrace = [...Array(h.w * h.d).keys()].some((i) => seen.has(`${h.x + (i % h.w)},${h.z + Math.floor(i / h.w)}`))
+    expect([h.id, terrace]).toEqual([h.id, true])
+  }
 })
