@@ -27,11 +27,11 @@ test('each half unit cell is four triangles from its sides to its middle', () =>
   for (let n = 0; n < position.count; n++) expect(position.getY(n)).toBeCloseTo((position.getX(n) * 2 + position.getZ(n)) * LEVEL_HEIGHT)
 })
 
-test('a whole step in the heights is drawn as a slope', () => {
+test('the drawn ground is exactly the ground that is walked on', () => {
   const step = { ...region, heightAt: (x: number) => (x >= 0.5 ? 1 : 0) } as unknown as Region
   const position = buildGround(step, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('position')
   const levelAt = (x: number) => position.getY([...Array(position.count).keys()].find((n) => position.getX(n) === x && position.getZ(n) === 0)!) / LEVEL_HEIGHT
-  expect([0, 0.5, 1].map(levelAt)).toEqual([0.25, 0.75, 1].map((h) => expect.closeTo(h)))
+  expect([0, 0.5, 1].map(levelAt)).toEqual([0, 1, 1])
 })
 
 test('ground colours are averaged with their neighbours, so painted edges are not jagged', () => {

@@ -42,6 +42,7 @@ export type MapConfig = {
     zoning: SourceFile
     elevation: SourceFile
     waterLevel?: SourceFile // greys like elevation; left out, water is at sea level
+    base?: number // the height in units that grey 64 stands for in the height images; left out, 0
     Objects: ObjectDescription[]
     decks?: Deck[]
 }

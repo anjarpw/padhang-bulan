@@ -29,11 +29,11 @@ npm run dev
 
 ## Maps
 
-Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint program and reload. The ground is a grid of cells 0.5 x 0.5 tiles. An image covers the area and the land drawn around it, so keep its size. In the two height images a pixel is a **corner** of a cell, so land N tiles wide is 2N + 1 pixels. In the others a pixel is a whole cell, so it is 2N pixels. Each cell is drawn as four triangles that meet in its middle, at the average height of its four corners. Heights are whole levels, so the drawing blends each corner with its neighbours to hide the steps. Walking goes by the image.
+Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint program and reload. The ground is a grid of cells 0.5 x 0.5 tiles. An image covers the area and the land drawn around it, so keep its size. In the two height images a pixel is a **corner** of a cell, so land N tiles wide is 2N + 1 pixels. In the others a pixel is a whole cell, so it is 2N pixels. Each cell is drawn as four triangles that meet in its middle, at the average height of its four corners. The ground is drawn exactly as the elevation says, so paint slopes smoothly.
 
 | File | What the pixels mean |
 |---|---|
-| `elevation.gif` | Grey minus 64 is the height in levels of 0.5 tiles: 64 is level 0, 78 is the village |
+| `elevation.gif` | One grey is 0.1 units of height. Grey 64 is 0 (12 units on the hill, set by `base` in `areas.ts`), and 134 is the village, 7 units up |
 | `zoning.gif` | Grass `#4c9a2a`, sand `#f2e2b6`, water `#2f6fd6`. Other colors count as the nearest |
 | `water-level.gif` | Height of the water surface, in the same greys as the elevation |
 | `trees.gif` | One tree from `public/models/trees.glb` on every white pixel |

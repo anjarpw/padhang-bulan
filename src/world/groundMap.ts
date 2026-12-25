@@ -5,17 +5,20 @@
 import type { Color, Image } from './gif'
 import type { Rect } from './grid'
 import { randomFrom } from './layout'
-import { mix } from './terrain'
+import { LEVEL_HEIGHT, mix } from './terrain'
 
 export const PIXELS = 2
-/** The grey of level 0, so that ground can go below it. */
+/** The grey of an area's base height, so that ground can go below it. */
 export const ZERO_GREY = 64
+/** How many units of height one grey step is. */
+export const GREY_STEP = 0.1
 
 export type GroundType = 'grass' | 'sand' | 'water'
 export const GROUND_COLORS: Record<GroundType, Color> = { grass: [76, 154, 42], sand: [242, 226, 182], water: [47, 111, 214] }
 
 type Point = { x: number; z: number }
-export type GroundImages = { elevation: Image; zoning: Image; waterLevel?: Image }
+/** `base` is the height in units that ZERO_GREY stands for in this area; left out, 0. */
+export type GroundImages = { elevation: Image; zoning: Image; waterLevel?: Image; base?: number }
 
 /** `extra` is 1 for images of corners. */
 function sized(land: Rect, name: string, image: Image, extra = 0): Image {
@@ -36,15 +39,15 @@ function blend(land: Rect, width: number, height: number, x: number, z: number, 
 }
 
 /**
- * The level of an image of corners. A cell with corners A, B, C, D and middle X, the average of the four,
+ * The level of an image of corners, above the area's base level. A cell with corners A, B, C, D and middle X, the average of the four,
  * is the flat triangles ABX, BCX, CDX and DAX.
  */
-function surface(land: Rect, { width, height, rgb }: Image, x: number, z: number): number {
+function surface(land: Rect, { width, height, rgb }: Image, base: number, x: number, z: number): number {
   const u = clamp((x - land.x) * PIXELS, width - 1)
   const v = clamp((z - land.z) * PIXELS, height - 1)
   const [i, j] = [Math.min(Math.floor(u), width - 2), Math.min(Math.floor(v), height - 2)]
   const [fx, fz] = [u - i, v - j]
-  const at = (di: number, dj: number) => rgb[((j + dj) * width + i + di) * 3] - ZERO_GREY
+  const at = (di: number, dj: number) => base + (rgb[((j + dj) * width + i + di) * 3] - ZERO_GREY) / (LEVEL_HEIGHT / GREY_STEP)
   const [a, b, c, d] = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)]
   // for each side: its two corners, how far along it the point is, and how far in from it
   const sides = [[a, b, fx, fz], [b, c, fz, 1 - fx], [c, d, 1 - fx, 1 - fz], [d, a, 1 - fz, fx]]
@@ -81,10 +84,11 @@ export function groundFrom(land: Rect, images: GroundImages) {
   const zoning = sized(land, 'zoning', images.zoning)
   const water = images.waterLevel && sized(land, 'waterLevel', images.waterLevel, 1)
   const distances = waterDistances(zoning)
+  const base = (images.base ?? 0) / LEVEL_HEIGHT // in levels
   const isSand = (i: number, j: number) => nearest(zoning.rgb, (j * zoning.width + i) * 3) === 'sand'
   return {
-    levelAt: (x: number, z: number) => surface(land, elevation, x, z),
-    waterLevelAt: (x: number, z: number) => (water ? surface(land, water, x, z) : null),
+    levelAt: (x: number, z: number) => surface(land, elevation, base, x, z),
+    waterLevelAt: (x: number, z: number) => (water ? surface(land, water, base, x, z) : null),
     /** How far inside water a point is, in units. Negative on land. */
     waterDistanceAt: (x: number, z: number) => blend(land, zoning.width, zoning.height, x, z, (i, j) => distances[j * zoning.width + i]),
     /** From 0 to 1, soft at the edges of painted sand. */

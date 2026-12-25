@@ -4,7 +4,9 @@ import { GROUND_COLORS, dots, groundFrom, scattered } from './groundMap'
 
 /** An image from rows of RGB colours. */
 const image = (rows: number[][][]): Image => ({ width: rows[0].length, height: rows.length, rgb: Uint8Array.from(rows.flat(2)) })
-const grey = (level: number) => [level + 64, level + 64, level + 64]
+/** A grey is 0.1 units of height, so a level of 0.5 units is five greys. */
+const shade = (value: number) => [value, value, value]
+const grey = (level: number) => shade(64 + level * 5)
 const { grass, sand, water } = GROUND_COLORS
 const WHITE = [255, 255, 255]
 const BLACK = [0, 0, 0]
@@ -34,6 +36,14 @@ test('a cell is four flat triangles around its middle', () => {
   expect(ground.levelAt(10.25, 20.375)).toBe(16.5)
   expect(ground.levelAt(10.125, 20.25)).toBe(15)
   expect(ground.levelAt(10.375, 20.125)).toBe(16) // blending the four corners would give 16.25
+})
+
+test('one grey is 0.1 units, a fifth of a level, and an area may set the height its greys start from', () => {
+  const fine = heights([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]])
+  fine.rgb.set(shade(65), 0)
+  expect(groundFrom(land, { elevation: fine, zoning }).levelAt(10, 20)).toBe(0.2)
+  expect(groundFrom(land, { elevation: fine, zoning, base: 12 }).levelAt(10, 20)).toBe(24.2)
+  expect(groundFrom(land, { elevation, zoning, waterLevel: elevation, base: 12 }).waterLevelAt(10, 20)).toBe(14 + 24)
 })
 
 test('outside the land, the edge corner is used', () => {

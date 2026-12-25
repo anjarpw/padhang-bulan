@@ -95,6 +95,7 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
     elevation: image(config.elevation),
     zoning: image(config.zoning),
     waterLevel: config.waterLevel && image(config.waterLevel),
+    base: config.base,
   })
   // houses first, so that no tree grows into one, then the single trees, the painted ones and the random ones
   const houses = config.Objects.flatMap((o) => (o.types === 'determined-single' && fileOf(o.source).path !== TREES ? [single(o, footprints)] : []))

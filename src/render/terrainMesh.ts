@@ -5,8 +5,7 @@ import type { Region } from '../world/map'
 import { LEVEL_HEIGHT, smoothstep } from '../world/terrain'
 
 export const DETAIL = PIXELS // cells per tile side, one for each step of the elevation image
-/** Heights come in whole steps, so slopes are measured this many corners to each side, or every step would show. */
-const SPAN = 2
+const SPAN = 1 // slopes are measured this many corners to each side
 const RELIEF = 2.2 // slopes are lit as if they were steeper, because the camera looks down on them
 const SAND = new THREE.Color(0xe0cd98)
 const RIVERBED = new THREE.Color(0x6f7f66)
@@ -16,13 +15,6 @@ export const SLOPE_SHADES = [0x3f6b2a, 0xc49a5a, 0x5c3d24, 0x8d8d92] as const
 const STEEPNESS = [0.1, 0.4, 0.8, 2]
 
 const NEIGHBOURS = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ dx: i / DETAIL, dz: j / DETAIL, weight: ((2 - Math.abs(i)) * (2 - Math.abs(j))) / 16 })))
-
-/**
- * A corner blended with the ones around it, so that whole steps draw as slopes. Flat ground and even slopes stay
- * as they are. Only the drawing uses this: walking goes by the heights in the image.
- */
-const softened = (region: Region, x: number, z: number) =>
-  NEIGHBOURS.reduce((sum, n) => sum + n.weight * region.heightAt(x + n.dx, z + n.dz), 0)
 
 /**
  * One smooth piece of ground: a vertex on every cell corner and one in every cell's middle, joined as
@@ -41,7 +33,7 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
   const wide = nx + 2 * margin
   const heights = new Float32Array(wide * (down + 1 + 2 * margin))
   for (let j = 0; j < down + 1 + 2 * margin; j++) {
-    for (let i = 0; i < wide; i++) heights[j * wide + i] = softened(region, area.x + (i - margin) / DETAIL, area.z + (j - margin) / DETAIL)
+    for (let i = 0; i < wide; i++) heights[j * wide + i] = region.heightAt(area.x + (i - margin) / DETAIL, area.z + (j - margin) / DETAIL)
   }
   const heightOf = (i: number, j: number) => heights[(j + margin) * wide + i + margin]
   /** In levels per tile. */

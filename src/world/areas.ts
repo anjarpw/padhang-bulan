@@ -83,7 +83,7 @@ export function areaConfigs(plans: Record<string, Plan>) {
     desa: { ...ground('desa', true), Objects: village, decks: BRIDGES },
     hutan: { ...ground('hutan', true), Objects: forest },
     lembah: ground('lembah', true),
-    bukit: ground('bukit'),
+    bukit: { ...ground('bukit'), base: 12 }, // high enough that its greys start from 12 units
     pantai: { ...ground('pantai', true), decks: [DERMAGA] },
     gua: ground('gua', true),
     'rumah-bagus': ground('rumah-bagus'),
