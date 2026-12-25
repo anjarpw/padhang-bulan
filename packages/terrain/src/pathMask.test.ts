@@ -1,5 +1,5 @@
 import { decodeGif } from './gif'
-import { blankMask, floodFill, maskFromImage, maskToGif, stroke, type Mask } from './pathMask'
+import { blankMask, clipped, floodFill, maskFromImage, maskToGif, stroke, type Mask } from './pathMask'
 
 const painted = (mask: Mask) => mask.pixels.reduce((sum, p) => sum + p, 0)
 const at = (mask: Mask, x: number, y: number) => mask.pixels[y * mask.width + x]
@@ -53,4 +53,28 @@ test('a bucket can be held back by something else, such as the path under the zo
   expect([at(zones, 7, 0), at(zones, 9, 5), at(zones, 12, 9), at(zones, 6, 5), at(zones, 13, 5)]).toEqual([3, 3, 3, 0, 0])
   floodFill(zones, 0, 0, 4, (at, start) => path.pixels[at] === path.pixels[start])
   expect([at(zones, 6, 9), at(zones, 7, 0), at(zones, 19, 0)]).toEqual([4, 3, 0])
+})
+
+test('held within a rectangle, a stroke leaves the rest as it was', () => {
+  const mask = blankMask(40, 30)
+  stroke(mask, [2, 15], [38, 15], 4, 1, { x: 10, z: 5, w: 20, d: 20 })
+  expect([at(mask, 9, 15), at(mask, 10, 15), at(mask, 29, 15), at(mask, 30, 15)]).toEqual([0, 1, 1, 0])
+})
+
+test('held within a rectangle, the bucket fills only inside it, and nothing when poured outside', () => {
+  const mask = blankMask(20, 10)
+  const within = { x: 5, z: 2, w: 10, d: 6 }
+  floodFill(mask, 1, 1, 1, undefined, within)
+  expect(painted(mask)).toBe(0)
+  floodFill(mask, 8, 4, 1, undefined, within)
+  expect(painted(mask)).toBe(60)
+  expect([at(mask, 5, 2), at(mask, 14, 7), at(mask, 4, 2), at(mask, 15, 7)]).toEqual([1, 1, 0, 0])
+})
+
+test('the explorable part of a mask leaves out what is painted outside, and keeps the painting', () => {
+  const mask = blankMask(10, 8)
+  mask.pixels.fill(1)
+  expect(painted(clipped(mask, { x: 2, z: 1, w: 5, d: 4 }))).toBe(20)
+  expect(painted(mask)).toBe(80)
+  expect(clipped(mask, null)).toBe(mask)
 })
