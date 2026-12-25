@@ -2,7 +2,7 @@
   "0": "index.ts",
   "1": "WorldView",
   "2": "house-parts.mjs",
-  "3": "World.tsx",
+  "3": "WorldView.ts",
   "4": "state.ts",
   "5": "compilerOptions",
   "6": "make-bagus.mjs",
@@ -21,12 +21,9 @@
   "19": "Padhang Bulan",
   "20": "dependencies",
   "21": "3D models",
-  "22": "house.test.ts",
+  "22": "@vitejs/plugin-react",
   "23": "tsconfig.json",
   "24": "terrain.ts",
-  "25": "WorldView.ts",
   "26": "map.test.ts",
-  "27": "GIF area maps: design",
-  "28": "three",
-  "29": "bagus.test.ts"
+  "27": "GIF area maps: design"
 }
