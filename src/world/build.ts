@@ -114,7 +114,8 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
       ? scattered(land, image(o.area), o.probabilityOfSeeding, o.sources.length, n + 11).flatMap((p) => plant(fileOf(o.sources[p.source]), p.x, p.z, false))
       : [])),
   ]
-  const objects = [...houses, ...trees]
+  const decks = (config.decks ?? []).map((d): MapObject => ({ ...d, id: `deck ${d.x},${d.z}`, kind: 'deck', height: 1, walkable: true }))
+  const objects = [...houses, ...trees, ...decks]
 
   return {
     ...info,

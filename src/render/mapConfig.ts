@@ -13,6 +13,13 @@ export type Rectangle = {
 
 type Func = () => object
 
+/** A walkable bridge or pier. It runs west to east, in units. */
+export type Deck = {
+    x: number, z: number, w: number, d: number
+    level: number // of both ends
+    top?: number // the level in the middle; left out, the deck is flat and stands on legs
+}
+
 export type ObjectDescription = {
     source: SourceFile | Func
     types: "determined-single"
@@ -36,6 +43,7 @@ export type MapConfig = {
     elevation: SourceFile
     waterLevel?: SourceFile // greys like elevation; left out, water is at sea level
     Objects: ObjectDescription[]
+    decks?: Deck[]
 }
 
 export type MapConfigTransition = {

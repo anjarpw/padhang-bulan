@@ -1,5 +1,5 @@
 /** One MapConfig per area: the images of its ground, and what stands on it. */
-import type { MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
+import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import type { Rect } from './grid'
 import type { RegionId } from './layout'
 import { LEVEL_HEIGHT } from './terrain'
@@ -44,6 +44,13 @@ export const HOUSES: { name: string; model: string; x: number; z: number; wing?:
   { name: 'Rumah Sayap Tiga', model: 'house-plan-wings', x: 12, z: 24 },
 ]
 
+/** An arched bridge over the village river, two tiles wide. The banks are at the same level on both sides. */
+const bridge = (z: number, level: number): Deck => ({ x: 63, z, w: 10, d: 2, level, top: level + 2 })
+/** The road to the beach crosses the middle one. */
+export const BRIDGES = [bridge(19, 16.5), bridge(48, 14), bridge(76, 12)]
+/** The pier at the beach, a little above the sand so that its planks stay clear of it. */
+export const DERMAGA: Deck = { x: 34, z: 29, w: 15, d: 2, level: 1.25 }
+
 /** The trees of models/trees.glb. The model tree_NxN is N tiles wide. */
 export const TREES = 'models/trees.glb'
 const trees = (...sizes: number[]): SourceFile => ({ path: TREES, type: 'glb', nodes: sizes.map((n) => `tree_${n}x${n}`) })
@@ -79,11 +86,11 @@ export function areaConfigs(plans: Record<string, { foundation: number[]; rooms:
   ]
 
   const configs: Record<RegionId, MapConfig> = {
-    desa: { ...ground('desa', true), Objects: village },
+    desa: { ...ground('desa', true), Objects: village, decks: BRIDGES },
     hutan: { ...ground('hutan', true), Objects: forest },
     lembah: ground('lembah', true),
     bukit: ground('bukit'),
-    pantai: ground('pantai', true),
+    pantai: { ...ground('pantai', true), decks: [DERMAGA] },
     gua: ground('gua', true),
     'rumah-bagus': ground('rumah-bagus'),
     'rumah-desi': ground('rumah-desi'),

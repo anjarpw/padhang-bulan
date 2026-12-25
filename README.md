@@ -39,7 +39,7 @@ Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint p
 | `trees.gif` | One tree from `public/models/trees.glb` on every white pixel |
 | `random-trees.gif` | Each white pixel may seed a tree where there is room, the same ones every time |
 
-Which images an area uses, and where the houses stand, is in `src/world/areas.ts`, as a `MapConfig` from `src/render/mapConfig.ts`. Doors and paths between areas are still in `src/world/regions`.
+Which images an area uses, and where the houses, bridges and the dermaga stand, is in `src/world/areas.ts`, as a `MapConfig` from `src/render/mapConfig.ts`. Doors and paths between areas are still in `src/world/regions`.
 
 ## Structure
 

@@ -111,10 +111,43 @@ test('houses, water and the edge of the map block Bagus', () => {
   expect(desa.standingLevel({ x: -21, z: 5 })).toBeNull()
 })
 
-test('a sand ford takes the road across the river, and there are no bridges or rocks', () => {
-  for (let x = 60; x < 76; x++) expect([x, desa.canStep({ x, z: 48 }, { x: x + 1, z: 48 })]).toEqual([x, true])
-  expect(desa.spec.sand!(68, 49)).toBe(1)
-  for (const id of ids) expect(regionOf(id).objects.filter((o) => o.kind === 'deck' || o.kind === 'rock')).toEqual([])
+const decks = (id: RegionId) => regionOf(id).objects.filter((o) => o.kind === 'deck')
+
+test('three bridges cross the village river, and the road uses the middle one', () => {
+  expect(decks('desa').map((d) => d.z)).toEqual([19, 48, 76])
+  for (const z of [19, 20, 48, 49, 76, 77]) {
+    const across = line(60, z, 1, 0, 17)
+    expect([z, walkable('desa', across), walkable('desa', [...across].reverse())]).toEqual([z, true, true])
+  }
+})
+
+test('the river runs under every bridge, so there is no way across beside them', () => {
+  for (const z of [18, 21, 46, 47, 50, 51, 75, 78]) expect([z, desa.standingLevel({ x: 68, z })]).toEqual([z, null])
+  for (const z of [19, 48, 76]) {
+    expect(desa.spec.water!(68.5, z + 0.5)).toBeGreaterThan(0)
+    // arched clear of the water, and higher in the middle than at the bank
+    expect(desa.standingLevel({ x: 68, z })!).toBeGreaterThan(desa.waterLevelAt(68.5, z + 0.5) + 1)
+    expect(desa.standingLevel({ x: 68, z })!).toBeGreaterThan(desa.standingLevel({ x: 62, z })! + 1)
+  }
+})
+
+test('he can walk out along the dermaga into the sea, but not off its sides or end', () => {
+  const beach = regionOf('pantai')
+  expect(decks('pantai')).toHaveLength(1)
+  for (const z of [29, 30]) {
+    const out = line(27, z, 1, 0, 22)
+    expect([z, walkable('pantai', out), walkable('pantai', [...out].reverse())]).toEqual([z, true, true])
+    expect(beach.spec.water!(48.5, z + 0.5)).toBeGreaterThan(0)
+    expect(beach.standingLevel({ x: 48, z })!).toBeGreaterThan(beach.waterLevelAt(48.5, z + 0.5))
+    expect(beach.standingLevel({ x: 49, z })).toBeNull()
+  }
+  expect(beach.canStep({ x: 45, z: 29 }, { x: 45, z: 28 })).toBe(false)
+  expect(beach.canStep({ x: 45, z: 30 }, { x: 45, z: 31 })).toBe(false)
+})
+
+test('there are no rocks, and bridges and the dermaga are the only decks', () => {
+  for (const id of ids) expect(regionOf(id).objects.filter((o) => o.kind === 'rock')).toEqual([])
+  expect(ids.filter((id) => decks(id).length > 0)).toEqual(['desa', 'pantai'])
 })
 
 test('trees grow in the village and the forest only, and block their tile', () => {

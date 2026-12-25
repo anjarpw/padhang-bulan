@@ -1,541 +1,541 @@
 {
   ".oxlintrc.json": {
-    "mtime": 1798161464.707749,
-    "seen": 1798163656.370009,
-    "ast_hash": "1f0703525c59e961c2b7f20e78aa1cd4",
+    "mtime": 1798134918.6748252,
+    "seen": 1798165583.9729729,
+    "ast_hash": "029f4905006c1fffd96bc863e2d98d3e",
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798163247.7768857,
-    "seen": 1798163656.3700175,
-    "ast_hash": "12f86ed4cbe447fbc569000cda13027c",
+    "mtime": 1798160056.1374054,
+    "seen": 1798165583.9729927,
+    "ast_hash": "301318815ade3a0289d75ddea9605755",
     "semantic_hash": ""
   },
   "src/game/state.test.ts": {
-    "mtime": 1798161464.761611,
-    "seen": 1798163656.370021,
-    "ast_hash": "48fd3b172f87aaafc103c4bc5a9e0488",
+    "mtime": 1798134918.493826,
+    "seen": 1798165583.972999,
+    "ast_hash": "8d8b1763c88bea98d6b4060194e4cef0",
     "semantic_hash": ""
   },
   "src/game/state.ts": {
-    "mtime": 1798161464.7631197,
-    "seen": 1798163656.370023,
-    "ast_hash": "64f47569f0b2b722a83f7dda5122db8f",
+    "mtime": 1798134918.5116255,
+    "seen": 1798165583.9730036,
+    "ast_hash": "033744c6908b4b88559b945b11c57696",
     "semantic_hash": ""
   },
   "src/game/types.ts": {
-    "mtime": 1798161464.7651453,
-    "seen": 1798163656.3700244,
-    "ast_hash": "2746e7653af06c6a0655ea63302ea4ff",
+    "mtime": 1798134918.47589,
+    "seen": 1798165583.973008,
+    "ast_hash": "2a53e6acda75dbf34e19f9cf992aea97",
     "semantic_hash": ""
   },
   "src/main.tsx": {
-    "mtime": 1798163489.8223853,
-    "seen": 1798163656.3700256,
+    "mtime": 1798163824.4921296,
+    "seen": 1798165583.9730127,
     "ast_hash": "dba17fbf76dfee7ed0785d2ff85bbd84",
     "semantic_hash": ""
   },
   "src/render/Character.test.ts": {
-    "mtime": 1798163247.9369464,
-    "seen": 1798163656.3700275,
-    "ast_hash": "83f920c5418fc851507d7429fb46bf29",
+    "mtime": 1798142555.3340893,
+    "seen": 1798165583.9730175,
+    "ast_hash": "d3e1507d9bff08776621c5fbf6a4d130",
     "semantic_hash": ""
   },
   "src/render/Character.ts": {
-    "mtime": 1798163247.9369464,
-    "seen": 1798163656.3700287,
-    "ast_hash": "70f9915ab8f080924422971508ac09eb",
+    "mtime": 1798142555.3340893,
+    "seen": 1798165583.973021,
+    "ast_hash": "a93fbf20d6dbdfe76d7613a311053f5e",
     "semantic_hash": ""
   },
   "src/render/WorldView.ts": {
-    "mtime": 1798164013.5477486,
-    "seen": 1798164184.5332344,
+    "mtime": 1798164255.2129292,
+    "seen": 1798165583.9730244,
     "ast_hash": "aec4c69e185cab7b780791ff12e7184d",
     "semantic_hash": ""
   },
   "src/render/assets.ts": {
-    "mtime": 1798164013.5386922,
-    "seen": 1798164184.5332365,
+    "mtime": 1798164255.2802396,
+    "seen": 1798165583.9730282,
     "ast_hash": "5ebb736bc47352d9a16944d6027899de",
     "semantic_hash": ""
   },
   "src/render/bagus.test.ts": {
-    "mtime": 1798163247.942608,
-    "seen": 1798163656.3700342,
-    "ast_hash": "4b8578566cc332a72579cf16230a2889",
+    "mtime": 1798142555.7499907,
+    "seen": 1798165583.9730322,
+    "ast_hash": "b0c763a376242395fbe4b466893a7362",
     "semantic_hash": ""
   },
   "src/render/camera.test.ts": {
-    "mtime": 1798161464.7696755,
-    "seen": 1798163656.3700356,
-    "ast_hash": "825c5da86ac9defa1dd2b68d9d25fea0",
+    "mtime": 1798138497.747258,
+    "seen": 1798165583.9730344,
+    "ast_hash": "d1fa48b28b682b4db41241f26574a1d9",
     "semantic_hash": ""
   },
   "src/render/camera.ts": {
-    "mtime": 1798161464.7696755,
-    "seen": 1798163656.3700373,
-    "ast_hash": "f51c49e23bf905b9b97fdc77fb2e1499",
+    "mtime": 1798138885.3760307,
+    "seen": 1798165583.9730399,
+    "ast_hash": "a5f4fdd0cc0b75610aa7e88b8b9d4d71",
     "semantic_hash": ""
   },
   "src/render/house.test.ts": {
-    "mtime": 1798163247.944156,
-    "seen": 1798163656.3700387,
-    "ast_hash": "83c18f27b1e7e6c3666522e4a24ca74b",
+    "mtime": 1798158864.022759,
+    "seen": 1798165583.9730427,
+    "ast_hash": "3d03015092e54996af2ffd9f6133ae98",
     "semantic_hash": ""
   },
   "src/render/models.ts": {
-    "mtime": 1798163489.7611759,
-    "seen": 1798163656.3700418,
+    "mtime": 1798163824.611879,
+    "seen": 1798165583.9730542,
     "ast_hash": "04f7e58e3ce12cda9f3dd3f4c8bbaafe",
     "semantic_hash": ""
   },
   "src/render/terrainMesh.ts": {
-    "mtime": 1798163489.7611759,
-    "seen": 1798163656.3700452,
+    "mtime": 1798163824.683846,
+    "seen": 1798165583.9730601,
     "ast_hash": "92a451f2846521797fa5d941e6fdb806",
     "semantic_hash": ""
   },
   "src/test-setup.ts": {
-    "mtime": 1798163489.8223853,
-    "seen": 1798163656.370048,
+    "mtime": 1798163824.6863568,
+    "seen": 1798165583.9730675,
     "ast_hash": "2acf50a7cb3ba9ee7a8e79e4fb414db8",
     "semantic_hash": ""
   },
   "src/ui/App.test.tsx": {
-    "mtime": 1798161464.8172865,
-    "seen": 1798163656.3700492,
-    "ast_hash": "df65af36830d891158b161bda3b20968",
+    "mtime": 1798137010.0454683,
+    "seen": 1798165583.973069,
+    "ast_hash": "36cb8c05222eeb8a0456c5008eb93e48",
     "semantic_hash": ""
   },
   "src/ui/App.tsx": {
-    "mtime": 1798161464.819817,
-    "seen": 1798163656.3700507,
-    "ast_hash": "9c3fd9c27e03aa923ab9d58398321d03",
+    "mtime": 1798137009.6513462,
+    "seen": 1798165583.9730704,
+    "ast_hash": "26d2693b70d584c7a2ce2efe7b66382b",
     "semantic_hash": ""
   },
   "src/ui/NumberField.tsx": {
-    "mtime": 1798161464.823658,
-    "seen": 1798163656.3700519,
-    "ast_hash": "23a439cd4e8725be5ad94d8f0504181d",
+    "mtime": 1798138623.1035926,
+    "seen": 1798165583.9730718,
+    "ast_hash": "616bf5a496ef3abce857991b4cd07727",
     "semantic_hash": ""
   },
   "src/ui/World.test.tsx": {
-    "mtime": 1798161464.8254004,
-    "seen": 1798163656.370053,
-    "ast_hash": "4926dff56f55e76d2c58d378e5f21d3f",
+    "mtime": 1798138622.7465687,
+    "seen": 1798165583.9730735,
+    "ast_hash": "6b68cb09e15fd886114ebfb669129fd7",
     "semantic_hash": ""
   },
   "src/ui/World.tsx": {
-    "mtime": 1798164151.0606909,
-    "seen": 1798164184.5332603,
-    "ast_hash": "52b701543ef88ef2aaf5e00e15343530",
+    "mtime": 1798140248.4008112,
+    "seen": 1798165583.9730754,
+    "ast_hash": "b29b6c6a424ff4f46c6dafa0869dc2bd",
     "semantic_hash": ""
   },
   "src/ui/cameraStore.ts": {
-    "mtime": 1798161464.8691113,
-    "seen": 1798163656.3700557,
-    "ast_hash": "043e8b17db8361245a355f832cdd3eab",
+    "mtime": 1798138623.1541555,
+    "seen": 1798165583.973078,
+    "ast_hash": "01b6cd10dd55c37a4c62ccba7885947c",
     "semantic_hash": ""
   },
   "src/world/grid.test.ts": {
-    "mtime": 1798161464.8691113,
-    "seen": 1798163656.370062,
-    "ast_hash": "48f297b0cae7811ffbeb775f3376ce0e",
+    "mtime": 1798140248.8122,
+    "seen": 1798165583.9730883,
+    "ast_hash": "161bc7c6d28e3f64dff19c912ad5cc4d",
     "semantic_hash": ""
   },
   "src/world/grid.ts": {
-    "mtime": 1798161464.8691113,
-    "seen": 1798163656.3700633,
-    "ast_hash": "6f9d4fa86e4f3532cc30fac534f8ff8e",
+    "mtime": 1798140248.7588756,
+    "seen": 1798165583.9730904,
+    "ast_hash": "65d85993b80eab8e410b950841f041dd",
     "semantic_hash": ""
   },
   "src/world/layout.ts": {
-    "mtime": 1798163489.7611759,
-    "seen": 1798163656.3700674,
+    "mtime": 1798163824.8203495,
+    "seen": 1798165583.9730957,
     "ast_hash": "591ec32c3a1fff9d1197687593850337",
     "semantic_hash": ""
   },
   "src/world/map.test.ts": {
-    "mtime": 1798164013.5477486,
-    "seen": 1798164184.5332744,
-    "ast_hash": "23c1cdeb79fab662d0217e55d58432c1",
+    "mtime": 1798165183.8001332,
+    "seen": 1798165583.9730973,
+    "ast_hash": "4c7d0a52e630d0a0ec3c201dcd55c8a8",
     "semantic_hash": ""
   },
   "src/world/map.ts": {
-    "mtime": 1798163489.7611759,
-    "seen": 1798163656.37007,
+    "mtime": 1798163824.89773,
+    "seen": 1798165583.9730988,
     "ast_hash": "e2c831654ec564bd593e2df7dcc615fc",
     "semantic_hash": ""
   },
   "src/world/regions/bukit.ts": {
-    "mtime": 1798163489.8187525,
-    "seen": 1798163656.3700724,
+    "mtime": 1798163824.9702466,
+    "seen": 1798165583.9731019,
     "ast_hash": "1780cdd705400af5d7e9b04ee6cb9997",
     "semantic_hash": ""
   },
   "src/world/regions/desa.ts": {
-    "mtime": 1798163489.8175182,
-    "seen": 1798163656.3700736,
+    "mtime": 1798163825.0499704,
+    "seen": 1798165583.9731033,
     "ast_hash": "00790de3a665dff2196730612a0066b6",
     "semantic_hash": ""
   },
   "src/world/regions/gua.ts": {
-    "mtime": 1798163489.8193476,
-    "seen": 1798163656.3700745,
+    "mtime": 1798163825.0499704,
+    "seen": 1798165583.9731052,
     "ast_hash": "57eb0c0e388306de5b5d0f5e53a3a124",
     "semantic_hash": ""
   },
   "src/world/regions/hutan.ts": {
-    "mtime": 1798163489.8193476,
-    "seen": 1798163656.370076,
+    "mtime": 1798163825.0561838,
+    "seen": 1798165583.9731069,
     "ast_hash": "1e8b4c1ac27116035d8c526b6eafe206",
     "semantic_hash": ""
   },
   "src/world/regions/index.ts": {
-    "mtime": 1798163488.9980314,
-    "seen": 1798163656.3700771,
-    "ast_hash": "239dfebe3eb47326260a8e4a52c68798",
+    "mtime": 1798163825.0593975,
+    "seen": 1798165583.9731088,
+    "ast_hash": "141d6c1d11d2029cfd742856464534df",
     "semantic_hash": ""
   },
   "src/world/regions/lembah.ts": {
-    "mtime": 1798163489.820365,
-    "seen": 1798163656.3700783,
+    "mtime": 1798163825.0624142,
+    "seen": 1798165583.9731107,
     "ast_hash": "95feae3c3a628814c0c646d264653892",
     "semantic_hash": ""
   },
   "src/world/regions/pantai.ts": {
-    "mtime": 1798163489.8213627,
-    "seen": 1798163656.3700795,
+    "mtime": 1798163825.0659025,
+    "seen": 1798165583.9731126,
     "ast_hash": "1532bf87b1d24729302d4338c17e5ce0",
     "semantic_hash": ""
   },
   "src/world/regions/rumah.ts": {
-    "mtime": 1798163489.8213627,
-    "seen": 1798163656.3700805,
+    "mtime": 1798163825.0707633,
+    "seen": 1798165583.9731147,
     "ast_hash": "ea56c1c7b41dffdafeeafaa825b6dcac",
     "semantic_hash": ""
   },
   "src/world/terrain.ts": {
-    "mtime": 1798161465.0797977,
-    "seen": 1798163656.370082,
-    "ast_hash": "627b31766b6fe6c50d1a7d8e9013ba62",
+    "mtime": 1798140249.1895287,
+    "seen": 1798165583.9731164,
+    "ast_hash": "b72a6e31282edf428ff495813821ec23",
     "semantic_hash": ""
   },
   "src/world/walk.ts": {
-    "mtime": 1798161465.0797977,
-    "seen": 1798163656.3700829,
-    "ast_hash": "cee862ca9f12e8a2fbc508f10ab22456",
+    "mtime": 1798140249.5977638,
+    "seen": 1798165583.9731176,
+    "ast_hash": "7426592bf10cdae267e843fffae50003",
     "semantic_hash": ""
   },
   "tools/glb.mjs": {
-    "mtime": 1798163247.9588904,
-    "seen": 1798163656.3700914,
-    "ast_hash": "d78e6251bd6576033523797ed26257c8",
+    "mtime": 1798158809.8739388,
+    "seen": 1798165583.973119,
+    "ast_hash": "e25ecd896bd1339705e0a4bb14ea5d88",
     "semantic_hash": ""
   },
   "tools/make-bagus.mjs": {
-    "mtime": 1798163247.961918,
-    "seen": 1798163656.3700943,
-    "ast_hash": "1c95063f87d51953571cb4275302b91e",
+    "mtime": 1798142554.8979316,
+    "seen": 1798165583.9731226,
+    "ast_hash": "9013158d076602a9f8b56fe4221fe36f",
     "semantic_hash": ""
   },
   "tools/make-house.mjs": {
-    "mtime": 1798163247.9628372,
-    "seen": 1798163656.3700962,
-    "ast_hash": "25ca04518cf2ac9e17c3a12ec4b4d3ff",
+    "mtime": 1798160143.119982,
+    "seen": 1798165583.9731243,
+    "ast_hash": "f70a2bea79f523ba1258d6540d71b9a3",
     "semantic_hash": ""
   },
   "tsconfig.app.json": {
-    "mtime": 1798161465.0797977,
-    "seen": 1798163656.370101,
-    "ast_hash": "2e9f139b307139409d189c5559059e30",
+    "mtime": 1798134918.7757256,
+    "seen": 1798165583.9731297,
+    "ast_hash": "b1ebe25c58495f9e05b28b6acd630472",
     "semantic_hash": ""
   },
   "tsconfig.json": {
-    "mtime": 1798161465.0845423,
-    "seen": 1798163656.3701022,
-    "ast_hash": "852c3a5df14a4b43ac28e9554ebedf4a",
+    "mtime": 1798134918.7963586,
+    "seen": 1798165583.9731314,
+    "ast_hash": "a3d39fa780ebff65444de257f291ce6c",
     "semantic_hash": ""
   },
   "tsconfig.node.json": {
-    "mtime": 1798161465.1257074,
-    "seen": 1798163656.3701038,
-    "ast_hash": "d3003961ad72a5e8fee66884c6edc363",
+    "mtime": 1798134918.819525,
+    "seen": 1798165583.9731328,
+    "ast_hash": "0ea53ab6f9829a0e13c9c53ea820fe87",
     "semantic_hash": ""
   },
   "vite.config.ts": {
-    "mtime": 1798161465.1257074,
-    "seen": 1798163656.370105,
-    "ast_hash": "78133dd5bf6ae7fd97a5d77c7d4f9e21",
+    "mtime": 1798134918.8440146,
+    "seen": 1798165583.9731345,
+    "ast_hash": "4f788e591cf517b2779b3a0c557ea5f0",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798164013.5497565,
-    "seen": 1798164184.533303,
-    "ast_hash": "ad8540113c0791fb8fa35f4b1af2151e",
+    "mtime": 1798165454.1644456,
+    "seen": 1798165583.973136,
+    "ast_hash": "49d355a20b0875bd32d53e3f5c2f05bb",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-25-village-conversation.md": {
-    "mtime": 1798161464.707749,
-    "seen": 1798163656.3701081,
-    "ast_hash": "50db665fccb8a32b818aa10640efd355",
+    "mtime": 1798134920.1334157,
+    "seen": 1798165583.973138,
+    "ast_hash": "7c089d6fa21293498ac15aaafd97318a",
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1798161464.707749,
-    "seen": 1798163656.3701105,
-    "ast_hash": "8d1d1aba261b119f4e6294a336e1e6d6",
+    "mtime": 1798134918.710136,
+    "seen": 1798165583.9731414,
+    "ast_hash": "8c40c99f8d6e25971c9cfcffb6018ff5",
     "semantic_hash": ""
   },
   "public/models/README.md": {
-    "mtime": 1798164013.5477486,
-    "seen": 1798164184.5333083,
+    "mtime": 1798164255.210189,
+    "seen": 1798165583.9731429,
     "ast_hash": "0397fdc434036fbe8013add968887f37",
     "semantic_hash": ""
   },
   "public/favicon.svg": {
-    "mtime": 1798161464.7214952,
-    "seen": 1798163656.3701131,
-    "ast_hash": "e44a1fd0215d6495b1945b0f0e0591c5",
+    "mtime": 1798134918.636005,
+    "seen": 1798165583.973144,
+    "ast_hash": "b77ae44c5d3b0082bdbe6a000106b27b",
     "semantic_hash": ""
   },
   "src/render/trees.test.ts": {
-    "mtime": 1798163247.9494286,
-    "seen": 1798163656.3700466,
-    "ast_hash": "f20130e83c02c415c9592aacebc0ec97",
+    "mtime": 1798159122.8793492,
+    "seen": 1798165583.9730644,
+    "ast_hash": "1c0eeab4d57855c2fd23d56dc9f5153d",
     "semantic_hash": ""
   },
   "tools/make-trees.mjs": {
-    "mtime": 1798163247.9648924,
-    "seen": 1798163656.3700995,
-    "ast_hash": "49eb09f9eb115d8f0caf12d55a851105",
+    "mtime": 1798159159.6021583,
+    "seen": 1798165583.9731274,
+    "ast_hash": "e1a317f37922128c2672094694fd6bf5",
     "semantic_hash": ""
   },
   "src/render/plans.test.ts": {
-    "mtime": 1798163247.948386,
-    "seen": 1798163656.3700433,
-    "ast_hash": "7b256ef4805c89098e8f75de0d1cf3e8",
+    "mtime": 1798159957.8135934,
+    "seen": 1798165583.9730568,
+    "ast_hash": "3cb51705202d5a48ab8c5835bce5b6cf",
     "semantic_hash": ""
   },
   "src/world/plans.json": {
-    "mtime": 1798163247.9531293,
-    "seen": 1798163656.3700714,
-    "ast_hash": "370bd23472c1533e239b99b2db375312",
+    "mtime": 1798160194.5893292,
+    "seen": 1798165583.9731002,
+    "ast_hash": "20f9095295abf194affd977511c0991a",
     "semantic_hash": ""
   },
   "tools/house-parts.mjs": {
-    "mtime": 1798163247.9598646,
-    "seen": 1798163656.370093,
-    "ast_hash": "b1f05669c0ce4d3cc2136d2006af9261",
+    "mtime": 1798159958.6981983,
+    "seen": 1798165583.973121,
+    "ast_hash": "b10bf8d1563f83c47f7376ba5d23bf22",
     "semantic_hash": ""
   },
   "tools/make-plans.mjs": {
-    "mtime": 1798163247.9638617,
-    "seen": 1798163656.3700979,
-    "ast_hash": "69aadf8ae51d5f0d6b9153af6ec67bf1",
+    "mtime": 1798160143.119982,
+    "seen": 1798165583.973126,
+    "ast_hash": "d9affd5fb5e0b7bb7515545e47a5128f",
     "semantic_hash": ""
   },
   "src/render/mapConfig.ts": {
-    "mtime": 1798164013.5386922,
-    "seen": 1798164184.5332448,
-    "ast_hash": "7105d55597228f7427bb80a6ab13ee3d",
+    "mtime": 1798165106.3308828,
+    "seen": 1798165583.9730506,
+    "ast_hash": "b3c4d9603a87fed93ce434eb73c86d7d",
     "semantic_hash": ""
   },
   "src/world/areas.ts": {
-    "mtime": 1798164013.5386922,
-    "seen": 1798164184.5332625,
-    "ast_hash": "9f0f789ebe8dc75dbfaf6b3da4bb69ba",
+    "mtime": 1798165454.1644456,
+    "seen": 1798165583.9730806,
+    "ast_hash": "b26f5ba90bdd2f2de30d86e4bd9ae56b",
     "semantic_hash": ""
   },
   "src/world/build.ts": {
-    "mtime": 1798164013.5386922,
-    "seen": 1798164184.533264,
-    "ast_hash": "26226b38a1b8dfeb4b4c4c27febb0936",
+    "mtime": 1798165106.3352687,
+    "seen": 1798165583.9730825,
+    "ast_hash": "ee4d852fe0d3f421cb7630b7d5efc3f8",
     "semantic_hash": ""
   },
   "src/world/gif.test.ts": {
-    "mtime": 1798162920.4127421,
-    "seen": 1798163656.3700597,
-    "ast_hash": "d371a2f8b5899504bc84e7ebf72c56fa",
+    "mtime": 1798163824.7558534,
+    "seen": 1798165583.9730844,
+    "ast_hash": "b45c629b7c04761694c39380fadfe6a9",
     "semantic_hash": ""
   },
   "src/world/gif.ts": {
-    "mtime": 1798162920.592384,
-    "seen": 1798163656.3700607,
-    "ast_hash": "268a5810aa94ef11dbb7b6bc9073bee3",
+    "mtime": 1798163824.7583869,
+    "seen": 1798165583.9730868,
+    "ast_hash": "a4240b4a4a9b25d6114fac4a6f00e615",
     "semantic_hash": ""
   },
   "src/world/groundMap.test.ts": {
-    "mtime": 1798163419.9905746,
-    "seen": 1798163656.3700645,
-    "ast_hash": "f438293451adeea874ed5f3f9d4401dd",
+    "mtime": 1798163824.76036,
+    "seen": 1798165583.973092,
+    "ast_hash": "b7528baa969faefdaa7c9596f63266b1",
     "semantic_hash": ""
   },
   "src/world/groundMap.ts": {
-    "mtime": 1798163419.9905746,
-    "seen": 1798163656.370066,
-    "ast_hash": "f373dea3de67b98c8e4307168d5c1a29",
+    "mtime": 1798163824.8161726,
+    "seen": 1798165583.9730942,
+    "ast_hash": "1385c176b735c594b3d7e0b25406378c",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-25-gif-area-maps-design.md": {
-    "mtime": 1798162988.315639,
-    "seen": 1798163656.370109,
-    "ast_hash": "b3b13cea490fda32b023a6c57d7acb6e",
+    "mtime": 1798163823.820045,
+    "seen": 1798165583.9731398,
+    "ast_hash": "c578e6c67b3d5a5d85851564ddc5e506",
     "semantic_hash": ""
   },
   "public/maps/bukit/elevation.gif": {
-    "mtime": 1798163399.595967,
-    "seen": 1798163656.370114,
+    "mtime": 1798163824.018008,
+    "seen": 1798165583.9731455,
     "ast_hash": "f54c51a1bf9f499ab08c9dbc6886a05d",
     "semantic_hash": ""
   },
   "public/maps/bukit/zoning.gif": {
-    "mtime": 1798163399.6087332,
-    "seen": 1798163656.3701153,
+    "mtime": 1798163824.018008,
+    "seen": 1798165583.9731476,
     "ast_hash": "c34d9f55734d4742b690458fc1b26811",
     "semantic_hash": ""
   },
   "public/maps/desa/elevation.gif": {
-    "mtime": 1798163399.179151,
-    "seen": 1798163656.3701167,
-    "ast_hash": "1549f9ecd787df463f6350deee7ef3b8",
+    "mtime": 1798165105.999901,
+    "seen": 1798165583.9731493,
+    "ast_hash": "97db6ee9cec84eaf537c9e903cc3695c",
     "semantic_hash": ""
   },
   "public/maps/desa/trees.gif": {
-    "mtime": 1798163399.2160268,
-    "seen": 1798163656.3701174,
+    "mtime": 1798163824.0259216,
+    "seen": 1798165583.973151,
     "ast_hash": "2fbffe6275e72b84cbcec8ca9619c394",
     "semantic_hash": ""
   },
   "public/maps/desa/water-level.gif": {
-    "mtime": 1798163399.1958916,
-    "seen": 1798163656.3701189,
+    "mtime": 1798163824.0279977,
+    "seen": 1798165583.9731524,
     "ast_hash": "24f281351a7fbf1945ef0ece1a3fd3cb",
     "semantic_hash": ""
   },
   "public/maps/desa/zoning.gif": {
-    "mtime": 1798163399.1928067,
-    "seen": 1798163656.37012,
-    "ast_hash": "9925964d3e4af8dd6e00633cc3b627ca",
+    "mtime": 1798165105.957444,
+    "seen": 1798165583.973158,
+    "ast_hash": "908b89fae5972965b7b5949894993dd1",
     "semantic_hash": ""
   },
   "public/maps/gua/elevation.gif": {
-    "mtime": 1798163399.7734227,
-    "seen": 1798163656.3701212,
+    "mtime": 1798163824.0358996,
+    "seen": 1798165583.9731603,
     "ast_hash": "2194f81246020e07ee936672750d5707",
     "semantic_hash": ""
   },
   "public/maps/gua/water-level.gif": {
-    "mtime": 1798163399.7788062,
-    "seen": 1798163656.3701222,
+    "mtime": 1798163824.0358996,
+    "seen": 1798165583.9731617,
     "ast_hash": "1a1eecf4c91541c15038a0105726a0b3",
     "semantic_hash": ""
   },
   "public/maps/gua/zoning.gif": {
-    "mtime": 1798163399.776425,
-    "seen": 1798163656.3701236,
+    "mtime": 1798163824.0358996,
+    "seen": 1798165583.9731638,
     "ast_hash": "1acab2b29e64109358b474b0566b9ba4",
     "semantic_hash": ""
   },
   "public/maps/hutan/elevation.gif": {
-    "mtime": 1798163399.337221,
-    "seen": 1798163656.3701248,
+    "mtime": 1798163824.0358996,
+    "seen": 1798165583.9731653,
     "ast_hash": "02bb3303eb080d410c5b26190ff71d24",
     "semantic_hash": ""
   },
   "public/maps/hutan/random-trees.gif": {
-    "mtime": 1798163399.3578434,
-    "seen": 1798163656.3701258,
+    "mtime": 1798163824.0358996,
+    "seen": 1798165583.9731667,
     "ast_hash": "e926e6484c0f9f1b2781c3fbb0284ccf",
     "semantic_hash": ""
   },
   "public/maps/hutan/trees.gif": {
-    "mtime": 1798163399.35252,
-    "seen": 1798163656.3701272,
+    "mtime": 1798163824.0358996,
+    "seen": 1798165583.9731681,
     "ast_hash": "f0a72626f3f00abcfd0df5c8e17f08c8",
     "semantic_hash": ""
   },
   "public/maps/hutan/water-level.gif": {
-    "mtime": 1798163399.3449235,
-    "seen": 1798163656.3701284,
+    "mtime": 1798163824.0454836,
+    "seen": 1798165583.973169,
     "ast_hash": "c797e03f01cab3130d1df0e2f602aa2c",
     "semantic_hash": ""
   },
   "public/maps/hutan/zoning.gif": {
-    "mtime": 1798163399.3416307,
-    "seen": 1798163656.3701293,
+    "mtime": 1798163824.0491972,
+    "seen": 1798165583.9731705,
     "ast_hash": "4c669b9ae8e29caa73a5d03084f5f7fa",
     "semantic_hash": ""
   },
   "public/maps/lembah/elevation.gif": {
-    "mtime": 1798163399.450255,
-    "seen": 1798163656.3701308,
+    "mtime": 1798163824.1027372,
+    "seen": 1798165583.9731717,
     "ast_hash": "844f841386d7bd8621b1595aec65ae83",
     "semantic_hash": ""
   },
   "public/maps/lembah/water-level.gif": {
-    "mtime": 1798163399.4623675,
-    "seen": 1798163656.3701317,
+    "mtime": 1798163824.1573694,
+    "seen": 1798165583.973173,
     "ast_hash": "28a2d73f75bb7564056c4a08a1f586eb",
     "semantic_hash": ""
   },
   "public/maps/lembah/zoning.gif": {
-    "mtime": 1798163399.4579513,
-    "seen": 1798163656.370133,
+    "mtime": 1798163824.1594224,
+    "seen": 1798165583.9731748,
     "ast_hash": "0a6797a5a2eec973f45bbbde789097e4",
     "semantic_hash": ""
   },
   "public/maps/pantai/elevation.gif": {
-    "mtime": 1798163399.7346058,
-    "seen": 1798163656.370134,
+    "mtime": 1798163824.1626205,
+    "seen": 1798165583.973176,
     "ast_hash": "f2d5f0a8e6718379eb4256b6608e51e4",
     "semantic_hash": ""
   },
   "public/maps/pantai/water-level.gif": {
-    "mtime": 1798163399.7369306,
-    "seen": 1798163656.3701353,
+    "mtime": 1798163824.2199523,
+    "seen": 1798165583.9731774,
     "ast_hash": "02032260ebd3628df2bf6cce5fe9d7c3",
     "semantic_hash": ""
   },
   "public/maps/pantai/zoning.gif": {
-    "mtime": 1798163399.7369306,
-    "seen": 1798163656.3701365,
+    "mtime": 1798163824.222764,
+    "seen": 1798165583.973179,
     "ast_hash": "87ee0514f847e6d92979f89fa111ebc7",
     "semantic_hash": ""
   },
   "public/maps/rumah-bagus/elevation.gif": {
-    "mtime": 1798163399.7863014,
-    "seen": 1798163656.3701377,
+    "mtime": 1798163824.290413,
+    "seen": 1798165583.9731805,
     "ast_hash": "fa1952c39c063d84441ea35548510237",
     "semantic_hash": ""
   },
   "public/maps/rumah-bagus/zoning.gif": {
-    "mtime": 1798163399.7891507,
-    "seen": 1798163656.370139,
+    "mtime": 1798163824.2924356,
+    "seen": 1798165583.973182,
     "ast_hash": "eab1c1988e89cd5c32974ea3533ac3f3",
     "semantic_hash": ""
   },
   "public/maps/rumah-desi/elevation.gif": {
-    "mtime": 1798163399.7928832,
-    "seen": 1798163656.3701427,
+    "mtime": 1798163824.3639736,
+    "seen": 1798165583.973184,
     "ast_hash": "fa1952c39c063d84441ea35548510237",
     "semantic_hash": ""
   },
   "public/maps/rumah-desi/zoning.gif": {
-    "mtime": 1798163399.7954953,
-    "seen": 1798163656.370144,
+    "mtime": 1798163824.3664842,
+    "seen": 1798165583.9731853,
     "ast_hash": "eab1c1988e89cd5c32974ea3533ac3f3",
     "semantic_hash": ""
   },
   "public/maps/rumah-ratna/elevation.gif": {
-    "mtime": 1798163399.8010361,
-    "seen": 1798163656.370145,
+    "mtime": 1798163824.4261148,
+    "seen": 1798165583.9731865,
     "ast_hash": "fa1952c39c063d84441ea35548510237",
     "semantic_hash": ""
   },
   "public/maps/rumah-ratna/zoning.gif": {
-    "mtime": 1798163399.803186,
-    "seen": 1798163656.370146,
+    "mtime": 1798163824.4309204,
+    "seen": 1798165583.973188,
     "ast_hash": "eab1c1988e89cd5c32974ea3533ac3f3",
     "semantic_hash": ""
   }
