@@ -1,7 +1,7 @@
 import { blankMask, stroke, type Mask } from './pathMask'
 import { vectorize, type Mesh } from './vectorize'
 
-const options = { edge: 1, rugged: 0.6 }
+const options = { edge: 1, rugged: 0.7, smooth: 0.75 }
 
 /** 24 x 24 tiles, 2 pixels to a tile, with a disc of radius 8 tiles painted in the middle. */
 function disc(): Mask {
@@ -44,12 +44,12 @@ test('the walkable triangles follow the painted shape', () => {
   expect(totalArea(mesh)).toBeCloseTo(24 * 24)
   expect(totalArea(mesh, true)).toBeGreaterThan(Math.PI * 64 * 0.9)
   expect(totalArea(mesh, true)).toBeLessThan(Math.PI * 64 * 1.1)
-  for (const r of radii(mesh)) expect(Math.abs(r - 8)).toBeLessThan(1)
+  for (const r of radii(mesh)) expect(Math.abs(r - 8)).toBeLessThan(1.5)
 })
 
 test('no triangle is flipped or a sliver, and neighbours share their edges', () => {
   for (const rugged of [0, 0.6, 1]) {
-    const mesh = vectorize(disc(), { edge: 1.5, rugged })
+    const mesh = vectorize(disc(), { edge: 1.5, rugged, smooth: 0.75 })
     for (const t of mesh.triangles) expect(-signedArea(mesh, t)).toBeGreaterThan(0.05)
     const edges = new Map<string, number>()
     for (const [a, b, c] of mesh.triangles) {
@@ -63,8 +63,48 @@ test('no triangle is flipped or a sliver, and neighbours share their edges', () 
   }
 })
 
-test('ruggedness makes the outline uneven', () => {
-  expect(spread(radii(vectorize(disc(), { edge: 1, rugged: 1 })))).toBeGreaterThan(2 * spread(radii(vectorize(disc(), { edge: 1, rugged: 0 }))))
+test('smoothing takes the wobbles out of the painted edge', () => {
+  // the western half, its edge stepping a tile to each side every two rows of pixels
+  const toothed = blankMask(48, 48)
+  for (let y = 0; y < 48; y++) for (let x = 0; x < (Math.floor(y / 2) % 2 ? 26 : 22); x++) toothed.pixels[y * 48 + x] = 1
+  const wobble = (smooth: number) => spread(outline(vectorize(toothed, { edge: 0.5, rugged: 0, smooth })).map(([x]) => x))
+  expect(wobble(1.5)).toBeLessThan(wobble(0) / 3)
+})
+
+test('ruggedness bites well into the outline', () => {
+  const uneven = (rugged: number) => spread(radii(vectorize(disc(), { ...options, rugged })))
+  expect(uneven(0)).toBeLessThan(0.15)
+  expect(uneven(1)).toBeGreaterThan(0.4)
+})
+
+test('a path four tiles wide stays in one piece at full ruggedness', () => {
+  const mask = blankMask(96, 96)
+  for (const y of [16, 48, 80]) stroke(mask, [6, y], [90, y], 8, 1)
+  const mesh = vectorize(mask, { ...options, rugged: 1 })
+  // walkable triangles that share a side, gathered into pieces
+  const piece = mesh.triangles.map((_, n) => n)
+  const find = (n: number): number => (piece[n] === n ? n : (piece[n] = find(piece[n])))
+  const sides = new Map<string, number>()
+  mesh.triangles.forEach(([a, b, c], n) => {
+    if (!mesh.walkable[n]) return
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+      const key = `${Math.min(p, q)},${Math.max(p, q)}`
+      const other = sides.get(key)
+      if (other === undefined) sides.set(key, n)
+      else piece[find(n)] = find(other)
+    }
+  })
+  /** The piece under a place, in tiles. */
+  const under = (x: number, z: number) => {
+    const n = mesh.triangles.findIndex((t, i) => {
+      if (!mesh.walkable[i]) return false
+      const [cx, cz] = [0, 1].map((k) => (mesh.vertices[t[0]][k] + mesh.vertices[t[1]][k] + mesh.vertices[t[2]][k]) / 3)
+      return Math.hypot(cx - x, cz - z) < 1.5
+    })
+    expect(n).toBeGreaterThanOrEqual(0)
+    return find(n)
+  }
+  for (const z of [8, 24, 40]) expect(under(4, z)).toBe(under(44, z))
 })
 
 test('the same painting gives the same triangles, and painting elsewhere leaves them alone', () => {

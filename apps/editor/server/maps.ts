@@ -22,30 +22,34 @@ export function readArea(maps: string, area: string): AreaFiles {
   return {
     zoning: readFileSync(join(dir, 'zoning.gif')).toString('base64'),
     path: read('path.gif')?.toString('base64') ?? null,
-    settings: JSON.parse(read('path.json')?.toString() ?? 'null'),
+    vector: JSON.parse(read('path.json')?.toString() ?? 'null'),
   }
 }
 
-export function writeArea(maps: string, area: string, { path, settings }: { path: string; settings: unknown }): void {
-  const dir = folder(maps, area)
-  writeFileSync(join(dir, 'path.gif'), Buffer.from(path, 'base64'))
-  writeFileSync(join(dir, 'path.json'), JSON.stringify(settings))
+/** Step 1: the painting. */
+export function writeBitmap(maps: string, area: string, path: string): void {
+  writeFileSync(join(folder(maps, area), 'path.gif'), Buffer.from(path, 'base64'))
 }
 
-/** Answers GET /api/areas, GET /api/areas/<area> and POST /api/areas/<area>. */
+/** Step 2: the triangles made from it. */
+export function writeVector(maps: string, area: string, vector: unknown): void {
+  writeFileSync(join(folder(maps, area), 'path.json'), JSON.stringify(vector))
+}
+
+/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap and /vector. */
 export function mapsApi(maps: string) {
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
-    const match = /^\/api\/areas(?:\/([a-z0-9-]+))?$/.exec(request.url ?? '')
+    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector))?)?$/.exec(request.url ?? '')
     if (!match) return next()
-    const [, area] = match
+    const [, area, step] = match
     const reply = (status: number, body: unknown) => {
       response.writeHead(status, { 'content-type': 'application/json' })
       response.end(JSON.stringify(body))
     }
     try {
-      if (request.method === 'GET') return reply(200, area ? readArea(maps, area) : listAreas(maps))
+      if (request.method === 'GET' && !step) return reply(200, area ? readArea(maps, area) : listAreas(maps))
       // another website can't send JSON here without the browser asking first
-      if (request.method !== 'POST' || !area || request.headers['content-type'] !== 'application/json') return reply(405, { error: 'not allowed' })
+      if (request.method !== 'POST' || !step || request.headers['content-type'] !== 'application/json') return reply(405, { error: 'not allowed' })
       const chunks: Buffer[] = []
       let size = 0
       for await (const chunk of request) {
@@ -53,7 +57,9 @@ export function mapsApi(maps: string) {
         if (size > BIGGEST) return reply(413, { error: 'too big' })
         chunks.push(chunk)
       }
-      writeArea(maps, area, JSON.parse(Buffer.concat(chunks).toString()))
+      const body = JSON.parse(Buffer.concat(chunks).toString())
+      if (step === 'bitmap') writeBitmap(maps, area, body.path)
+      else writeVector(maps, area, body)
       reply(200, {})
     } catch (error) {
       reply(400, { error: error instanceof Error ? error.message : String(error) })

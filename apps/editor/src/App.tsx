@@ -1,9 +1,8 @@
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { stroke } from '@padhang/terrain/pathMask'
-import { vectorize } from '@padhang/terrain/vectorize'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
 import { draw } from './draw'
-import { listAreas, loadArea, saveArea, type Area } from './files'
+import { listAreas, loadArea, saveBitmap, saveVector, type Area, type Vector } from './files'
 
 const UNDOS = 50
 const MOST_ZOOM = 30
@@ -17,12 +16,15 @@ export default function App() {
   const [white, setWhite] = useState(true)
   const [diameter, setDiameter] = useState(4) // tiles
   const [showGround, setShowGround] = useState(false)
-  const [showTriangles, setShowTriangles] = useState(false)
+  const [showVector, setShowVector] = useState(false)
+  const [bitmap, setBitmap] = useState<string | null>(null) // step 1, as on disk
+  const [vector, setVector] = useState<Vector | null>(null) // step 2, as on disk
   const [edge, setEdge] = useState(1)
-  const [rugged, setRugged] = useState(0.6)
+  const [rugged, setRugged] = useState(0.7)
+  const [smooth, setSmooth] = useState(0.75)
+  const [busy, setBusy] = useState(false)
   const [version, setVersion] = useState(0) // goes up when a stroke or an undo has changed the mask
   const [saved, setSaved] = useState(0) // the version on disk
-  const [painting, setPainting] = useState(false)
   const [status, setStatus] = useState('')
   const [room, setRoom] = useState({ width: 0, height: 0 })
   const stage = useRef<HTMLElement>(null)
@@ -43,10 +45,12 @@ export default function App() {
       setName(next)
       setArea(loaded)
       setZoomed({ x: 0, y: 0, zoom: 1 })
-      if (loaded.options) {
-        setEdge(loaded.options.edge)
-        setRugged(loaded.options.rugged)
-      }
+      setBitmap(loaded.bitmap)
+      setVector(loaded.vector)
+      setShowVector(false)
+      setEdge((old) => loaded.options.edge ?? old)
+      setRugged((old) => loaded.options.rugged ?? old)
+      setSmooth((old) => loaded.options.smooth ?? old)
       setVersion(0)
       setSaved(0)
       setStatus('')
@@ -68,9 +72,6 @@ export default function App() {
     return () => observer.disconnect()
   }, [])
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the mask is changed in place, so `version` says when it has
-  const mesh = useMemo(() => (area && showTriangles ? vectorize(area.mask, { edge, rugged }) : null), [area, showTriangles, edge, rugged, version])
-
   const fit = area ? Math.min(room.width / area.mask.width, room.height / area.mask.height) : 0
   const view = useMemo(
     () => ({ x: (area?.mask.width ?? 0) / 2 + zoomed.x, y: (area?.mask.height ?? 0) / 2 + zoomed.y, scale: fit * zoomed.zoom }),
@@ -79,9 +80,8 @@ export default function App() {
 
   const redraw = useCallback(() => {
     if (!area || !canvas.current || !view.scale) return
-    // the triangles are made again when the brush is lifted
-    draw(canvas.current, view, { mask: area.mask, ground: showGround ? area.zoning : null, mesh: painting ? null : mesh })
-  }, [area, view, showGround, mesh, painting])
+    draw(canvas.current, view, { mask: area.mask, ground: showGround ? area.zoning : null, mesh: showVector ? vector : null })
+  }, [area, view, showGround, showVector, vector])
 
   useEffect(redraw, [redraw, room, version])
 
@@ -97,13 +97,32 @@ export default function App() {
     if (!area) return
     setStatus('Saving…')
     try {
-      await saveArea(name, area.mask, { edge, rugged })
+      setBitmap(await saveBitmap(name, area.mask))
       setSaved(version)
-      setStatus(`Saved ${name}/path.gif and path.json`)
+      setStatus(`Saved ${name}/path.gif`)
     } catch (error) {
       setStatus(`Not saved: ${error instanceof Error ? error.message : error}`)
     }
-  }, [area, name, edge, rugged, version])
+  }, [area, name, version])
+
+  const vectorizeSaved = async () => {
+    if (!bitmap) return
+    setBusy(true)
+    setStatus('Vectorizing…')
+    await new Promise((done) => setTimeout(done, 30)) // lets the screen say so first
+    try {
+      const made = await saveVector(name, bitmap, { edge, rugged, smooth })
+      setVector(made)
+      setShowVector(true)
+      setStatus(`Saved ${name}/path.json`)
+    } catch (error) {
+      setStatus(`Not vectorized: ${error instanceof Error ? error.message : error}`)
+    }
+    setBusy(false)
+  }
+
+  /** Whether the triangles on disk come from the bitmap and the settings on screen. */
+  const current = vector && !dirty && vector.from === bitmap && vector.edge === edge && vector.rugged === rugged && vector.smooth === smooth
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -153,7 +172,7 @@ export default function App() {
     // the right button always paints black
     last.current = { ...at, value: event.button === 2 || !white ? 0 : 1 }
     paint(at)
-    setPainting(true)
+    setShowVector(false) // you paint on the bitmap
     redraw()
   }
   const move = (event: PointerEvent<HTMLCanvasElement>) => {
@@ -166,14 +185,13 @@ export default function App() {
       setZoomed((z) => ({ ...z, x: z.x - dx / view.scale, y: z.y - dy / view.scale }))
     } else if (last.current) {
       paint(onMap(at))
-      redraw()
+      if (!showVector) redraw()
     }
   }
   const up = () => {
     drag.current = null
     if (!last.current) return
     last.current = null
-    setPainting(false)
     setVersion((v) => v + 1)
   }
   /** Zooms so that what is under the pointer stays there. */
@@ -205,7 +223,7 @@ export default function App() {
           </select>
         </label>
 
-        <h2>Path</h2>
+        <h2>Step 1: paint and save</h2>
         <div className="row">
           <button aria-pressed={white} onClick={() => setWhite(true)}>White</button>
           <button aria-pressed={!white} onClick={() => setWhite(false)}>Black</button>
@@ -219,25 +237,38 @@ export default function App() {
           <input type="checkbox" checked={showGround} onChange={(e) => setShowGround(e.target.checked)} />
           Show water and sand
         </label>
+        <button onClick={save} disabled={!area}>Save bitmap{dirty ? ' *' : ''}</button>
 
-        <h2>Triangles</h2>
-        <label className="check">
-          <input type="checkbox" checked={showTriangles} onChange={(e) => setShowTriangles(e.target.checked)} />
-          Show triangles
-        </label>
+        <h2>Step 2: vectorize</h2>
         <label>
-          Triangle size: {edge} tiles
-          <input type="range" min={0.5} max={3} step={0.25} value={edge} onChange={(e) => (setEdge(Number(e.target.value)), setSaved(-1))} />
+          Smoothing: {smooth} tiles
+          <input type="range" min={0} max={2} step={0.25} value={smooth} onChange={(e) => setSmooth(Number(e.target.value))} />
         </label>
         <label>
           Ruggedness: {Math.round(rugged * 100)}%
-          <input type="range" min={0} max={1} step={0.05} value={rugged} onChange={(e) => (setRugged(Number(e.target.value)), setSaved(-1))} />
+          <input type="range" min={0} max={1} step={0.05} value={rugged} onChange={(e) => setRugged(Number(e.target.value))} />
         </label>
-        {mesh && <small>{mesh.triangles.length} triangles, {mesh.walkable.filter(Boolean).length} walkable</small>}
+        <label>
+          Triangle size: {edge} tiles
+          <input type="range" min={0.5} max={3} step={0.25} value={edge} onChange={(e) => setEdge(Number(e.target.value))} />
+        </label>
+        <button onClick={vectorizeSaved} disabled={!bitmap || dirty || busy}>Vectorize</button>
+        <label className="check">
+          <input type="checkbox" checked={showVector} disabled={!vector} onChange={(e) => setShowVector(e.target.checked)} />
+          Show vectorized
+        </label>
+        <small>
+          {!bitmap || dirty
+            ? 'Save the bitmap first.'
+            : current
+              ? `${vector.triangles.length} triangles, ${vector.walkable.filter(Boolean).length} walkable`
+              : vector
+                ? 'Out of date: vectorize again.'
+                : 'Not vectorized yet.'}
+        </small>
 
-        <button onClick={save} disabled={!area}>Save{dirty ? ' *' : ''}</button>
         <small role="status">{status}</small>
-        <small>Wheel zooms, middle button drags the map, right button paints black. [ and ] change the brush, Ctrl+Z undoes, Ctrl+S saves.</small>
+        <small>Wheel zooms, middle button drags the map, right button paints black. [ and ] change the brush, Ctrl+Z undoes, Ctrl+S saves the bitmap.</small>
       </aside>
       <main ref={stage}>
         {area && (

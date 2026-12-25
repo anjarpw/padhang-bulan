@@ -46,9 +46,14 @@ Which images an area uses, and where the houses, bridges and the dermaga stand, 
 
 `npm run dev:editor` opens it at http://localhost:5180. It only works through this dev server, which reads and writes the game's map folders.
 
-So far it paints the path: white is where you can walk, black is the rest. The wheel zooms, the middle button drags the map and the right button paints black. "Show triangles" turns the painting into rugged triangles, each walkable or not.
+So far it paints the path: white is where you can walk, black is the rest. The wheel zooms, the middle button drags the map and the right button paints black.
 
-Save writes `path.gif` (the painting) and `path.json` (triangle size and ruggedness) in the area's map folder. The triangles themselves aren't saved: `vectorize` in `packages/terrain` makes the same ones from those two files every time. The game doesn't use them yet.
+It works in two steps, both saved in the area's map folder:
+
+1. **Save bitmap** writes the painting to `path.gif`.
+2. **Vectorize** turns the saved bitmap into triangles, each walkable or not, and writes them to `path.json`. The painting is smoothed first and then made rugged, so the outline is jagged without following every wobble of the brush. With more smoothing, narrow paths can vanish.
+
+The game doesn't use the triangles yet.
 
 ## Structure
 

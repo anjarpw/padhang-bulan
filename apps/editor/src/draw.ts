@@ -22,6 +22,7 @@ export type Scene = {
   mask: Mask
   /** The zoning map, to see where the water and sand are. */
   ground: Image | null
+  /** Shown in place of the painting. */
   mesh: Mesh | null
 }
 

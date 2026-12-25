@@ -5,6 +5,7 @@
 import { PIXELS } from './groundMap'
 import type { Mask } from './pathMask'
 import { randomFrom } from './random'
+import { mix, smoothstep } from './terrain'
 
 export type Mesh = {
   /** x to the east, z to the south. */
@@ -19,31 +20,69 @@ export type VectorizeOptions = {
   edge: number
   /** How uneven the triangles and the outline are, from 0 to 1. */
   rugged: number
+  /** How far the painting is blurred before that, in tiles. Narrower things than this can vanish. */
+  smooth: number
 }
 
 type Point = [number, number]
 
-/** How far the painted shape reaches past a point: positive inside white, negative inside black. */
-function field(mask: Mask): (x: number, z: number) => number {
-  const { width, height, pixels } = mask
-  const clampX = (i: number) => Math.min(width - 1, Math.max(0, i))
-  const clampY = (j: number) => Math.min(height - 1, Math.max(0, j))
-  // softened once, so the steps of the pixels don't show in the outline
-  const soft = new Float32Array(width * height)
-  for (let j = 0; j < height; j++) {
-    for (let i = 0; i < width; i++) {
-      let sum = 0
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += pixels[clampY(j + dj) * width + clampX(i + di)] * (2 - Math.abs(di)) * (2 - Math.abs(dj))
-      soft[j * width + i] = sum / 16
+/** The mask blurred, as numbers from 0 to 1. `sigma` is in pixels. */
+function blurred({ width, height, pixels }: Mask, sigma: number): Float32Array {
+  const reach = Math.ceil(3 * sigma)
+  const weights = Array.from({ length: 2 * reach + 1 }, (_, i) => Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma)))
+  const total = weights.reduce((a, b) => a + b)
+  const pass = (from: ArrayLike<number>, alongX: boolean) => {
+    const to = new Float32Array(width * height)
+    for (let j = 0; j < height; j++) {
+      for (let i = 0; i < width; i++) {
+        let sum = 0
+        for (let k = -reach; k <= reach; k++) {
+          const x = alongX ? Math.min(width - 1, Math.max(0, i + k)) : i
+          const y = alongX ? j : Math.min(height - 1, Math.max(0, j + k))
+          sum += from[y * width + x] * weights[k + reach]
+        }
+        to[j * width + i] = sum / total
+      }
     }
+    return to
   }
-  const at = (i: number, j: number) => soft[clampY(j) * width + clampX(i)]
-  return (x, z) => {
+  return pass(pass(pixels, true), false)
+}
+
+/** A number from -1 to 1 for each whole-numbered place, always the same. */
+function scatteredAt(i: number, j: number, seed: number): number {
+  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed, 1440662683)
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 0x80000000 - 1
+}
+
+/** The same, joined up smoothly in between. */
+function noise(x: number, z: number, seed: number): number {
+  const [i, j] = [Math.floor(x), Math.floor(z)]
+  const [u, v] = [smoothstep(0, 1, x - i), smoothstep(0, 1, z - j)]
+  return mix(mix(scatteredAt(i, j, seed), scatteredAt(i + 1, j, seed), u), mix(scatteredAt(i, j + 1, seed), scatteredAt(i + 1, j + 1, seed), u), v)
+}
+
+const WARP = 1.25 // tiles the outline can be pushed aside, at full ruggedness
+const BAYS = 3 // tiles from one bulge of the outline to the next
+const TEETH = 1.2 // and from one small tooth to the next
+
+/**
+ * How far the painted shape reaches past a point: positive inside white, negative inside black.
+ * The painting is smoothed first, which takes out the wobbles of the brush and the steps of the pixels,
+ * and only then pushed about to make it rugged.
+ */
+function field(mask: Mask, smooth: number, rugged: number): (x: number, z: number) => number {
+  const { width, height } = mask
+  const soft = blurred(mask, Math.max(0.7, smooth * PIXELS))
+  const at = (i: number, j: number) => soft[Math.min(height - 1, Math.max(0, j)) * width + Math.min(width - 1, Math.max(0, i))]
+  const painted = (x: number, z: number) => {
     const [px, pz] = [x * PIXELS - 0.5, z * PIXELS - 0.5]
     const [i, j] = [Math.floor(px), Math.floor(pz)]
-    const [u, v] = [px - i, pz - j]
-    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v - 0.5
+    return mix(mix(at(i, j), at(i + 1, j), px - i), mix(at(i, j + 1), at(i + 1, j + 1), px - i), pz - j) - 0.5
   }
+  const wander = (x: number, z: number, seed: number) => WARP * rugged * (0.65 * noise(x / BAYS, z / BAYS, seed) + 0.35 * noise(x / TEETH, z / TEETH, seed + 1))
+  return (x, z) => painted(x + wander(x, z, 1), z + wander(x, z, 3))
 }
 
 /** The same place always gets the same numbers. */
@@ -54,13 +93,13 @@ function randomAt(a: number, b: number, c: number): () => number {
   return random
 }
 
-export function vectorize(mask: Mask, { edge, rugged }: VectorizeOptions): Mesh {
+export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions): Mesh {
   const [wide, deep] = [mask.width / PIXELS, mask.height / PIXELS]
   const [nx, nz] = [Math.max(1, Math.round(wide / edge)), Math.max(1, Math.round(deep / edge))]
   const [sx, sz] = [wide / nx, deep / nz]
   const step = Math.min(sx, sz)
   const smallest = 0.2 * ((sx * sz) / 2) // no move may leave a triangle smaller than this
-  const value = field(mask)
+  const value = field(mask, smooth, rugged)
 
   const vertices: Point[] = []
   /** Moves a point up to `reach` in some direction, but never off the border it is on. */
@@ -184,7 +223,7 @@ export function vectorize(mask: Mask, { edge, rugged }: VectorizeOptions): Mesh 
   for (const v of on) {
     if (!off.has(v)) continue
     const [p, q] = keys.get(v) ?? [v, v]
-    const to = shaken(vertices[v], 0.35 * rugged * step, randomAt(p, q, 3))
+    const to = shaken(vertices[v], 0.45 * rugged * step, randomAt(p, q, 3))
     if (!move(v, to, final[v])) move(v, along(vertices[v], to, 0.5), final[v])
   }
   return { vertices, triangles, walkable }
