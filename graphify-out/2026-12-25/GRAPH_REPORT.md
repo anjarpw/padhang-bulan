@@ -1,23 +1,23 @@
 # Graph Report - terrain-vertices  (2026-12-25)
 
 ## Corpus Check
-- 63 files · ~37,029 words
+- 66 files · ~40,427 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 15 file(s) not represented in the graph (top: .glb 12, (none) 2, .css 1)
 
 ## Summary
-- 564 nodes · 1093 edges · 26 communities (23 shown, 3 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.85)
+- 584 nodes · 1138 edges · 28 communities (24 shown, 4 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 16 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0075212c`
+- Built from commit: `7a18c824`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - index.ts
-- WorldView.ts
+- WorldView
 - house-parts.mjs
 - World.tsx
 - state.ts
@@ -40,57 +40,59 @@
 - 3D models
 - @vitejs/plugin-react
 - tsconfig.json
-- terrainMesh.ts
+- WorldView.ts
+- bagus.test.ts
+- fine-maps.mjs
 - GIF area maps: design
 
 ## God Nodes (most connected - your core abstractions)
 1. `WorldView` - 32 edges
-2. `Tile` - 22 edges
-3. `Region` - 21 edges
+2. `Region` - 23 edges
+3. `Tile` - 22 edges
 4. `compilerOptions` - 19 edges
 5. `compilerOptions` - 16 edges
-6. `three` - 14 edges
+6. `three` - 15 edges
 7. `World()` - 14 edges
 8. `board()` - 13 edges
-9. `File Structure` - 11 edges
-10. `scripts` - 10 edges
+9. `Rect` - 11 edges
+10. `File Structure` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `App()` --indirect_call--> `newGame()`  [INFERRED]
   src/ui/App.tsx → src/game/state.ts
-- `WorldView` --references--> `Region`  [EXTRACTED]
-  src/render/WorldView.ts → src/world/map.ts
+- `WorldView` --references--> `CameraSettings`  [EXTRACTED]
+  src/render/WorldView.ts → src/render/camera.ts
 - `World()` --calls--> `WorldView`  [EXTRACTED]
   src/ui/World.tsx → src/render/WorldView.ts
 - `buildDeck()` --calls--> `deckLevel()`  [EXTRACTED]
   src/render/models.ts → src/world/layout.ts
-- `buildGround()` --calls--> `smoothstep()`  [EXTRACTED]
-  src/render/terrainMesh.ts → src/world/terrain.ts
+- `World()` --indirect_call--> `loadCamera()`  [INFERRED]
+  src/ui/World.tsx → src/ui/cameraStore.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (26 total, 3 thin omitted)
+## Communities (28 total, 4 thin omitted)
 
 ### Community 0 - "index.ts"
-Cohesion: 0.05
-Nodes (50): root, Deck, Func, MapConfig, MapConfigTransition, ObjectDescription, Rectangle, SourceFile (+42 more)
+Cohesion: 0.06
+Nodes (49): Deck, Func, MapConfig, MapConfigTransition, ObjectDescription, Rectangle, SourceFile, areaConfigs() (+41 more)
 
-### Community 1 - "WorldView.ts"
-Cohesion: 0.08
-Nodes (27): CameraSettings, disposeObject(), contourPoints(), Chunk, chunkLines(), GHOST, INSET, Item (+19 more)
+### Community 1 - "WorldView"
+Cohesion: 0.10
+Nodes (16): disposeObject(), modelsIn(), onPlane(), setLine(), WorldView, contains(), overlaps(), view (+8 more)
 
 ### Community 2 - "house-parts.mjs"
 Cohesion: 0.08
-Nodes (52): three, addItem(), bench(), chair(), doubleDoor(), ITEMS, pot(), step() (+44 more)
+Nodes (50): addItem(), bench(), chair(), doubleDoor(), ITEMS, pot(), table(), TURN (+42 more)
 
 ### Community 3 - "World.tsx"
 Cohesion: 0.09
-Nodes (35): react, anglesOf(), cameraDistance(), cameraOffset(), deg(), Direction, directionOf(), GAME_CAMERA (+27 more)
+Nodes (33): anglesOf(), cameraDistance(), cameraOffset(), CameraSettings, deg(), Direction, directionOf(), GAME_CAMERA (+25 more)
 
 ### Community 4 - "state.ts"
-Cohesion: 0.17
-Nodes (18): analysis(), feelingOf(), minuteOfDay(), newGame(), today(), villager(), Analysis, ChatMessage (+10 more)
+Cohesion: 0.14
+Nodes (20): react, analysis(), feelingOf(), minuteOfDay(), newGame(), today(), villager(), Analysis (+12 more)
 
 ### Community 5 - "compilerOptions"
 Cohesion: 0.10
@@ -113,8 +115,8 @@ Cohesion: 0.12
 Nodes (16): Done when, File Structure, Global Constraints, Review Focus, Task 10: OpenAI, Task 1: Project, state and clock, Task 2: Bridge quest rules, Task 3: Outings, rumours and lies (+8 more)
 
 ### Community 10 - "models.ts"
-Cohesion: 0.07
-Nodes (31): vitest, loadModel(), Model, MODELED, file, Gltf, jsonLength, Character (+23 more)
+Cohesion: 0.11
+Nodes (22): BALL, BODY, BOX, buildBagus(), buildDeck(), buildObject(), buildSimple(), COVERED (+14 more)
 
 ### Community 11 - "plans.test.ts"
 Cohesion: 0.33
@@ -137,8 +139,8 @@ Cohesion: 0.22
 Nodes (5): @testing-library/react, @testing-library/user-event, setMode, setSettings, setVertices
 
 ### Community 17 - "groundMap.ts"
-Cohesion: 0.09
-Nodes (34): Color, decodeGif(), encodeGif(), Image, pack(), rowOrder(), greys, unpack() (+26 more)
+Cohesion: 0.08
+Nodes (37): buildSpec(), fileOf(), landOf(), single(), Color, decodeGif(), encodeGif(), pack() (+29 more)
 
 ### Community 18 - ".oxlintrc.json"
 Cohesion: 0.33
@@ -156,33 +158,37 @@ Nodes (4): dependencies, react, react-dom, three
 Cohesion: 0.33
 Nodes (5): 3D models, Exporting from Blender, Houses, Houses from plans, Trees
 
-### Community 24 - "terrainMesh.ts"
-Cohesion: 0.11
-Nodes (22): BROWN, buildGround(), buildWater(), DARK_BROWN, DARK_GREEN, DETAIL, NEIGHBOURS, RIVERBED (+14 more)
+### Community 24 - "WorldView.ts"
+Cohesion: 0.05
+Nodes (51): three, vitest, loadModel(), Model, MODELED, Character, addSilhouette(), buildDetail() (+43 more)
+
+### Community 25 - "bagus.test.ts"
+Cohesion: 0.50
+Nodes (3): file, Gltf, jsonLength
 
 ### Community 27 - "GIF area maps: design"
 Cohesion: 0.29
 Nodes (6): Approaches, Design, Done, GIF area maps: design, Intent, Left to do
 
 ## Knowledge Gaps
-- **211 isolated node(s):** `$schema`, `plugins`, `react/rules-of-hooks`, `react/only-export-components`, `name` (+206 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 246 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **218 isolated node(s):** `$schema`, `plugins`, `react/rules-of-hooks`, `react/only-export-components`, `name` (+213 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 256 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `three` connect `house-parts.mjs` to `WorldView.ts`, `make-bagus.mjs`, `package.json`, `models.ts`, `make-trees.mjs`, `terrainMesh.ts`?**
-  _High betweenness centrality (0.268) - this node is a cross-community bridge._
-- **Why does `react` connect `World.tsx` to `package.json`, `index.ts`, `state.ts`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
-- **Why does `WorldView` connect `WorldView.ts` to `terrainMesh.ts`, `World.tsx`?**
+- **Why does `three` connect `WorldView.ts` to `house-parts.mjs`, `make-bagus.mjs`, `package.json`, `models.ts`, `make-trees.mjs`?**
+  _High betweenness centrality (0.263) - this node is a cross-community bridge._
+- **Why does `react` connect `state.ts` to `package.json`, `World.tsx`?**
   _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `WorldView` connect `WorldView` to `WorldView.ts`, `World.tsx`?**
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **What connects `$schema`, `plugins`, `react/rules-of-hooks` to the rest of the system?**
-  _211 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _218 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.053923541247484906 - nodes in this community are weakly interconnected._
-- **Should `WorldView.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08455625436757512 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05955734406438632 - nodes in this community are weakly interconnected._
+- **Should `WorldView` be split into smaller, more focused modules?**
+  _Cohesion score 0.09502262443438914 - nodes in this community are weakly interconnected._
 - **Should `house-parts.mjs` be split into smaller, more focused modules?**
-  _Cohesion score 0.08020050125313283 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08282828282828283 - nodes in this community are weakly interconnected._
