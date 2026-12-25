@@ -8,21 +8,35 @@ const grey = (level: number) => [level + 64, level + 64, level + 64]
 const { grass, sand, water } = GROUND_COLORS
 const WHITE = [255, 255, 255]
 const BLACK = [0, 0, 0]
-/** 2 x 1 tiles, so 4 x 2 pixels of half a unit each. */
+/** 2 x 1 tiles: zoning has 4 x 2 cells of half a unit, elevation has their 5 x 3 corners. */
 const land = { x: 10, z: 20, w: 2, d: 1 }
 
-const elevation = image([[grey(14), grey(16), grey(-10), grey(-10)], [grey(14), grey(16), grey(-10), grey(-10)]])
+const heights = (rows: number[][]) => image(rows.map((row) => row.map(grey)))
+const elevation = heights([[14, 16, -10, -10, -10], [14, 20, -10, -10, -10], [14, 14, -10, -10, -10]])
 const zoning = image([[grass, [200, 190, 150], water, water], [grass, sand, water, water]])
 const ground = groundFrom(land, { elevation, zoning })
 
-test('height is exact at pixel centres, smooth between, and may be below zero', () => {
-  expect(ground.levelAt(10.25, 20.25)).toBe(14)
-  expect(ground.levelAt(10.75, 20.25)).toBe(16)
-  expect(ground.levelAt(10.5, 20.25)).toBe(15)
-  expect(ground.levelAt(11.75, 20.75)).toBe(-10)
+test('a pixel is the height of a corner, and may be below zero', () => {
+  expect(ground.levelAt(10, 20)).toBe(14)
+  expect(ground.levelAt(10.5, 20)).toBe(16)
+  expect(ground.levelAt(10.5, 20.5)).toBe(20)
+  expect(ground.levelAt(12, 21)).toBe(-10)
 })
 
-test('outside the land, the edge pixel is used', () => {
+test('the middle of a cell is the average of its four corners', () => {
+  expect(ground.levelAt(10.25, 20.25)).toBe((14 + 16 + 20 + 14) / 4)
+})
+
+test('a cell is four flat triangles around its middle', () => {
+  // corners 14, 16, 20, 14 and middle 16; one point inside each triangle: north, east, south, west
+  expect(ground.levelAt(10.25, 20.125)).toBe(15.5)
+  expect(ground.levelAt(10.375, 20.25)).toBe(17)
+  expect(ground.levelAt(10.25, 20.375)).toBe(16.5)
+  expect(ground.levelAt(10.125, 20.25)).toBe(15)
+  expect(ground.levelAt(10.375, 20.125)).toBe(16) // blending the four corners would give 16.25
+})
+
+test('outside the land, the edge corner is used', () => {
   expect(ground.levelAt(0, 0)).toBe(14)
   expect(ground.levelAt(99, 99)).toBe(-10)
 })
@@ -33,12 +47,12 @@ test('each half unit has its own ground type, and an off colour snaps to the nea
 
 test('water level is only there when its image is', () => {
   expect(ground.waterLevelAt(11.25, 20.25)).toBeNull()
-  const level = image([[grey(3), grey(3), grey(3), grey(3)], [grey(3), grey(3), grey(3), grey(3)]])
+  const level = heights(Array.from({ length: 3 }, () => [3, 3, 3, 3, 3]))
   expect(groundFrom(land, { elevation, zoning, waterLevel: level }).waterLevelAt(11.25, 20.25)).toBe(3)
 })
 
 test('an image of the wrong size is rejected by name', () => {
-  expect(() => groundFrom({ ...land, w: 3 }, { elevation, zoning })).toThrow(/elevation is 4 x 2, expected 6 x 2/)
+  expect(() => groundFrom({ ...land, w: 3 }, { elevation, zoning })).toThrow(/elevation is 5 x 3, expected 7 x 3/)
 })
 
 test('determined-many puts one object on each white pixel', () => {

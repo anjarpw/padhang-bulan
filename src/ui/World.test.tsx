@@ -5,10 +5,12 @@ import World from './World'
 
 const setMode = vi.fn()
 const setSettings = vi.fn()
+const setVertices = vi.fn()
 vi.mock('../render/WorldView', () => ({
   WorldView: class {
     setMode = setMode
     setSettings = setSettings
+    setVertices = setVertices
     setCenter() {}
     tileAt() { return null }
     dispose() {}
@@ -54,4 +56,18 @@ test('values that make no sense are ignored', async () => {
   expect(y).toBeInvalid()
   await user.tab()
   expect(y).toHaveValue(-40)
+})
+
+test('a button in debug mode shows and hides the terrain vertices', async () => {
+  const user = userEvent.setup()
+  render(<World />)
+  await user.keyboard('{F2}')
+  const button = screen.getByRole('button', { name: 'Terrain vertices' })
+  expect(button).toHaveAttribute('aria-pressed', 'false')
+  await user.click(button)
+  expect(button).toHaveAttribute('aria-pressed', 'true')
+  expect(setVertices).toHaveBeenLastCalledWith(true)
+  await user.click(button)
+  expect(button).toHaveAttribute('aria-pressed', 'false')
+  expect(setVertices).toHaveBeenLastCalledWith(false)
 })
