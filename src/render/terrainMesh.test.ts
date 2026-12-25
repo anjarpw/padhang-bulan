@@ -46,3 +46,19 @@ test('ground colours are averaged with their neighbours, so painted edges are no
   expect(redAt(0.25, 0.25)).toBeCloseTo((redAt(0, 0) + redAt(0.5, 0) + redAt(0, 0.5) + redAt(0.5, 0.5)) / 4)
   expect(redAt(0.75, 0.25)).toBeCloseTo((redAt(0.5, 0) + redAt(1, 0) + redAt(0.5, 0.5) + redAt(1, 0.5)) / 4)
 })
+
+test('grass goes from green to dark green, brown and dark brown as the ground gets steeper', () => {
+  const [green, brown] = [0x80b050, 0x94704a]
+  const spec = { colors: { base: green, alt: green, high: green, rock: brown }, paleBetween: [50, 60] }
+  /** The colour of an even slope, in levels per tile. */
+  const at = (slope: number) => {
+    const colors = buildGround({ heightAt: (_x: number, z: number) => z * slope, spec } as unknown as Region, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('color')
+    return { red: colors.getX(4), green: colors.getY(4) }
+  }
+  const [flat, gentle, steep, cliff] = [0, 0.8, 1.45, 2.6].map(at)
+  expect(gentle.green).toBeGreaterThan(gentle.red) // still grass
+  expect(gentle.green).toBeLessThan(flat.green * 0.75) // but darker
+  expect(steep.red).toBeGreaterThan(steep.green) // brown
+  expect(cliff.red).toBeGreaterThan(cliff.green)
+  expect(cliff.red).toBeLessThan(steep.red * 0.75) // dark brown
+})

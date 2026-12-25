@@ -10,6 +10,11 @@ const SPAN = 2
 const RELIEF = 2.2 // slopes are lit as if they were steeper, because the camera looks down on them
 const SAND = new THREE.Color(0xe0cd98)
 const RIVERBED = new THREE.Color(0x6f7f66)
+/** Each shade fades in between two slopes, in levels per tile. Bagus can climb one level per tile. */
+const DARK_GREEN = [0.25, 0.7] as const
+const BROWN = [0.95, 1.35] as const
+const DARK_BROWN = [1.6, 2.2] as const
+const DARKEN = 0.55 // how much of its light a dark shade keeps
 
 const NEIGHBOURS = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ dx: i / DETAIL, dz: j / DETAIL, weight: ((2 - Math.abs(i)) * (2 - Math.abs(j))) / 16 })))
 
@@ -47,22 +52,26 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
   ]
 
   const [base, alt, high, rock] = [spec.colors.base, spec.colors.alt, spec.colors.high, spec.colors.rock].map((c) => new THREE.Color(c))
+  const [darkGrass, darkRock] = [new THREE.Color(), rock.clone().multiplyScalar(DARKEN)]
   const color = new THREE.Color()
   /** The colour of the ground at one point by itself. */
   const paint = (x: number, z: number, h: number, dx: number, dz: number) => {
     const wobble = Math.sin(x * 1.7 + z * 0.9) * 0.2 + Math.sin(z * 2.3 - x * 1.1) * 0.12 // ragged shores
     color.copy(base).lerp(alt, 0.5 + 0.5 * Math.sin(x * 0.37 + 2) * Math.sin(z * 0.41))
     color.lerp(high, smoothstep(...spec.paleBetween, h) * 0.8)
+    // grass shows how steep it is: green, then dark green, then brown where Bagus can't climb, then dark brown
+    const slope = Math.hypot(dx, dz)
+    color.lerp(darkGrass.copy(color).multiplyScalar(DARKEN), smoothstep(...DARK_GREEN, slope))
     if (spec.sand) color.lerp(SAND, spec.sand(x, z))
-    // ground too steep to climb turns to rock, so the player can see where Bagus can't go
-    color.lerp(rock, smoothstep(0.95, 1.35, Math.hypot(dx, dz)) )
+    color.lerp(rock, smoothstep(...BROWN, slope))
+    color.lerp(darkRock, smoothstep(...DARK_BROWN, slope))
     if (spec.water) {
       const inside = spec.water(x, z)
       color.lerp(RIVERBED, smoothstep(0.3, 1.2, inside + wobble * 0.5))
     }
     // slopes facing the afternoon sun are warmer, the others cooler and darker
     const sunny = Math.max(-1, Math.min(1, (dx * 0.83 - dz * 0.55) * 0.9))
-    return color.multiplyScalar(1 + sunny * 0.2)
+    return color.multiplyScalar(1 + sunny * 0.1) // gently, so that it doesn't hide the shades of the slope
   }
   const painted = new Float32Array((nx + 2) * (down + 3) * 3) // every corner and one ring around them
   const paintedAt = (i: number, j: number) => ((j + 1) * (nx + 2) + i + 1) * 3
