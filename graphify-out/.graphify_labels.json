@@ -4,7 +4,7 @@
   "2": "index.ts",
   "3": "house-parts.mjs",
   "4": "World.tsx",
-  "5": "files.ts",
+  "5": "zones.ts",
   "6": "WorldView",
   "7": "state.ts",
   "8": "package.json",
@@ -32,5 +32,8 @@
   "30": "compilerOptions",
   "31": "editor/package.json",
   "32": "Tile",
-  "33": "groundMap.ts"
+  "33": "groundMap.ts",
+  "34": "make-trees.mjs",
+  "35": ".load",
+  "36": "grid.ts"
 }
