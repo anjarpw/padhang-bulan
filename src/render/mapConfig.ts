@@ -1,9 +1,9 @@
 
-type SourceFile = {
+export type SourceFile = {
     path: string
     type: string // 'glb', 'gif', 
 }
-type Rectangle = {
+export type Rectangle = {
     x1: number,
     x2: number,
     y1: number,
@@ -12,17 +12,17 @@ type Rectangle = {
 
 type Func = () => object
 
-type ObjectDescription = {
+export type ObjectDescription = {
     source: SourceFile | Func
     types: "determined-single"
-    transform: number[][] // transform matrix 4x4 so object could be rotated, sheared, translated    
-} & 
+    transform: number[][] // 4x4, row by row, so the object could be rotated, sheared, translated. In units, y is up    
+} | 
 {
     sources: (SourceFile | Func)[] // randomly chosen if the results is greater that the probability of Seeding
     types: "random-many"
     probabilityOfSeeding: number  // 0-1, applies to white area of gif
     area: SourceFile // gif black/white defining where it can be put randomly    
-} & {
+} | {
     source: (SourceFile | Func)
     types: "determined-many"
     area: SourceFile // gif black/white defining where it should be put, typically just plenty of single white dots     
@@ -33,6 +33,7 @@ export type MapConfig = {
     name: string
     zoning: SourceFile
     elevation: SourceFile
+    waterLevel?: SourceFile // greys like elevation; left out, water is at sea level
     Objects: ObjectDescription[]
 }
 

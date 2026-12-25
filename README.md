@@ -27,11 +27,25 @@ npm run dev
 - **Debug panel:** type or drag the camera values. They are kept after a refresh; Reset brings back the game's own camera
 - **Mouse wheel, in debug:** zoom. Zoom in to see the height of every tile
 
+## Maps
+
+Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint program and reload. One pixel is 0.5 x 0.5 tiles, and an image covers the area and the land drawn around it, so keep its size.
+
+| File | What the pixels mean |
+|---|---|
+| `elevation.gif` | Grey minus 64 is the height in levels of 0.5 tiles: 64 is level 0, 78 is the village |
+| `zoning.gif` | Grass `#4c9a2a`, sand `#f2e2b6`, water `#2f6fd6`. Other colors count as the nearest |
+| `water-level.gif` | Height of the water surface, in the same greys as the elevation |
+| `trees.gif` | One tree on every white pixel |
+| `random-trees.gif` | Each white pixel may grow a tree, the same ones every time |
+
+Which images an area uses, and where the houses stand, is in `src/world/areas.ts`, as a `MapConfig` from `src/render/mapConfig.ts`. Doors and paths between areas are still in `src/world/regions`.
+
 ## Structure
 
 - `src/game`: game rules in plain TypeScript, with no React, Three.js or model code
 - `src/world`: walking rules, ground height, and the 56x56 visible area
-- `src/world/regions`: one file per area, with its shape, colors, objects and exits
+- `src/world/regions`: one file per area, with its colors and exits
 - `src/render`: the Three.js world and both cameras
 - `src/ui`: React screens
 - `docs/superpowers/plans`: build plans

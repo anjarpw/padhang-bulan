@@ -22,13 +22,34 @@ function sized(land: Rect, name: string, image: Image): Image {
 
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v))
 
-/** Blends the greys of the four nearest pixel centres into a level. */
-function smooth(land: Rect, { width, height, rgb }: Image, x: number, z: number): number {
+/** Blends the values of the four nearest pixel centres. */
+function blend(land: Rect, width: number, height: number, x: number, z: number, value: (i: number, j: number) => number): number {
   const u = clamp((x - land.x) * PIXELS - 0.5, width - 1)
   const v = clamp((z - land.z) * PIXELS - 0.5, height - 1)
   const [i, j] = [Math.floor(u), Math.floor(v)]
-  const grey = (a: number, b: number) => rgb[(Math.min(b, height - 1) * width + Math.min(a, width - 1)) * 3]
-  return mix(mix(grey(i, j), grey(i + 1, j), u - i), mix(grey(i, j + 1), grey(i + 1, j + 1), u - i), v - j) - ZERO_GREY
+  const [right, below] = [Math.min(i + 1, width - 1), Math.min(j + 1, height - 1)]
+  return mix(mix(value(i, j), value(right, j), u - i), mix(value(i, below), value(right, below), u - i), v - j)
+}
+
+const smooth = (land: Rect, { width, height, rgb }: Image, x: number, z: number) =>
+  blend(land, width, height, x, z, (i, j) => rgb[(j * width + i) * 3]) - ZERO_GREY
+
+/** How far, in pixels, to look for a shore. */
+const REACH = 6
+
+/** For every pixel, the distance in units to the edge of the water: positive in water, negative on land. */
+function waterDistances({ width, height, rgb }: Image): Float32Array {
+  const wet = Uint8Array.from({ length: width * height }, (_, n) => (nearest(rgb, n * 3) === 'water' ? 1 : 0))
+  const near: [number, number, number][] = []
+  for (let dy = -REACH; dy <= REACH; dy++) for (let dx = -REACH; dx <= REACH; dx++) if (dx || dy) near.push([dx, dy, Math.hypot(dx, dy)])
+  near.sort((a, b) => a[2] - b[2])
+  return Float32Array.from(wet, (is, n) => {
+    const [i, j] = [n % width, Math.floor(n / width)]
+    const other = near.find(([dx, dy]) => i + dx >= 0 && i + dx < width && j + dy >= 0 && j + dy < height && wet[(j + dy) * width + i + dx] !== is)
+    // the edge is half a pixel before the first pixel of the other kind
+    const distance = ((other ? other[2] : REACH + 1) - 0.5) / PIXELS
+    return is ? distance : -distance
+  })
 }
 
 function nearest(rgb: Uint8Array, at: number): GroundType {
@@ -41,9 +62,16 @@ export function groundFrom(land: Rect, images: GroundImages) {
   const elevation = sized(land, 'elevation', images.elevation)
   const zoning = sized(land, 'zoning', images.zoning)
   const water = images.waterLevel && sized(land, 'waterLevel', images.waterLevel)
+  const distances = waterDistances(zoning)
+  const isSand = (i: number, j: number) => nearest(zoning.rgb, (j * zoning.width + i) * 3) === 'sand'
   return {
     levelAt: (x: number, z: number) => smooth(land, elevation, x, z),
     waterLevelAt: (x: number, z: number) => (water ? smooth(land, water, x, z) : null),
+    /** How far inside water a point is, in units. Negative on land. */
+    waterDistanceAt: (x: number, z: number) => blend(land, zoning.width, zoning.height, x, z, (i, j) => distances[j * zoning.width + i]),
+    /** From 0 to 1, soft at the edges of painted sand. */
+    sandAt: (x: number, z: number) => blend(land, zoning.width, zoning.height, x, z, (i, j) => (isSand(i, j) ? 1 : 0)),
+    hasWater: distances.some((d) => d > 0),
     typeAt(x: number, z: number): GroundType {
       const i = clamp(Math.floor((x - land.x) * PIXELS), zoning.width - 1)
       const j = clamp(Math.floor((z - land.z) * PIXELS), zoning.height - 1)

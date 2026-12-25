@@ -24,6 +24,10 @@ export type MapObject = Rect & {
   /** Decks only: the level in the middle. Left out, the deck is flat. */
   top?: number
   color?: number
+  /** Where to draw its middle, when that isn't the middle of its tiles. */
+  at?: { x: number; z: number }
+  /** The 4x4 transform it was placed with, when that turns or shears it. */
+  transform?: number[][]
 }
 
 /** Walking onto this area leads to another region. Doors sit on tiles that otherwise block. */
@@ -40,21 +44,4 @@ export function deckLevel(deck: MapObject, x: number): number {
 export function randomFrom(seed: number): () => number {
   let s = seed
   return () => (s = (s * 16807) % 2147483647) / 2147483647
-}
-
-/** Tries every tile of an area, and keeps what `make` returns. */
-export function scatter(area: Rect, seed: number, make: (x: number, z: number, random: () => number) => MapObject | null): MapObject[] {
-  const random = randomFrom(seed)
-  const found: MapObject[] = []
-  for (let x = area.x; x < area.x + area.w; x++) {
-    for (let z = area.z; z < area.z + area.d; z++) {
-      const o = make(x, z, random)
-      if (o) found.push(o)
-    }
-  }
-  return found
-}
-
-export function tree(x: number, z: number, height: number): MapObject {
-  return { id: `Pohon ${x},${z}`, kind: 'tree', x, z, w: 1, d: 1, height, walkable: false }
 }

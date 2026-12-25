@@ -54,3 +54,11 @@ test('random-many stays in the white area, follows the probability, and never ch
   expect(all.every((p) => p.source === 0 || p.source === 1)).toBe(true)
   expect(scattered(land, area, 0.5, 2, 5)).toEqual(scattered(land, area, 0.5, 2, 5))
 })
+
+test('the distance to water is positive in it, negative outside, and in units', () => {
+  expect(ground.waterDistanceAt(10.75, 20.25)).toBeCloseTo(-0.25)
+  expect(ground.waterDistanceAt(11.25, 20.25)).toBeCloseTo(0.25)
+  expect(ground.waterDistanceAt(10.25, 20.25)).toBeCloseTo(-0.75)
+  expect(ground.sandAt(10.75, 20.75)).toBe(1)
+  expect(ground.hasWater).toBe(true)
+})

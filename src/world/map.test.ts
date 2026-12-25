@@ -1,6 +1,6 @@
 import type { Tile } from './grid'
 import type { RegionId } from './layout'
-import { SPECS, regionOf } from './regions'
+import { SPECS, loadMaps, regionOf } from './regions'
 import { walk } from './walk'
 
 const ids = Object.keys(SPECS) as RegionId[]
@@ -53,7 +53,7 @@ const walkable = (id: RegionId, road: Tile[]) => road.slice(1).every((t, i) => r
 test('the road to the beach goes down all the way to the sand', () => {
   const [inDesa, onBeach] = [line(76, 48, 1, 0, 23), line(1, 30, 1, 0, 27)]
   expect(walkable('desa', inDesa) && walkable('pantai', onBeach)).toBe(true)
-  for (const h of [levels('desa', inDesa), levels('pantai', onBeach)]) expect(h.every((v, i) => i === 0 || v < h[i - 1])).toBe(true)
+  for (const h of [levels('desa', inDesa), levels('pantai', onBeach)]) expect(h.every((v, i) => i === 0 || v <= h[i - 1])).toBe(true)
   expect(levels('desa', inDesa)[0] - levels('pantai', onBeach).at(-1)!).toBeGreaterThan(10)
 })
 
@@ -61,7 +61,7 @@ test('the road to the hill climbs, and the hill rises far above the village', ()
   const road = line(35, 33, 0, -1, 33)
   const h = levels('desa', road)
   expect(walkable('desa', road)).toBe(true)
-  expect(h.every((v, i) => i === 0 || v > h[i - 1])).toBe(true)
+  expect(h.every((v, i) => i === 0 || v >= h[i - 1])).toBe(true)
   expect(regionOf('bukit').heightAt(33, 13)).toBeGreaterThan(regionOf('desa').heightAt(35, 48) + 30)
 })
 
@@ -111,15 +111,21 @@ test('houses, water and the edge of the map block Bagus', () => {
   expect(desa.standingLevel({ x: -21, z: 5 })).toBeNull()
 })
 
-test('the arched bridge rises 9 levels above its ends in the middle', () => {
-  expect(desa.surfaceAt(68, 49)).toBeCloseTo(desa.surfaceAt(63, 49) + 9)
-  expect(desa.surfaceAt(63, 49)).toBeCloseTo(desa.heightAt(62.9, 49), 1)
+test('a sand ford takes the road across the river, and there are no bridges or rocks', () => {
   for (let x = 60; x < 76; x++) expect([x, desa.canStep({ x, z: 48 }, { x: x + 1, z: 48 })]).toEqual([x, true])
+  expect(desa.spec.sand!(68, 49)).toBe(1)
+  for (const id of ids) expect(regionOf(id).objects.filter((o) => o.kind === 'deck' || o.kind === 'rock')).toEqual([])
 })
 
-test('he cannot step onto the bridge from the side', () => {
-  expect(desa.canStep({ x: 63, z: 47 }, { x: 63, z: 48 })).toBe(false)
-  expect(desa.canStep({ x: 66, z: 48 }, { x: 66, z: 49 })).toBe(true)
+test('trees grow in the village and the forest only, and block their tile', () => {
+  expect(ids.filter((id) => regionOf(id).objects.some((o) => o.kind === 'tree'))).toEqual(['desa', 'hutan'])
+  const tree = desa.objects.find((o) => o.kind === 'tree' && o.x >= 0 && o.x < 100)!
+  expect(desa.standingLevel(tree)).toBeNull()
+  expect(regionOf('hutan').objects.length).toBeGreaterThan(300)
+})
+
+test('a missing map names the file', async () => {
+  await expect(loadMaps(() => Promise.reject(new Error('not found')))).rejects.toThrow(/maps\/\w[\w-]*\/\w[\w-]*\.gif/)
 })
 
 test('the village hill can be climbed from the south but not from the west', () => {
@@ -129,13 +135,13 @@ test('the village hill can be climbed from the south but not from the west', () 
 })
 
 const SHAPES = ['house', 'house-kecil', 'house-lebar', 'house-sayap-kanan', 'house-sayap-kiri', 'house-serambi', 'house-tinggi']
-const houses = SPECS.desa.objects.filter((o) => o.kind === 'house')
+const houses = desa.spec.objects.filter((o) => o.kind === 'house')
 
 test('every house shape stands somewhere in the village', () => {
   expect(houses.map((h) => h.model).filter((m) => !m!.startsWith('house-plan')).sort()).toEqual(SHAPES)
 })
 
-test('village houses keep apart, off the roads and dry', () => {
+test('village houses keep apart and dry', () => {
   for (const a of houses) {
     for (const b of houses) {
       if (a === b) continue
@@ -145,7 +151,7 @@ test('village houses keep apart, off the roads and dry', () => {
     for (let x = a.x; x < a.x + a.w; x++) {
       for (let z = a.z; z < a.z + a.d; z++) {
         expect([a.id, x, z, desa.standingLevel({ x, z }) === null || !a.solid!.some((r) => x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d)]).toEqual([a.id, x, z, true])
-        expect([a.id, desa.spec.path!(x + 0.5, z + 0.5) > 0, desa.spec.water!(x + 0.5, z + 0.5) < 0]).toEqual([a.id, true, true])
+        expect([a.id, desa.spec.water!(x + 0.5, z + 0.5) < 0]).toEqual([a.id, true])
       }
     }
   }

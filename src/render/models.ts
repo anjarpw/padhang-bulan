@@ -83,8 +83,17 @@ export function buildObject(o: PlacedObject, model?: THREE.Object3D): THREE.Grou
   const g = new THREE.Group()
   if (model) g.add(model.clone())
   else buildSimple(g, o)
-  g.position.set(o.x + o.w / 2, o.level * LEVEL_HEIGHT, o.z + o.d / 2)
+  if (o.transform) turn(g, o.transform)
+  g.position.set(o.at?.x ?? o.x + o.w / 2, o.level * LEVEL_HEIGHT, o.at?.z ?? o.z + o.d / 2)
   return g
+}
+
+/** Applies the turning and shearing part of a transform. Where it stands is set separately. */
+function turn(g: THREE.Group, [[a, b, c], [d, e, f], [h, i, j]]: number[][]) {
+  const inner = new THREE.Group().add(...g.children)
+  inner.matrixAutoUpdate = false
+  inner.matrix.set(a, b, c, 0, d, e, f, 0, h, i, j, 0, 0, 0, 0, 1)
+  g.add(inner)
 }
 
 function buildSimple(g: THREE.Group, o: PlacedObject) {

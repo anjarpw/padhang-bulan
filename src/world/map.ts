@@ -11,18 +11,15 @@ export type RegionSpec = {
   margin: number
   start: Tile
   height: (x: number, z: number) => number
-  /** Distance to the edge of a path: negative on the path. */
-  path?: (x: number, z: number) => number
   /** How far a point is inside water, in tiles. Negative on land. */
   water?: (x: number, z: number) => number
   /** Height of the water surface. Left out, it is sea level. */
   waterLevel?: (x: number, z: number) => number
-  /** How much a point belongs to rice fields or sand, from 0 to 1. */
-  field?: (x: number, z: number) => number
+  /** How much a point belongs to sand, from 0 to 1. */
   sand?: (x: number, z: number) => number
   /** Grass gets paler between these two levels. */
   paleBetween: [number, number]
-  colors: { base: number; alt: number; high: number; path: number; rock: number }
+  colors: { base: number; alt: number; high: number; rock: number }
   light: { sky: number; sun: number; ambient: number; lantern?: boolean }
   objects: MapObject[]
   exits: Exit[]
@@ -42,7 +39,7 @@ export class Region {
     this.spec = spec
     const { bounds: b, margin: m } = spec
     this.land = { x: b.x - m, z: b.z - m, w: b.w + 2 * m, d: b.d + 2 * m }
-    this.objects = spec.objects.map((o) => ({ ...o, level: o.level ?? this.heightAt(o.x + o.w / 2, o.z + o.d / 2) }))
+    this.objects = spec.objects.map((o) => ({ ...o, level: o.level ?? this.heightAt(o.at?.x ?? o.x + o.w / 2, o.at?.z ?? o.z + o.d / 2) }))
     for (const o of this.objects) {
       for (let x = o.x; x < o.x + o.w; x++) {
         for (let z = o.z; z < o.z + o.d; z++) {

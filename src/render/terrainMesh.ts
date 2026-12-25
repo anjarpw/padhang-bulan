@@ -6,7 +6,6 @@ import { LEVEL_HEIGHT, smoothstep } from '../world/terrain'
 const DETAIL = 4 // points per tile side
 const RELIEF = 2.2 // slopes are lit as if they were steeper, because the camera looks down on them
 const SAND = new THREE.Color(0xe0cd98)
-const RICE = new THREE.Color(0xc2cc5a)
 const RIVERBED = new THREE.Color(0x6f7f66)
 
 /** One smooth piece of ground. Neighbouring pieces share edge points and normals, so no seams show. */
@@ -20,7 +19,7 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
     for (let i = 0; i < wide; i++) heights[j * wide + i] = region.heightAt(area.x + (i - 1) / DETAIL, area.z + (j - 1) / DETAIL)
   }
 
-  const [base, alt, high, dirt, rock] = [spec.colors.base, spec.colors.alt, spec.colors.high, spec.colors.path, spec.colors.rock].map((c) => new THREE.Color(c))
+  const [base, alt, high, rock] = [spec.colors.base, spec.colors.alt, spec.colors.high, spec.colors.rock].map((c) => new THREE.Color(c))
   const positions = new Float32Array(nx * nz * 3)
   const normals = new Float32Array(nx * nz * 3)
   const colors = new Float32Array(nx * nz * 3)
@@ -39,20 +38,15 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
       positions.set([x, h * LEVEL_HEIGHT, z], n * 3)
       normal.set(-dx * LEVEL_HEIGHT * RELIEF, 1, -dz * LEVEL_HEIGHT * RELIEF).normalize().toArray(normals, n * 3)
 
-      const wobble = Math.sin(x * 1.7 + z * 0.9) * 0.2 + Math.sin(z * 2.3 - x * 1.1) * 0.12
-      const field = spec.field?.(x, z) ?? 0
+      const wobble = Math.sin(x * 1.7 + z * 0.9) * 0.2 + Math.sin(z * 2.3 - x * 1.1) * 0.12 // ragged shores
       color.copy(base).lerp(alt, 0.5 + 0.5 * Math.sin(x * 0.37 + 2) * Math.sin(z * 0.41))
       color.lerp(high, smoothstep(...spec.paleBetween, h) * 0.8)
-      if (field > 0) color.lerp(RICE, field * 0.85)
       if (spec.sand) color.lerp(SAND, spec.sand(x, z))
-      const road = spec.path ? 1 - smoothstep(-0.1, 0.45, spec.path(x, z) + wobble) : 0
-      color.lerp(dirt, road)
       // ground too steep to climb turns to rock, so the player can see where Bagus can't go
-      color.lerp(rock, smoothstep(0.95, 1.35, Math.hypot(dx, dz)) * (1 - field) * (1 - road))
+      color.lerp(rock, smoothstep(0.95, 1.35, Math.hypot(dx, dz)) )
       if (spec.water) {
         const inside = spec.water(x, z)
-        if (!spec.light.lantern) color.lerp(SAND, smoothstep(-0.9, -0.1, inside + wobble * 0.5) * (1 - smoothstep(0.9, 1.7, h - region.waterLevelAt(x, z))))
-        color.lerp(RIVERBED, smoothstep(0.3, 1.2, inside))
+        color.lerp(RIVERBED, smoothstep(0.3, 1.2, inside + wobble * 0.5))
       }
       // slopes facing the afternoon sun are warmer, the others cooler and darker
       const sunny = Math.max(-1, Math.min(1, (dx * 0.83 - dz * 0.55) * 0.9))
