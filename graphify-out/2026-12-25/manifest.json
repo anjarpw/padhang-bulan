@@ -6,21 +6,21 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798178605.1398828,
-    "seen": 1798178619.3038151,
-    "ast_hash": "f3f2ab69d3f99ac811b55bbe23e8eede",
+    "mtime": 1798178801.0653982,
+    "seen": 1798179399.3699322,
+    "ast_hash": "9d9ac06dec8ec1f13a104708de819f07",
     "semantic_hash": ""
   },
   "tsconfig.json": {
-    "mtime": 1798178314.3705142,
-    "seen": 1798178619.3038335,
-    "ast_hash": "c8a59d9588b53306e3d96a4c9114032d",
+    "mtime": 1798178801.0663986,
+    "seen": 1798179399.3700044,
+    "ast_hash": "00b1126dde9fab8e4f27d97906559058",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798178461.5744677,
-    "seen": 1798178619.3038352,
-    "ast_hash": "9de06b46dc0c854d4725e5fefed89364",
+    "mtime": 1798179248.2389464,
+    "seen": 1798179399.3700085,
+    "ast_hash": "3beffa4f545d0ec992703710a45f0da1",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-25-village-conversation.md": {
@@ -597,6 +597,102 @@
     "mtime": 1798173068.8461695,
     "seen": 1798178619.3038712,
     "ast_hash": "eab1c1988e89cd5c32974ea3533ac3f3",
+    "semantic_hash": ""
+  },
+  "apps/editor/package.json": {
+    "mtime": 1798178798.3328807,
+    "seen": 1798179399.3697054,
+    "ast_hash": "aab26dab82198826604a49158f29eb91",
+    "semantic_hash": ""
+  },
+  "apps/editor/server/areaFiles.ts": {
+    "mtime": 1798179089.7149465,
+    "seen": 1798179399.3697126,
+    "ast_hash": "0089d02c9a03867c5ee9865064a45274",
+    "semantic_hash": ""
+  },
+  "apps/editor/server/maps.test.ts": {
+    "mtime": 1798179089.7149465,
+    "seen": 1798179399.3697157,
+    "ast_hash": "b4124d914727488c66681a4ede3c4136",
+    "semantic_hash": ""
+  },
+  "apps/editor/server/maps.ts": {
+    "mtime": 1798179089.7149465,
+    "seen": 1798179399.369719,
+    "ast_hash": "009770b88b4a1987a02d28fea8d784d7",
+    "semantic_hash": ""
+  },
+  "apps/editor/src/App.tsx": {
+    "mtime": 1798179185.6870444,
+    "seen": 1798179399.3697224,
+    "ast_hash": "2e704ef111c7778e75b06c7733ac2b2b",
+    "semantic_hash": ""
+  },
+  "apps/editor/src/draw.ts": {
+    "mtime": 1798179089.7237358,
+    "seen": 1798179399.3697262,
+    "ast_hash": "cdc25faf20fc2bd8e78aa3afb36b802e",
+    "semantic_hash": ""
+  },
+  "apps/editor/src/files.ts": {
+    "mtime": 1798179089.7237358,
+    "seen": 1798179399.3697293,
+    "ast_hash": "b8bb21a718307662d47e253bb6b50f2f",
+    "semantic_hash": ""
+  },
+  "apps/editor/src/main.tsx": {
+    "mtime": 1798178799.167239,
+    "seen": 1798179399.369733,
+    "ast_hash": "48754d00058c1719cba159718852b29a",
+    "semantic_hash": ""
+  },
+  "apps/editor/tsconfig.app.json": {
+    "mtime": 1798178739.5679257,
+    "seen": 1798179399.369737,
+    "ast_hash": "a433369b8b33ddedc1a0c2855fb910f9",
+    "semantic_hash": ""
+  },
+  "apps/editor/tsconfig.node.json": {
+    "mtime": 1798178740.2358742,
+    "seen": 1798179399.3697395,
+    "ast_hash": "38109fb5671d4a23afd810949ca71117",
+    "semantic_hash": ""
+  },
+  "apps/editor/vite.config.ts": {
+    "mtime": 1798178738.1983376,
+    "seen": 1798179399.3697429,
+    "ast_hash": "9a75bbd00a44870b53bce70348571580",
+    "semantic_hash": ""
+  },
+  "packages/terrain/src/pathMask.test.ts": {
+    "mtime": 1798178664.59627,
+    "seen": 1798179399.3699613,
+    "ast_hash": "c2e0e41491ff5954f1041a413a684a91",
+    "semantic_hash": ""
+  },
+  "packages/terrain/src/pathMask.ts": {
+    "mtime": 1798178704.3977401,
+    "seen": 1798179399.3699644,
+    "ast_hash": "182227213f99eb8ac35013e5f3cfebef",
+    "semantic_hash": ""
+  },
+  "packages/terrain/src/vectorize.test.ts": {
+    "mtime": 1798178664.82502,
+    "seen": 1798179399.36999,
+    "ast_hash": "53ab7913333b997a1ee3c843c98298a3",
+    "semantic_hash": ""
+  },
+  "packages/terrain/src/vectorize.ts": {
+    "mtime": 1798178704.685051,
+    "seen": 1798179399.3699932,
+    "ast_hash": "7cae78b0d07351699e8376727e132e78",
+    "semantic_hash": ""
+  },
+  "apps/editor/index.html": {
+    "mtime": 1798178798.8825798,
+    "seen": 1798179399.3700109,
+    "ast_hash": "8d582c6d75491ba79cc5ab7cecfcce99",
     "semantic_hash": ""
   }
 }

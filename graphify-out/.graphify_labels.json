@@ -1,10 +1,10 @@
 {
   "0": "terrain.ts",
-  "1": "WorldView",
+  "1": "WorldView.ts",
   "2": "index.ts",
   "3": "house-parts.mjs",
-  "4": "WorldView.ts",
-  "5": "groundMap.ts",
+  "4": "World.tsx",
+  "5": "files.ts",
   "6": "make-trees.mjs",
   "7": "state.ts",
   "8": "package.json",
@@ -30,5 +30,9 @@
   "28": "vitest.config.ts",
   "29": "compilerOptions",
   "30": "compilerOptions",
-  "31": "editor/package.json"
+  "31": "editor/package.json",
+  "32": "areas.ts",
+  "33": "groundMap.ts",
+  "34": "build.ts",
+  "35": "groundMap.test.ts"
 }
