@@ -1,7 +1,8 @@
 /** The fourth layer: how high the ground is, kept by place so it stays put when the triangles are made again. */
 import { encodeGif, type Color, type Image } from './gif'
 import { GREY_STEP, PIXELS, ZERO_GREY } from './groundMap'
-import type { Mesh } from './vectorize'
+import { smoothstep } from './terrain'
+import { inTriangle, type Mesh } from './vectorize'
 
 /** Heights in units at the corners of the cells, 2 cells to a tile: the layout of the elevation image. */
 export type Heights = { width: number; height: number; units: Float32Array }
@@ -50,18 +51,19 @@ export function steepnessAt(heights: Heights, x: number, z: number): number {
 export const nodeHeights = ({ vertices }: Mesh, heights: Heights): number[] => vertices.map(([x, z]) => heightAt(heights, x, z))
 
 /**
- * One move of the soft brush, from place to place in tiles. A stroke raises its middle by `amount` and fades
- * to nothing at its edge, however long it lingers: `before` holds the heights as the stroke began, and
- * `cover` how strongly the stroke has touched each corner so far.
+ * One move of a brush, from place to place in tiles: notes in `cover` how strongly each corner has been
+ * touched since the stroke began. A soft brush fades to nothing at its edge and a hard one does not fade.
+ * Lingering adds nothing. `only` holds back the brush, corner by corner.
  */
-export function softStroke(
-  { width, height, units }: Heights,
-  before: Float32Array,
+export function brushCover(
+  { width, height }: Heights,
   cover: Float32Array,
   [ax, az]: [number, number],
   [bx, bz]: [number, number],
   diameter: number,
-  amount: number,
+  peak: number,
+  hard: boolean,
+  only?: Float32Array | null,
 ): void {
   const radius = diameter / 2
   const [dx, dz] = [bx - ax, bz - az]
@@ -73,8 +75,89 @@ export function softStroke(
       const far = Math.hypot(x - ax - t * dx, z - az - t * dz) / radius
       if (far >= 1) continue
       const at = j * width + i
-      cover[at] = Math.max(cover[at], (1 - far * far) ** 2)
-      units[at] = Math.min(HIGHEST, Math.max(LOWEST, before[at] + amount * cover[at]))
+      cover[at] = Math.max(cover[at], (hard ? 1 : (1 - far * far) ** 2) * peak * (only ? only[at] : 1))
     }
   }
+}
+
+/** What is done to the heights: raised by an amount, brought to a level, or evened out. */
+export type Change = { raise: number } | { flatten: number } | { smooth: true }
+
+const EVEN = 3 // corners to each side that smoothing takes the average of
+
+/** Sets the covered corners to the heights as they were `before`, changed as far as they are covered. */
+export function reshape({ width, height, units }: Heights, before: Float32Array, cover: Float32Array, change: Change): void {
+  const average = (at: number) => {
+    const [x, y] = [at % width, Math.floor(at / width)]
+    let [sum, count] = [0, 0]
+    for (let j = Math.max(0, y - EVEN); j <= Math.min(height - 1, y + EVEN); j++) {
+      for (let i = Math.max(0, x - EVEN); i <= Math.min(width - 1, x + EVEN); i++) {
+        sum += before[j * width + i]
+        count++
+      }
+    }
+    return sum / count
+  }
+  for (let at = 0; at < units.length; at++) {
+    if (!cover[at]) continue
+    const by = 'raise' in change ? change.raise : ('flatten' in change ? change.flatten : average(at)) - before[at]
+    units[at] = Math.min(HIGHEST, Math.max(LOWEST, before[at] + by * cover[at]))
+  }
+}
+
+/** Lowers each distance, in tiles, to the shortest way to it over the grid from another corner. */
+function spreadOut({ width, height }: Heights, far: Float32Array): void {
+  const [straight, across] = [1 / PIXELS, Math.SQRT2 / PIXELS]
+  // once from the north-west and once from the south-east: each looks at the corners it has passed
+  for (const way of [1, -1]) {
+    for (let n = 0; n < far.length; n++) {
+      const at = way > 0 ? n : far.length - 1 - n
+      const [x, y] = [at % width, Math.floor(at / width)]
+      const [west, up] = [x - way, y - way]
+      const rowPassed = up >= 0 && up < height
+      let least = far[at]
+      if (west >= 0 && west < width) least = Math.min(least, far[y * width + west] + straight)
+      if (rowPassed) {
+        least = Math.min(least, far[up * width + x] + straight)
+        if (x > 0) least = Math.min(least, far[up * width + x - 1] + across)
+        if (x < width - 1) least = Math.min(least, far[up * width + x + 1] + across)
+      }
+      far[at] = least
+    }
+  }
+}
+
+/**
+ * How far each corner belongs to the triangles of some kinds of ground: wholly on and right beside them,
+ * fading out over `fade` tiles around.
+ */
+export function selectionCover(heights: Heights, { vertices, triangles, zones }: Mesh, kinds: ReadonlySet<number>, fade: number): Float32Array {
+  const { width, height } = heights
+  const far = new Float32Array(width * height).fill(Infinity) // from the selection, in tiles
+  const margin = Math.SQRT2 / PIXELS // takes in every corner of a cell that a triangle reaches into
+  triangles.forEach((triangle, n) => {
+    if (!kinds.has(zones[n])) return
+    const [a, b, c] = triangle.map((v) => vertices[v])
+    const sides = [[a, b], [b, c], [c, a]]
+    const range = (k: 0 | 1, most: number) => [
+      Math.max(0, Math.ceil((Math.min(a[k], b[k], c[k]) - margin) * PIXELS)),
+      Math.min(most - 1, Math.floor((Math.max(a[k], b[k], c[k]) + margin) * PIXELS)),
+    ]
+    const [[west, east], [north, south]] = [range(0, width), range(1, height)]
+    for (let j = north; j <= south; j++) {
+      for (let i = west; i <= east; i++) {
+        const at = j * width + i
+        if (far[at] === 0) continue
+        const [x, z] = [i / PIXELS, j / PIXELS]
+        const beside = sides.some(([p, q]) => {
+          const [dx, dz] = [q[0] - p[0], q[1] - p[1]]
+          const t = Math.min(1, Math.max(0, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1)))
+          return Math.hypot(x - p[0] - t * dx, z - p[1] - t * dz) <= margin
+        })
+        if (beside || inTriangle(x, z, a, b, c)) far[at] = 0
+      }
+    }
+  })
+  if (fade) spreadOut(heights, far)
+  return far.map((d) => (d === 0 ? 1 : fade ? 1 - smoothstep(0, fade, d) : 0))
 }

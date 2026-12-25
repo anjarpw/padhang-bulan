@@ -1,13 +1,14 @@
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { steepnessAt } from '@padhang/terrain/heights'
 import { floodFill, stroke } from '@padhang/terrain/pathMask'
-import { faceColor, KIND_COLORS, KINDS } from '@padhang/terrain/zones'
+import { faceColor, KINDS } from '@padhang/terrain/zones'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { darker } from './colours'
 import { draw, type View } from './draw'
-import { ElevationView } from './ElevationView'
 import { listAreas, loadArea, saveBitmap, saveHeights, saveVector, saveZones, type Area, type Vector } from './files'
+import { KindSwatch } from './KindSwatch'
 import { MapView, type Spot } from './MapView'
+import { useElevation } from './useElevation'
 
 const UNDOS = 30
 const STEPS = ['Draw', 'Zoning', 'Vectorize', 'Elevation']
@@ -28,9 +29,6 @@ export default function App() {
   const [white, setWhite] = useState(true)
   const [kind, setKind] = useState(KINDS.indexOf('gravel'))
   const [diameter, setDiameter] = useState(4) // tiles
-  const [liftWidth, setLiftWidth] = useState(10) // tiles
-  const [strength, setStrength] = useState(1) // units of height in a stroke
-  const [raise, setRaise] = useState(true)
   const [tool, setTool] = useState<'brush' | 'bucket'>('brush')
   const [stopAtKinds, setStopAtKinds] = useState(false)
   const [showGround, setShowGround] = useState(false)
@@ -44,7 +42,6 @@ export default function App() {
   const [changes, setChanges] = useState(NONE) // goes up when a stroke or an undo has changed a layer
   const [saved, setSaved] = useState(NONE) // the count that is on disk
   const [undoCount, setUndoCount] = useState(NONE)
-  const [undone, setUndone] = useState(0)
   const [status, setStatus] = useState('')
   const undos = useRef<Record<Layer, (Uint8Array | Float32Array)[]>>({ mask: [], zones: [], heights: [] })
   const savedHeights = useRef<Float32Array | null>(null)
@@ -133,6 +130,9 @@ export default function App() {
     setChanges((c) => ({ ...c, [which]: c[which] + 1 }))
   }, [])
 
+  const changedHeights = useCallback((was: Float32Array) => remember('heights', was), [remember])
+  const elevation = useElevation({ area: name, mesh: vector, heights: area?.heights ?? null, version: changes.heights, onChange: changedHeights })
+
   const brushStroke = (from: Spot, to: Spot) => stroke(area![layer as 'mask' | 'zones'], [from.x, from.y], [to.x, to.y], diameter * PIXELS, value.current)
 
   const down = (at: Spot, right: boolean) => {
@@ -161,7 +161,6 @@ export default function App() {
     else area[layer].pixels.set(was)
     setUndoCount((c) => ({ ...c, [layer]: undos.current[layer].length }))
     setChanges((c) => ({ ...c, [layer]: c[layer] + 1 }))
-    setUndone((n) => n + 1)
   }, [area, layer])
 
   /** Saves what this step painted. */
@@ -218,7 +217,7 @@ export default function App() {
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       const command = event.ctrlKey || event.metaKey
-      const resize = (by: number) => (step === 4 ? setLiftWidth((d) => Math.min(30, Math.max(2, d + by))) : setDiameter((d) => Math.min(20, Math.max(1, d + by / 2))))
+      const resize = (by: number) => (step === 4 ? elevation.resize(by) : setDiameter((d) => Math.min(20, Math.max(1, d + by / 2))))
       if (command && event.key === 'z') undo()
       else if (command && event.key === 's') save()
       else if (command) return
@@ -231,7 +230,7 @@ export default function App() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [undo, save, step])
+  }, [undo, save, step, elevation])
 
   useEffect(() => {
     if (!unsaved) return
@@ -313,7 +312,7 @@ export default function App() {
             <div className="kinds">
               {KINDS.map((title, i) => (
                 <button key={title} aria-pressed={kind === i} onClick={() => setKind(i)}>
-                  <i style={{ background: i ? `rgb(${KIND_COLORS[i]})` : 'linear-gradient(135deg, #7eac4c, #c49a5a, #5c3d24, #8d8d92)' }} />
+                  <KindSwatch kind={i} />
                   {title}
                 </button>
               ))}
@@ -344,16 +343,12 @@ export default function App() {
 
         {step === 4 && (
           <>
-            {!vector && <small>Vectorize first, in step 3.</small>}
             <div className="row">
-              <button aria-pressed={raise} onClick={() => setRaise(true)}>Raise</button>
-              <button aria-pressed={!raise} onClick={() => setRaise(false)}>Lower</button>
+              {undoButton}
+              <button onClick={save} disabled={!area || busy}>Save elevation</button>
             </div>
-            {slider(`Brush diameter: ${liftWidth} tiles`, liftWidth, setLiftWidth, 2, 30, 1)}
-            {slider(`Each stroke: ${strength} high`, strength, setStrength, 0.2, 5, 0.2)}
-            {undoButton}
-            <button onClick={save} disabled={!area || busy}>Save elevation</button>
-            <small>The right button does the opposite. Wheel zooms, middle button moves, Shift and middle button turns and tilts, as do Q and E.</small>
+            {vector ? elevation.controls : <small>Vectorize first, in step 3.</small>}
+            <small>Wheel zooms, middle button moves, Shift and middle button turns and tilts, as do Q and E. [ and ] change the brush.</small>
             {stale}
           </>
         )}
@@ -376,17 +371,7 @@ export default function App() {
             onUp={up}
           />
         )}
-        {area && step === 4 && vector && (
-          <ElevationView
-            key={name}
-            mesh={vector}
-            heights={area.heights}
-            version={undone}
-            diameter={liftWidth}
-            amount={raise ? strength : -strength}
-            onStroke={(was) => remember('heights', was)}
-          />
-        )}
+        {area && step === 4 && elevation.view}
       </main>
     </>
   )

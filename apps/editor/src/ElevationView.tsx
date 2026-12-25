@@ -1,6 +1,6 @@
-/** Step 4: the triangles in a tilted 3D view, raised and lowered with a soft brush. */
+/** Step 4's view: the triangles in a tilted 3D view, shaped with a brush. */
 import { PIXELS } from '@padhang/terrain/groundMap'
-import { heightAt, HIGHEST, LOWEST, softStroke, steepnessAt, type Heights } from '@padhang/terrain/heights'
+import { brushCover, heightAt, HIGHEST, LOWEST, reshape, steepnessAt, type Change, type Heights } from '@padhang/terrain/heights'
 import type { Mesh } from '@padhang/terrain/vectorize'
 import { faceColor } from '@padhang/terrain/zones'
 import { useEffect, useRef } from 'react'
@@ -10,19 +10,32 @@ import { darker } from './colours'
 type Props = {
   mesh: Mesh
   heights: Heights
-  /** Goes up when the heights were changed from outside, by an undo. */
+  /** Goes up whenever the heights have changed. */
   version: number
-  /** The brush's width in tiles. */
-  diameter: number
-  /** How far a stroke of the left button raises its middle. The right button does the opposite. */
-  amount: number
+  /** The brush's width in tiles, or null while a click picks something off the ground. */
+  diameter: number | null
+  /** A hard brush does not fade towards its edge. */
+  hard: boolean
+  /** How far a stroke goes at the brush's strongest, from 0 to 1. */
+  peak: number
+  /** What a stroke does, given the height where it starts and the button. */
+  change: (height: number, right: boolean) => Change
+  /** Holds the brush back corner by corner, when only some ground is selected. */
+  only: Float32Array | null
+  /** The kinds of ground that are selected, which are shown lit. */
+  selected: ReadonlySet<number>
+  onPick: (at: [number, number]) => void
   /** A stroke has ended; `before` is how the heights were. */
   onStroke: (before: Float32Array) => void
 }
 
 const RING = 64
+const LIT = new THREE.Color(0xffe08a)
+/** A colour of the selected ground. */
+const lit = (colour: string) => `#${new THREE.Color(colour).lerp(LIT, 0.3).getHexString()}`
 
 export function ElevationView({ mesh, heights, version, ...brush }: Props) {
+  const { selected } = brush
   const host = useRef<HTMLDivElement>(null)
   const latest = useRef(brush)
   const refresh = useRef<(() => void) | null>(null)
@@ -75,7 +88,8 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     const colourOf = (n: number) => {
       const kind = mesh.zones[n]
       const plain = faceColor(kind, kind ? 0 : steepnessAt(heights, middles[n][0], middles[n][1]))
-      const hex = mesh.walkable[n] ? plain : darker(plain)
+      const shade = mesh.walkable[n] ? plain : darker(plain)
+      const hex = latest.current.selected.has(kind) ? lit(shade) : shade
       let colour = palette.get(hex)
       if (!colour) palette.set(hex, (colour = new THREE.Color(hex)))
       return colour
@@ -134,12 +148,13 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     }
 
     const showRing = (at: [number, number] | null) => {
-      ring.visible = at !== null
-      if (at) {
+      const { diameter } = latest.current
+      ring.visible = at !== null && diameter !== null
+      if (at && diameter !== null) {
         const around = ringGeometry.getAttribute('position')
         for (let i = 0; i < RING; i++) {
           const angle = (i / RING) * Math.PI * 2
-          const [x, z] = [at[0] + (Math.cos(angle) * latest.current.diameter) / 2, at[1] + (Math.sin(angle) * latest.current.diameter) / 2]
+          const [x, z] = [at[0] + (Math.cos(angle) * diameter) / 2, at[1] + (Math.sin(angle) * diameter) / 2]
           around.setXYZ(i, x, heightAt(heights, x, z) + 0.1, z)
         }
         around.needsUpdate = true
@@ -147,12 +162,14 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
       render()
     }
 
-    let stroke: { before: Float32Array; cover: Float32Array; last: [number, number]; amount: number } | null = null
+    type Stroke = { before: Float32Array; cover: Float32Array; last: [number, number]; diameter: number; change: Change }
+    let stroke: Stroke | null = null
     let held: { x: number; y: number } | null = null // the middle button's last place
     const move = (to: [number, number]) => {
-      const { diameter } = latest.current
-      const from = stroke!.last
-      softStroke(heights, stroke!.before, stroke!.cover, from, to, diameter, stroke!.amount)
+      const { hard, peak, only } = latest.current
+      const { before, cover, last: from, diameter, change } = stroke!
+      brushCover(heights, cover, from, to, diameter, peak, hard, only)
+      reshape(heights, before, cover, change)
       stroke!.last = to
       // a corner changes the slope of what is up to a tile or two further off
       const reach = diameter / 2 + 3
@@ -167,8 +184,9 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
       }
       const at = event.button === 0 || event.button === 2 ? pick(event) : null
       if (!at) return
-      const amount = event.button === 2 ? -latest.current.amount : latest.current.amount
-      stroke = { before: heights.units.slice(), cover: new Float32Array(heights.units.length), last: at, amount }
+      const { diameter, change, onPick } = latest.current
+      if (diameter === null) return onPick(at)
+      stroke = { before: heights.units.slice(), cover: new Float32Array(heights.units.length), last: at, diameter, change: change(heightAt(heights, ...at), event.button === 2) }
       move(at)
       showRing(at)
     }
@@ -255,7 +273,7 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     }
   }, [mesh, heights])
 
-  useEffect(() => refresh.current?.(), [version])
+  useEffect(() => refresh.current?.(), [version, selected])
 
   return <div className="view ground" ref={host} />
 }

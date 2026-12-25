@@ -1,5 +1,5 @@
 import { blankMask, stroke, type Mask } from './pathMask'
-import { vectorize, type Mesh } from './vectorize'
+import { faceAt, vectorize, type Mesh } from './vectorize'
 
 const options = { edge: 1, rugged: 0.7, smooth: 0.75 }
 
@@ -140,4 +140,52 @@ test('the edges between kinds of ground are made rugged like the path', () => {
   }
   expect(spread(edge(0))).toBeLessThan(0.1)
   expect(spread(edge(1))).toBeGreaterThan(0.4)
+})
+
+/** Where faces of two kinds of ground meet. */
+function between(mesh: Mesh, a: number, b: number): [number, number][] {
+  const on = (kind: number) => new Set(mesh.triangles.flatMap((t, n) => (mesh.zones[n] === kind ? t : [])))
+  const other = on(b)
+  return [...on(a)].filter((v) => other.has(v)).map((v) => mesh.vertices[v])
+}
+const painted = (kind: (x: number, y: number) => number): Mask => {
+  const zones = blankMask(48, 48)
+  zones.pixels.forEach((_, i) => (zones.pixels[i] = kind(i % 48, Math.floor(i / 48))))
+  return zones
+}
+
+test('triangles are fitted to the edges of the zoning, not stepped along them', () => {
+  const mesh = vectorize(blankMask(48, 48), { edge: 1.5, rugged: 0, smooth: 0.75 }, painted((x, y) => (x > y ? 2 : 1)))
+  const edge = between(mesh, 1, 2).filter(([x, z]) => x > 2 && x < 22 && z > 2 && z < 22)
+  expect(edge.length).toBeGreaterThan(12)
+  for (const [x, z] of edge) expect(Math.abs(x - z) / Math.SQRT2).toBeLessThan(0.25)
+})
+
+test('smoothing takes the wobbles out of the edges of the zoning too', () => {
+  const toothed = painted((x, y) => (x < (Math.floor(y / 2) % 2 ? 26 : 22) ? 2 : 1))
+  const wobble = (smooth: number) => spread(between(vectorize(blankMask(48, 48), { edge: 0.5, rugged: 0, smooth }, toothed), 1, 2).map(([x]) => x))
+  expect(wobble(1.5)).toBeLessThan(wobble(0) / 3)
+})
+
+test('where kinds of ground meet each other and the path, the triangles stay sound', () => {
+  const zones = painted((x, y) => (x < 24 ? 1 : y < 24 ? 2 : 3))
+  for (const rugged of [0, 0.7, 1]) {
+    const mesh = vectorize(disc(), { edge: 1.5, rugged, smooth: 0.75 }, zones)
+    for (const t of mesh.triangles) expect(-signedArea(mesh, t)).toBeGreaterThan(0.03)
+    expect(totalArea(mesh)).toBeCloseTo(24 * 24)
+    const edges = new Map<string, number>()
+    for (const [a, b, c] of mesh.triangles) for (const [p, q] of [[a, b], [b, c], [c, a]]) edges.set(`${Math.min(p, q)},${Math.max(p, q)}`, (edges.get(`${Math.min(p, q)},${Math.max(p, q)}`) ?? 0) + 1)
+    for (const [key, count] of edges) {
+      const [[px, pz], [qx, qz]] = key.split(',').map((v) => mesh.vertices[Number(v)])
+      expect(count).toBe((px === qx && (px === 0 || px === 24)) || (pz === qz && (pz === 0 || pz === 24)) ? 1 : 2)
+    }
+    expect(new Set(mesh.zones)).toEqual(new Set([1, 2, 3]))
+  }
+})
+
+test('the face at a place', () => {
+  const mesh = vectorize(disc(), options)
+  expect(mesh.walkable[faceAt(mesh, 12, 12)]).toBe(true)
+  expect(mesh.walkable[faceAt(mesh, 1, 1)]).toBe(false)
+  expect(faceAt(mesh, 30, 1)).toBe(-1)
 })

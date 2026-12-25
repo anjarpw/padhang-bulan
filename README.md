@@ -50,8 +50,10 @@ It works in four steps, one tab each, all saved in the area's map folder:
 
 1. **Draw** where you can walk, in white on black, and save it to `path.gif`.
 2. **Zoning** paints the kind of ground over that picture: grass, sand, gravel, rock or water. `auto` leaves it to the steepness chart. It starts with the sand and water of `zoning.gif`, and is saved to `terrain.gif`. The bucket fills the piece of path you click, or of the ground around it.
-3. **Vectorize** turns the two saved pictures into triangles, each walkable or not and each with its kind of ground, and writes them to `path.json`. Edges are smoothed first and then made rugged, so they are jagged without following every wobble of the brush. With more smoothing, narrow paths can vanish.
-4. **Elevation** raises and lowers the triangles' nodes with a soft brush, in a tilted 3D view. It starts with the heights of `elevation.gif`, and is saved to `height.gif` and into `path.json`.
+3. **Vectorize** turns the two saved pictures into triangles, each walkable or not and each with its kind of ground, and writes them to `path.json`. Triangles are fitted to the edge of the path and to the edges between kinds of ground. Those edges are smoothed first and then made rugged, so they are jagged without following every wobble of the brush. With more smoothing, narrow paths and patches can vanish.
+4. **Elevation** shapes the ground in a tilted 3D view. It starts with the heights of `elevation.gif`, and is saved to `height.gif` and into `path.json`.
+   - Brushes: **raise** and **lower** (soft), **flatten** (gradual, or strict with a hard edge) to the height in the middle of the brush where the stroke starts or to a reference height you type or pick off the ground, and **smooth**.
+   - Selection by zoning: choose one or more kinds of ground, by button or with the colour picker on the ground. Brushes then touch only those, and the whole selection can be raised, lowered, flattened or smoothed at once, with a soft edge of your choosing.
 
 The wheel zooms, the middle button drags the map and the right button paints the opposite. In the 3D view, Shift with the middle button turns and tilts, as do Q and E.
 
