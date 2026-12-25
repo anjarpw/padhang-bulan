@@ -2,16 +2,20 @@ import { contains } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { steepnessAt } from '@padhang/terrain/heights'
 import { clipped, floodFill, stroke } from '@padhang/terrain/pathMask'
+import { PADDING, STEP } from '@padhang/terrain/size'
 import { faceColor, KINDS } from '@padhang/terrain/zones'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BOX_COLOUR, darker } from './colours'
 import { draw, type View } from './draw'
-import { listAreas, loadArea, saveBitmap, saveHeights, saveVector, saveZones, type Area, type Vector } from './files'
+import { listAreas, loadArea, resizeArea, saveBitmap, saveHeights, saveVector, saveZones, type Area, type Vector } from './files'
 import { KindSwatch } from './KindSwatch'
 import { MapView, type Spot } from './MapView'
 import { useElevation } from './useElevation'
 
 const UNDOS = 30
+const LARGEST = 30 * STEP // tiles across a map, not counting its padding
+/** The nearest size a map can have. */
+const stepped = (tiles: number) => Math.min(LARGEST, Math.max(STEP, Math.round(tiles / STEP) * STEP))
 const STEPS = ['Draw', 'Zoning', 'Vectorize', 'Elevation']
 
 /** What is painted: the path in step 1, the kinds of ground in step 2, the heights in step 4. */
@@ -21,8 +25,8 @@ const NONE: Counts = { mask: 0, zones: 0, heights: 0 }
 const LAYERS: (Layer | null)[] = ['mask', 'zones', null, 'heights'] // by step
 
 // step 1 outside the explorable rectangle: the padding, and white painted there before, which is ignored
-const PADDING: [number, number, number] = [36, 40, 52]
-const IGNORED: [number, number, number] = [110, 112, 118]
+const PADDING_COLOUR: [number, number, number] = [36, 40, 52]
+const IGNORED_COLOUR: [number, number, number] = [110, 112, 118]
 
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]
 
@@ -44,6 +48,8 @@ export default function App() {
   const [rugged, setRugged] = useState(0.7)
   const [smooth, setSmooth] = useState(0.75)
   const [busy, setBusy] = useState(false)
+  const [width, setWidth] = useState(90) // of the map area, in tiles
+  const [depth, setDepth] = useState(90)
   const [changes, setChanges] = useState(NONE) // goes up when a stroke or an undo has changed a layer
   const [saved, setSaved] = useState(NONE) // the count that is on disk
   const [undoCount, setUndoCount] = useState(NONE)
@@ -69,6 +75,10 @@ export default function App() {
       savedHeights.current = loaded.heights.units.slice()
       setName(next)
       setArea(loaded)
+      if (loaded.frame) {
+        setWidth(stepped(loaded.frame.w))
+        setDepth(stepped(loaded.frame.d))
+      }
       setBitmap(loaded.bitmap)
       setZonesFile(loaded.zonesFile)
       setVector(loaded.vector)
@@ -106,7 +116,7 @@ export default function App() {
       const colours = new Map<string, [number, number, number]>()
       const path = clipped(area.mask, box).pixels
       const pathPixel = (i: number): [number, number, number] => {
-        if (box && !contains(box, { x: i % area.mask.width, z: Math.floor(i / area.mask.width) })) return area.mask.pixels[i] ? IGNORED : PADDING
+        if (box && !contains(box, { x: i % area.mask.width, z: Math.floor(i / area.mask.width) })) return area.mask.pixels[i] ? IGNORED_COLOUR : PADDING_COLOUR
         return path[i] ? [255, 255, 255] : [0, 0, 0]
       }
       const zonePixel = (i: number) => {
@@ -221,6 +231,28 @@ export default function App() {
     setBusy(false)
   }
 
+  const resize = async () => {
+    if (!area?.frame || busy) return
+    const [w, d] = [stepped(width), stepped(depth)]
+    const sure = window.confirm(
+      `Set ${name} to ${w} x ${d} tiles, with ${PADDING} tiles of padding on every side?\n\n` +
+        'The north-west corner of the box stays put. What is drawn past the new ground is cut off for good. Unsaved changes are saved too, and the triangles made again.',
+    )
+    if (!sure) return
+    setBusy(true)
+    setStatus('Resizing…')
+    await new Promise((done) => setTimeout(done, 30)) // lets the screen say so first
+    try {
+      await resizeArea(name, area, { N: w / STEP, M: d / STEP }, { edge, rugged, smooth })
+      await open(name)
+      setStatus(`Saved ${name} as ${w} x ${d}`)
+    } catch (error) {
+      setStatus(`Not resized: ${error instanceof Error ? error.message : error}`)
+    }
+    setBusy(false)
+  }
+  const sameSize = area?.sized && area.frame?.w === width && area.frame.d === depth
+
   /** Whether the triangles on disk come from the pictures and settings on screen. */
   const current =
     vector &&
@@ -281,6 +313,12 @@ export default function App() {
       {undoButton}
     </>
   )
+  const measure = (label: string, value: number, set: (v: number) => void) => (
+    <label className="number">
+      {label}
+      <input type="number" min={STEP} max={LARGEST} step={STEP} value={value} onChange={(e) => set(Number(e.target.value))} onBlur={(e) => set(stepped(Number(e.target.value)))} />
+    </label>
+  )
   const stale = vector && !current && <small>The path, the zoning, the box or the settings have changed: vectorize again. Your heights are kept.</small>
 
   return (
@@ -300,6 +338,20 @@ export default function App() {
             ))}
           </select>
         </label>
+
+        {area?.frame && (
+          <>
+            <h2>Map area</h2>
+            {measure('Width in tiles', width, setWidth)}
+            {measure('Depth in tiles', depth, setDepth)}
+            <button onClick={resize} disabled={busy || sameSize}>Set map area</button>
+            <small>
+              {area.sized
+                ? `${area.frame.w} x ${area.frame.d}, with ${area.frame.margin} tiles of padding on every side.`
+                : `Not set yet: this is the game's ${area.frame.w} x ${area.frame.d}, with ${area.frame.margin} tiles of padding.`}
+            </small>
+          </>
+        )}
 
         <nav>
           {STEPS.map((title, i) => (
@@ -380,7 +432,7 @@ export default function App() {
       <main>
         {area && step < 4 && (
           <MapView
-            key={name}
+            key={`${name} ${area.mask.width} x ${area.mask.height}`}
             width={area.mask.width}
             height={area.mask.height}
             paint={paint}

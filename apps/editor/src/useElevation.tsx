@@ -197,7 +197,7 @@ export function useElevation({ area, within, mesh, heights, version, onChange }:
 
   const view = mesh && heights && (
     <ElevationView
-      key={area}
+      key={`${area} ${heights.width} x ${heights.height}`}
       mesh={mesh}
       heights={heights}
       within={within}
