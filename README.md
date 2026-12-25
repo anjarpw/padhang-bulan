@@ -29,7 +29,7 @@ npm run dev
 
 ## Maps
 
-Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint program and reload. One pixel is 0.5 x 0.5 tiles, and an image covers the area and the land drawn around it, so keep its size.
+Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint program and reload. One pixel is 0.5 tiles, and an image covers the area and the land drawn around it, so keep its size. In `elevation.gif` and `water-level.gif` a pixel is the height of one grid corner, so they are one pixel wider and taller than the others, where a pixel is a square of ground.
 
 | File | What the pixels mean |
 |---|---|

@@ -1,4 +1,7 @@
-/** An area's ground and object positions, read from images with 2 pixels to the unit. */
+/**
+ * An area's ground and object positions, read from images with 2 pixels to the unit. A pixel of the zoning or of
+ * an object image is a square of ground. A pixel of a height image is one corner of those squares.
+ */
 import type { Color, Image } from './gif'
 import type { Rect } from './grid'
 import { randomFrom } from './layout'
@@ -14,25 +17,26 @@ export const GROUND_COLORS: Record<GroundType, Color> = { grass: [76, 154, 42], 
 type Point = { x: number; z: number }
 export type GroundImages = { elevation: Image; zoning: Image; waterLevel?: Image }
 
-function sized(land: Rect, name: string, image: Image): Image {
-  const [w, h] = [land.w * PIXELS, land.d * PIXELS]
+/** `extra` is 1 for heights: the corners of a row of squares are one more than the squares. */
+function sized(land: Rect, name: string, image: Image, extra = 0): Image {
+  const [w, h] = [land.w * PIXELS + extra, land.d * PIXELS + extra]
   if (image.width !== w || image.height !== h) throw new Error(`${name} is ${image.width} x ${image.height}, expected ${w} x ${h}`)
   return image
 }
 
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v))
 
-/** Blends the values of the four nearest pixel centres. */
-function blend(land: Rect, width: number, height: number, x: number, z: number, value: (i: number, j: number) => number): number {
-  const u = clamp((x - land.x) * PIXELS - 0.5, width - 1)
-  const v = clamp((z - land.z) * PIXELS - 0.5, height - 1)
+/** Blends the values of the four nearest pixels. `inset` says how far into its square a pixel's value belongs. */
+function blend(land: Rect, width: number, height: number, x: number, z: number, value: (i: number, j: number) => number, inset = 0.5): number {
+  const u = clamp((x - land.x) * PIXELS - inset, width - 1)
+  const v = clamp((z - land.z) * PIXELS - inset, height - 1)
   const [i, j] = [Math.floor(u), Math.floor(v)]
   const [right, below] = [Math.min(i + 1, width - 1), Math.min(j + 1, height - 1)]
   return mix(mix(value(i, j), value(right, j), u - i), mix(value(i, below), value(right, below), u - i), v - j)
 }
 
 const smooth = (land: Rect, { width, height, rgb }: Image, x: number, z: number) =>
-  blend(land, width, height, x, z, (i, j) => rgb[(j * width + i) * 3]) - ZERO_GREY
+  blend(land, width, height, x, z, (i, j) => rgb[(j * width + i) * 3], 0) - ZERO_GREY
 
 /** How far, in pixels, to look for a shore. */
 const REACH = 6
@@ -59,9 +63,9 @@ function nearest(rgb: Uint8Array, at: number): GroundType {
 }
 
 export function groundFrom(land: Rect, images: GroundImages) {
-  const elevation = sized(land, 'elevation', images.elevation)
+  const elevation = sized(land, 'elevation', images.elevation, 1)
   const zoning = sized(land, 'zoning', images.zoning)
-  const water = images.waterLevel && sized(land, 'waterLevel', images.waterLevel)
+  const water = images.waterLevel && sized(land, 'waterLevel', images.waterLevel, 1)
   const distances = waterDistances(zoning)
   const isSand = (i: number, j: number) => nearest(zoning.rgb, (j * zoning.width + i) * 3) === 'sand'
   return {

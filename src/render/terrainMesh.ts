@@ -3,20 +3,31 @@ import type { Rect } from '../world/grid'
 import type { Region } from '../world/map'
 import { LEVEL_HEIGHT, smoothstep } from '../world/terrain'
 
-const DETAIL = 4 // points per tile side
+const DETAIL = 2 // points per tile side: one on every corner that has a height of its own
+/** Heights come in whole steps, so slopes are measured this many points to each side, or every step would show. */
+const SPAN = 2
 const RELIEF = 2.2 // slopes are lit as if they were steeper, because the camera looks down on them
 const SAND = new THREE.Color(0xe0cd98)
 const RIVERBED = new THREE.Color(0x6f7f66)
+
+const NEIGHBOURS = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ dx: i / DETAIL, dz: j / DETAIL, weight: (2 - Math.abs(i)) * (2 - Math.abs(j)) / 16 })))
+
+/**
+ * A corner blended with the ones around it, so that whole steps draw as slopes. Flat ground and even slopes stay
+ * as they are. Only the drawing uses this: walking goes by the heights in the image.
+ */
+const softened = (region: Region, x: number, z: number) =>
+  NEIGHBOURS.reduce((sum, n) => sum + n.weight * region.heightAt(x + n.dx, z + n.dz), 0)
 
 /** One smooth piece of ground. Neighbouring pieces share edge points and normals, so no seams show. */
 export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
   const { spec } = region
   const nx = area.w * DETAIL + 1
   const nz = area.d * DETAIL + 1
-  const wide = nx + 2 // one extra point on every side, to know the slope at the edges
-  const heights = new Float32Array(wide * (nz + 2))
-  for (let j = 0; j < nz + 2; j++) {
-    for (let i = 0; i < wide; i++) heights[j * wide + i] = region.heightAt(area.x + (i - 1) / DETAIL, area.z + (j - 1) / DETAIL)
+  const wide = nx + 2 * SPAN // extra points on every side, to know the slope at the edges
+  const heights = new Float32Array(wide * (nz + 2 * SPAN))
+  for (let j = 0; j < nz + 2 * SPAN; j++) {
+    for (let i = 0; i < wide; i++) heights[j * wide + i] = softened(region, area.x + (i - SPAN) / DETAIL, area.z + (j - SPAN) / DETAIL)
   }
 
   const [base, alt, high, rock] = [spec.colors.base, spec.colors.alt, spec.colors.high, spec.colors.rock].map((c) => new THREE.Color(c))
@@ -28,13 +39,13 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
   const color = new THREE.Color()
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
-      const at = (j + 1) * wide + i + 1
+      const at = (j + SPAN) * wide + i + SPAN
       const n = j * nx + i
       const x = area.x + i / DETAIL
       const z = area.z + j / DETAIL
       const h = heights[at]
-      const dx = ((heights[at + 1] - heights[at - 1]) * DETAIL) / 2 // levels per tile
-      const dz = ((heights[at + wide] - heights[at - wide]) * DETAIL) / 2
+      const dx = ((heights[at + SPAN] - heights[at - SPAN]) * DETAIL) / (2 * SPAN) // levels per tile
+      const dz = ((heights[at + SPAN * wide] - heights[at - SPAN * wide]) * DETAIL) / (2 * SPAN)
       positions.set([x, h * LEVEL_HEIGHT, z], n * 3)
       normal.set(-dx * LEVEL_HEIGHT * RELIEF, 1, -dz * LEVEL_HEIGHT * RELIEF).normalize().toArray(normals, n * 3)
 
