@@ -10,9 +10,15 @@ export type Kind =
 export type MapObject = Rect & {
   id: string
   kind: Kind
+  /** The file in public/models to draw it with, when it isn't the one named after its kind. */
+  model?: string
   /** In tiles. */
   height: number
   walkable: boolean
+  /** The parts that block, when it isn't all of it. Bagus can walk on the rest. */
+  solid?: Rect[]
+  /** How far the walkable part is above the ground it stands on, in levels. */
+  floor?: number
   /** The ground level it stands on. Left out, it uses the ground at its middle. */
   level?: number
   /** Decks only: the level in the middle. Left out, the deck is flat. */

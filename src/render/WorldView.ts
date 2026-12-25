@@ -4,12 +4,16 @@ import type { Facing } from '../world/layout'
 import type { PlacedObject, Region } from '../world/map'
 import { LEVEL_HEIGHT } from '../world/terrain'
 import { cameraDistance, cameraOffset, GAME_CAMERA, type CameraSettings } from './camera'
-import { buildBagus, buildObject, buildSilhouette, disposeObject } from './models'
+import { loadModel, MODELED } from './assets'
+import { buildBagus, buildObject, disposeObject, showRoof } from './models'
+import { Character } from './Character'
 import { buildGround, buildWater, contourPoints } from './terrainMesh'
 
 export type Mode = 'game' | 'debug'
 export type Stats = { chunks: string; objects: string; cameraFits: boolean }
 
+const TILE_SECONDS = 0.18 // to walk one tile
+const STRIDE = 0.42 // seconds for two steps
 const EIGHTH = Math.PI / 4
 const TURN: Record<Facing, number> = { S: 0, SE: EIGHTH, E: 2 * EIGHTH, NE: 3 * EIGHTH, N: 4 * EIGHTH, NW: 5 * EIGHTH, W: 6 * EIGHTH, SW: 7 * EIGHTH }
 const OUTSIDE = new THREE.Color(0x10182c)
@@ -36,9 +40,11 @@ export class WorldView {
   /** Everything that belongs to the current region. */
   private world = new THREE.Group()
   private lines = new THREE.Group()
+  private models = new Map<string, THREE.Object3D>()
+  private closed = false
   private ghostMaterial = overlayMaterial(0x9fb0d8)
-  private bagus = buildBagus()
-  private silhouette = buildSilhouette(this.bagus)
+  private hero = new Character('bagus', buildBagus(), STRIDE)
+  private bagus = this.hero.object
   private region!: Region
   private chunks: Chunk[] = []
   private items: Item[] = []
@@ -81,7 +87,7 @@ export class WorldView {
     this.sun.shadow.mapSize.set(2048, 2048)
     this.sun.shadow.normalBias = 0.04
     Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 })
-    this.scene.add(this.ambient, this.sun, this.sun.target, this.lantern, this.bagus, this.silhouette, this.world)
+    this.scene.add(this.ambient, this.sun, this.sun.target, this.lantern, this.bagus, this.world)
 
     this.hover = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 0.05, 1)), overlayMaterial(0xffffff))
     this.hover.visible = false
@@ -89,10 +95,25 @@ export class WorldView {
     this.scene.add(this.overlay)
 
     this.load(region, start, facing)
+    for (const name of MODELED) this.fetchModel(name)
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(host)
     this.resize()
     this.frame = requestAnimationFrame(this.tick)
+  }
+
+  /** Swaps the simple shapes for one .glb model, once that has loaded. */
+  private async fetchModel(name: string) {
+    const model = await loadModel(name)
+    if (!model || this.closed) return
+    this.models.set(name, model.scene)
+    for (const i of this.items) {
+      if ((i.data.model ?? i.data.kind) !== name || !i.model) continue
+      this.world.remove(i.model)
+      disposeObject(i.model)
+      i.model = null
+    }
+    this.updateVisible()
   }
 
   /** Replaces the whole map with another region. */
@@ -174,6 +195,8 @@ export class WorldView {
   dispose() {
     cancelAnimationFrame(this.frame)
     this.observer.disconnect()
+    this.closed = true
+    this.hero.dispose()
     this.renderer.dispose()
     this.host.replaceChildren()
   }
@@ -214,8 +237,9 @@ export class WorldView {
     for (const c of this.chunks) if (!c.ground && overlaps(c.area, area)) this.build(c)
     for (const i of this.items) {
       i.visible = overlaps(i.data, area)
-      if (i.visible && !i.model) this.world.add((i.model = buildObject(i.data)))
+      if (i.visible && !i.model) this.world.add((i.model = buildObject(i.data, this.models.get(i.data.model ?? i.data.kind))))
       if (i.model) i.model.visible = i.visible
+      if (i.model && i.data.kind === 'house') showRoof(i.model, !contains(i.data, this.center))
     }
     setLine(this.border, [[area.x, area.z], [area.x + area.w, area.z], [area.x + area.w, area.z + area.d], [area.x, area.z + area.d]])
     this.report()
@@ -270,7 +294,8 @@ export class WorldView {
   }
 
   private tick = (now: number) => {
-    const step = Math.min(0.25, (now - this.last) / 1000) / 0.18 // one tile takes 0.18 seconds
+    const seconds = Math.min(0.25, (now - this.last) / 1000)
+    const step = seconds / TILE_SECONDS
     this.last = now
     const [dx, dz] = [this.center.x - this.shown.x, this.center.z - this.shown.z]
     const part = Math.min(1, step / (Math.hypot(dx, dz) || 1)) // same speed in every direction
@@ -278,7 +303,7 @@ export class WorldView {
     const z = this.shown.z + dz * part
     const turn = Math.atan2(Math.sin(this.facing - this.bagus.rotation.y), Math.cos(this.facing - this.bagus.rotation.y)) // the short way round
     this.bagus.rotation.y += turn * Math.min(1, step * 2.5)
-    this.silhouette.rotation.y = this.bagus.rotation.y
+    this.hero.update(seconds, Math.hypot(dx, dz) > 0.001)
     this.shown = { x, y: this.region.surfaceAt(x + 0.5, z + 0.5) * LEVEL_HEIGHT, z }
     this.draw()
     this.frame = requestAnimationFrame(this.tick)
@@ -290,7 +315,6 @@ export class WorldView {
     const z = this.shown.z + 0.5
     const y = this.shown.y
     this.bagus.position.set(x, y, z)
-    this.silhouette.position.copy(this.bagus.position)
     this.lantern.position.set(x, y + 2.4, z)
     this.sun.target.position.set(x, y, z)
     this.sun.position.set(x - 18, y + 32, z + 12)

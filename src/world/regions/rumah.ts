@@ -30,6 +30,6 @@ function house(id: RegionId, name: string, color: number, outside: Tile): Region
   }
 }
 
-export const rumahBagus = house('rumah-bagus', 'Rumah Bagus', 0xc4553f, { x: 42, z: 46 })
-export const rumahDesi = house('rumah-desi', 'Rumah Desi', 0x7d6fc2, { x: 28, z: 60 })
-export const rumahRatna = house('rumah-ratna', 'Rumah Ratna', 0x3f8f82, { x: 18, z: 44 })
+export const rumahBagus = house('rumah-bagus', 'Rumah Bagus', 0xc4553f, { x: 42, z: 43 })
+export const rumahDesi = house('rumah-desi', 'Rumah Desi', 0x7d6fc2, { x: 28, z: 57 })
+export const rumahRatna = house('rumah-ratna', 'Rumah Ratna', 0x3f8f82, { x: 18, z: 41 })

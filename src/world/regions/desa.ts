@@ -1,15 +1,38 @@
 import type { Rect } from '../grid'
-import { scatter, tree, type MapObject } from '../layout'
+import plans from '../plans.json'
+import { scatter, tree, type MapObject, type RegionId } from '../layout'
 import type { RegionSpec } from '../map'
 import { bumps, dome, edgeOf, flatten, mix, rolling, smoothstep } from '../terrain'
 
 /** The middle of the village. The hill road climbs from here, and the beach and valley roads go down. */
 const VILLAGE = 14
-const HOUSES = [
-  { id: 'Rumah Bagus', x: 40, z: 38, w: 6, d: 8, to: 'rumah-bagus' },
-  { id: 'Rumah Desi', x: 26, z: 52, w: 6, d: 8, to: 'rumah-desi' },
-  { id: 'Rumah Ratna', x: 16, z: 36, w: 6, d: 8, to: 'rumah-ratna' },
+/** `model` is the file in public/models. `wing` is a side room on the east (1) or west (-1). Only houses with `to` can be entered. */
+type House = Rect & { id: string; model: string; wing?: 1 | -1; to?: RegionId }
+const HOUSES: House[] = [
+  { id: 'Rumah Bagus', model: 'house', x: 40, z: 38, w: 6, d: 8, to: 'rumah-bagus' },
+  { id: 'Rumah Desi', model: 'house-sayap-kanan', x: 26, z: 52, w: 8, d: 8, wing: 1, to: 'rumah-desi' },
+  { id: 'Rumah Ratna', model: 'house-serambi', x: 16, z: 36, w: 6, d: 10, to: 'rumah-ratna' },
+  { id: 'Rumah Kecil', model: 'house-kecil', x: 26, z: 39, w: 5, d: 7 },
+  { id: 'Rumah Lebar', model: 'house-lebar', x: 14, z: 53, w: 8, d: 8 },
+  { id: 'Rumah Sayap', model: 'house-sayap-kiri', x: 25, z: 66, w: 8, d: 8, wing: -1 },
+  { id: 'Rumah Tinggi', model: 'house-tinggi', x: 25, z: 24, w: 6, d: 9 },
+]
+/** Houses built from the layers in plans.json. Their rooms block, and the rest of the foundation is open floor. */
+const PLANNED = [
+  { id: 'Rumah Serambi', model: 'house-plan-veranda', x: 5, z: 36 },
+  { id: 'Rumah Silang', model: 'house-plan-cross', x: 3, z: 53 },
+  { id: 'Rumah Sayap Tiga', model: 'house-plan-wings', x: 12, z: 24 },
 ] as const
+
+function planned({ id, model, x, z }: (typeof PLANNED)[number]): MapObject {
+  const { foundation: [w, d], rooms } = plans[model]
+  const solid = rooms.map(([x1, z1, x2, z2]) => ({ x: x + x1, z: z + z1, w: x2 - x1 + 1, d: z2 - z1 + 1 }))
+  return { id, kind: 'house', model, x, z, w, d, level: VILLAGE, height: 5.7, walkable: false, solid, floor: 0.5 }
+}
+
+/** Every foundation in the village, to level the ground under it and keep trees away. */
+const PLOTS: Rect[] = [...HOUSES, ...PLANNED.map(planned)]
+
 /** Runs west to east. `level` is the height at both ends, `top` the height in the middle. */
 const BRIDGE: MapObject = { id: 'Jembatan', kind: 'deck', x: 63, z: 48, w: 10, d: 2, height: 5.2, walkable: true, level: VILLAGE, top: VILLAGE + 9 }
 const PATHS: Rect[] = [
@@ -51,12 +74,23 @@ const riverLevel = (_x: number, z: number) => land(68, z) - 1
 function height(x: number, z: number): number {
   const features = bumps(x, z) + hill(x, z) + terraces(x, z)
   let h = land(x, z) + features * smoothstep(0, 3, path(x, z))
-  for (const flat of HOUSES) h = flatten(h, { ...flat, level: VILLAGE }, x, z)
+  for (const flat of PLOTS) h = flatten(h, { ...flat, level: VILLAGE }, x, z)
   return mix(h, riverLevel(x, z) - 1.2, smoothstep(0, 0.8, river(x, z)))
 }
 
+/** The rooms take the back 5 rows. In front is a terrace, with a chair in each back corner of the Joglo. */
+function joglo({ id, model, x, z, w, d, wing }: House): MapObject {
+  const [west, east] = [x + (wing === -1 ? 2 : 0), x + w - 1 - (wing === 1 ? 2 : 0)]
+  const solid = [{ x, z, w, d: 5 }, { x: west, z: z + 5, w: 1, d: 1 }, { x: east, z: z + 5, w: 1, d: 1 }]
+  return { id, kind: 'house', model, x, z, w, d, level: VILLAGE, height: 5.7, walkable: false, solid, floor: 0.5 }
+}
+
+/** The double door is in the middle of the Joglo, which a side room pushes off center. */
+const doors = ({ x, z, w, wing, to }: House) =>
+  to ? [{ area: { x: x + w / 2 - (wing ?? 0) - 1, z: z + 4, w: 2, d: 1 }, to, at: { x: 4, z: 7 }, facing: 'N' as const }] : []
+
 const bounds: Rect = { x: -20, z: 0, w: 120, d: 100 }
-const clear: Rect[] = [{ x: 53, z: 26, w: 7, d: 24 }, ...HOUSES.map((h) => ({ x: h.x - 1, z: h.z - 1, w: h.w + 2, d: h.d + 3 }))]
+const clear: Rect[] = [{ x: 53, z: 26, w: 7, d: 24 }, ...PLOTS.map((h) => ({ x: h.x - 1, z: h.z - 1, w: h.w + 2, d: h.d + 3 }))]
 
 export const desa: RegionSpec = {
   id: 'desa',
@@ -73,7 +107,8 @@ export const desa: RegionSpec = {
   colors: { base: 0x83b058, alt: 0xa4bf68, high: 0xc3c884, path: 0xd5b87f, rock: 0x94775a },
   light: { sky: 0xbfe3ef, sun: 2.2, ambient: 1.5 },
   objects: [
-    ...HOUSES.map(({ id, x, z, w, d }): MapObject => ({ id, kind: 'house', x, z, w, d, level: VILLAGE, height: 3, walkable: false })),
+    ...HOUSES.map(joglo),
+    ...PLANNED.map(planned),
     BRIDGE,
     ...scatter({ x: -50, z: -30, w: 180, d: 160 }, 7, (x, z, random) => {
       const outside = x < bounds.x || z < 0 || x >= 100 || z >= 100
@@ -89,6 +124,6 @@ export const desa: RegionSpec = {
     { area: { x: 99, z: 48, w: 1, d: 2 }, to: 'pantai', at: { x: 1, z: 30 }, facing: 'E' },
     { area: { x: 35, z: 0, w: 2, d: 1 }, to: 'bukit', at: { x: 30, z: 58 }, facing: 'N' },
     { area: { x: 35, z: 99, w: 2, d: 1 }, to: 'lembah', at: { x: 30, z: 1 }, facing: 'S' },
-    ...HOUSES.map((h) => ({ area: { x: h.x + 2, z: h.z + 7, w: 1, d: 1 }, to: h.to, at: { x: 4, z: 7 }, facing: 'N' as const })),
+    ...HOUSES.flatMap(doors),
   ],
 }
