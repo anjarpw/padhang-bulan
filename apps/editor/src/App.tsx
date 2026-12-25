@@ -1,9 +1,10 @@
+import { contains } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { steepnessAt } from '@padhang/terrain/heights'
-import { floodFill, stroke } from '@padhang/terrain/pathMask'
+import { clipped, floodFill, stroke } from '@padhang/terrain/pathMask'
 import { faceColor, KINDS } from '@padhang/terrain/zones'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { darker } from './colours'
+import { BOX_COLOUR, darker } from './colours'
 import { draw, type View } from './draw'
 import { listAreas, loadArea, saveBitmap, saveHeights, saveVector, saveZones, type Area, type Vector } from './files'
 import { KindSwatch } from './KindSwatch'
@@ -18,6 +19,10 @@ type Layer = 'mask' | 'zones' | 'heights'
 type Counts = Record<Layer, number>
 const NONE: Counts = { mask: 0, zones: 0, heights: 0 }
 const LAYERS: (Layer | null)[] = ['mask', 'zones', null, 'heights'] // by step
+
+// step 1 outside the explorable rectangle: the padding, and white painted there before, which is ignored
+const PADDING: [number, number, number] = [36, 40, 52]
+const IGNORED: [number, number, number] = [110, 112, 118]
 
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]
 
@@ -51,6 +56,11 @@ export default function App() {
   const dirty = { mask: changes.mask !== saved.mask, zones: changes.zones !== saved.zones, heights: changes.heights !== saved.heights }
   const unsaved = dirty.mask || dirty.zones || dirty.heights
   const layer = LAYERS[step - 1]
+  /** The explorable rectangle in map pixels, or null when everywhere is. */
+  const box = useMemo(() => {
+    const t = area?.within
+    return t ? { x: t.x * PIXELS, z: t.z * PIXELS, w: t.w * PIXELS, d: t.d * PIXELS } : null
+  }, [area])
 
   const open = useCallback(async (next: string) => {
     try {
@@ -94,9 +104,14 @@ export default function App() {
     (canvas: HTMLCanvasElement, view: View) => {
       if (!area || !slopes) return
       const colours = new Map<string, [number, number, number]>()
+      const path = clipped(area.mask, box).pixels
+      const pathPixel = (i: number): [number, number, number] => {
+        if (box && !contains(box, { x: i % area.mask.width, z: Math.floor(i / area.mask.width) })) return area.mask.pixels[i] ? IGNORED : PADDING
+        return path[i] ? [255, 255, 255] : [0, 0, 0]
+      }
       const zonePixel = (i: number) => {
         const plain = faceColor(area.zones.pixels[i], slopes[i])
-        const hex = area.mask.pixels[i] ? plain : darker(plain)
+        const hex = path[i] ? plain : darker(plain)
         let found = colours.get(hex)
         if (!found) colours.set(hex, (found = rgb(hex)))
         return found
@@ -115,12 +130,13 @@ export default function App() {
       draw(canvas, view, {
         width: area.mask.width,
         height: area.mask.height,
-        pixel: step === 1 ? (i) => (area.mask.pixels[i] ? [255, 255, 255] : [0, 0, 0]) : zonePixel,
+        pixel: step === 1 ? pathPixel : zonePixel,
         ground: step === 1 && showGround ? area.zoning : null,
         faces,
+        box,
       })
     },
-    [area, slopes, step, vector, showGround],
+    [area, slopes, step, vector, showGround, box],
   )
 
   /** Keeps a layer as it was before a change, to go back to. */
@@ -131,9 +147,11 @@ export default function App() {
   }, [])
 
   const changedHeights = useCallback((was: Float32Array) => remember('heights', was), [remember])
-  const elevation = useElevation({ area: name, mesh: vector, heights: area?.heights ?? null, version: changes.heights, onChange: changedHeights })
+  const elevation = useElevation({ area: name, within: area?.within ?? null, mesh: vector, heights: area?.heights ?? null, version: changes.heights, onChange: changedHeights })
 
-  const brushStroke = (from: Spot, to: Spot) => stroke(area![layer as 'mask' | 'zones'], [from.x, from.y], [to.x, to.y], diameter * PIXELS, value.current)
+  /** White goes only in the explorable rectangle. Black and the kinds of ground go anywhere. */
+  const limit = () => (layer === 'mask' && value.current ? box : null)
+  const brushStroke = (from: Spot, to: Spot) => stroke(area![layer as 'mask' | 'zones'], [from.x, from.y], [to.x, to.y], diameter * PIXELS, value.current, limit())
 
   const down = (at: Spot, right: boolean) => {
     const which = layer as 'mask' | 'zones'
@@ -142,9 +160,9 @@ export default function App() {
     // the right button rubs out: black on the path, auto on the ground
     value.current = right ? 0 : which === 'mask' ? Number(white) : kind
     if (tool === 'brush') return brushStroke(at, at)
-    if (which === 'mask') return floodFill(target, at.x, at.y, value.current)
+    if (which === 'mask') return floodFill(target, at.x, at.y, value.current, undefined, limit())
     // the zoning stays on the side of the path that is clicked
-    const path = area!.mask.pixels
+    const path = clipped(area!.mask, box).pixels
     floodFill(target, at.x, at.y, value.current, (i, start) => path[i] === path[start] && (!stopAtKinds || target.pixels[i] === target.pixels[start]))
   }
   const up = () => {
@@ -195,7 +213,7 @@ export default function App() {
     await new Promise((done) => setTimeout(done, 30)) // lets the screen say so first
     try {
       const heights = { ...area.heights, units: savedHeights.current! }
-      setVector(await saveVector(name, bitmap, zonesFile, { edge, rugged, smooth }, heights))
+      setVector(await saveVector(name, bitmap, zonesFile, { edge, rugged, smooth }, heights, area.within))
       setStatus(`Saved ${name}/path.json`)
     } catch (error) {
       setStatus(`Not vectorized: ${error instanceof Error ? error.message : error}`)
@@ -210,6 +228,7 @@ export default function App() {
     !dirty.zones &&
     vector.from === bitmap &&
     vector.zonesFrom === zonesFile &&
+    JSON.stringify(vector.within ?? null) === JSON.stringify(area?.within ?? null) &&
     vector.edge === edge &&
     vector.rugged === rugged &&
     vector.smooth === smooth
@@ -262,7 +281,7 @@ export default function App() {
       {undoButton}
     </>
   )
-  const stale = vector && !current && <small>The path, the zoning or the settings have changed: vectorize again. Your heights are kept.</small>
+  const stale = vector && !current && <small>The path, the zoning, the box or the settings have changed: vectorize again. Your heights are kept.</small>
 
   return (
     <>
@@ -304,6 +323,7 @@ export default function App() {
             </label>
             <button onClick={save} disabled={!area || busy}>Save bitmap</button>
             <small>White is where you can walk. The right button paints black. The bucket fills the patch you click.</small>
+            {box && <small>White goes only inside the <b style={{ color: BOX_COLOUR }}>dashed box</b>. Outside is padding, which you can zone and shape but not explore. Grey there is old white, and is ignored.</small>}
           </>
         )}
 
@@ -320,6 +340,7 @@ export default function App() {
             {tools}
             <button onClick={save} disabled={!area || busy}>Save zoning</button>
             <small>Darker ground can't be walked on. The bucket fills the piece of path you click, or of the darker ground. Auto is coloured by steepness, and the right button paints it back.</small>
+            {box && <small>Zone anywhere. Only inside the <b style={{ color: BOX_COLOUR }}>dashed box</b> can be explored.</small>}
           </>
         )}
 

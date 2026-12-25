@@ -1,15 +1,18 @@
 /** Step 4's view: the triangles in a tilted 3D view, shaped with a brush. */
+import type { Rect } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { brushCover, heightAt, HIGHEST, LOWEST, reshape, steepnessAt, type Change, type Heights } from '@padhang/terrain/heights'
 import type { Mesh } from '@padhang/terrain/vectorize'
 import { faceColor } from '@padhang/terrain/zones'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { darker } from './colours'
+import { BOX_COLOUR, darker } from './colours'
 
 type Props = {
   mesh: Mesh
   heights: Heights
+  /** The explorable rectangle in tiles, outlined on the ground. */
+  within: Rect | null
   /** Goes up whenever the heights have changed. */
   version: number
   /** The brush's width in tiles, or null while a click picks something off the ground. */
@@ -35,7 +38,7 @@ const LIT = new THREE.Color(0xffe08a)
 /** A colour of the selected ground. */
 const lit = (colour: string) => `#${new THREE.Color(colour).lerp(LIT, 0.3).getHexString()}`
 
-export function ElevationView({ mesh, heights, version, ...brush }: Props) {
+export function ElevationView({ mesh, heights, within, version, ...brush }: Props) {
   const { selected } = brush
   const host = useRef<HTMLDivElement>(null)
   const latest = useRef(brush)
@@ -76,6 +79,24 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     ring.visible = false
     scene.add(ring)
 
+    // the edge of the explorable rectangle, following the ground: points half a tile apart around it
+    const around: [number, number][] = []
+    if (within) {
+      const { x, z, w, d } = within
+      for (let i = 0; i < w * 2; i++) around.push([x + i / 2, z])
+      for (let i = 0; i < d * 2; i++) around.push([x + w, z + i / 2])
+      for (let i = 0; i < w * 2; i++) around.push([x + w - i / 2, z + d])
+      for (let i = 0; i < d * 2; i++) around.push([x, z + d - i / 2])
+    }
+    const edgePositions = new THREE.BufferAttribute(new Float32Array(around.length * 3), 3)
+    const edgeGeometry = new THREE.BufferGeometry().setAttribute('position', edgePositions)
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: BOX_COLOUR })
+    if (within) {
+      const edge = new THREE.LineLoop(edgeGeometry, edgeMaterial)
+      edge.frustumCulled = false
+      scene.add(edge)
+    }
+
     let frame = 0
     const render = () => {
       frame ||= requestAnimationFrame(() => {
@@ -108,6 +129,8 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
         })
       }
       positions.needsUpdate = colours.needsUpdate = true
+      for (const [i, [x, z]] of around.entries()) edgePositions.setXYZ(i, x, heightAt(heights, x, z) + 0.15, z)
+      edgePositions.needsUpdate = true
       render()
     }
 
@@ -279,13 +302,15 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
       cancelAnimationFrame(frame)
       geometry.dispose()
       ringGeometry.dispose()
+      edgeGeometry.dispose()
+      edgeMaterial.dispose()
       material.dispose()
       ringMaterial.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       element.remove()
     }
-  }, [mesh, heights])
+  }, [mesh, heights, within])
 
   useEffect(() => refresh.current?.(), [version, selected])
 

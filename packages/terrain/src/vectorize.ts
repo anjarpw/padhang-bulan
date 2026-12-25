@@ -2,8 +2,9 @@
  * Turns a painted mask and its zoning into rugged triangles that cover the whole area. Their edges follow the
  * painted outline and the edges between kinds of ground, and each one is walkable or not. Lengths are in tiles from the mask's north-west corner.
  */
+import type { Rect } from './grid'
 import { PIXELS } from './groundMap'
-import type { Mask } from './pathMask'
+import { clipped, type Mask } from './pathMask'
 import { randomFrom } from './random'
 import { mix, smoothstep } from './terrain'
 
@@ -145,13 +146,18 @@ function randomAt(a: number, b: number, c: number): () => number {
   return random
 }
 
-export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions, zones?: Mask): Mesh {
+/** `within`, in tiles, is the only place that can be walked on. Left out, it is wherever the mask is white. */
+export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions, zones?: Mask, within?: Rect | null): Mesh {
   const [wide, deep] = [mask.width / PIXELS, mask.height / PIXELS]
   const [nx, nz] = [Math.max(1, Math.round(wide / edge)), Math.max(1, Math.round(deep / edge))]
   const [sx, sz] = [wide / nx, deep / nz]
   const step = Math.min(sx, sz)
   const smallest = 0.2 * ((sx * sz) / 2) // no move may leave a triangle smaller than this
-  const value = field(mask, smooth, rugged)
+  const painted = field(mask, smooth, rugged)
+  // all four edges count, so that the two sides of the rectangle come out alike
+  const inside = ([x, z]: Point) => !within || (x >= within.x && x <= within.x + within.w && z >= within.z && z <= within.z + within.d)
+  // cut off at the rectangle's edge only now, so that a road that runs out of it keeps its width
+  const value = (x: number, z: number) => (inside([x, z]) ? painted(x, z) : -0.5)
 
   const vertices: Point[] = []
   /** Moves a point up to `reach` in some direction, but never off the border it is on. */
@@ -189,7 +195,9 @@ export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions
   const sameBorder = ([ax, az]: Point, [bx, bz]: Point) =>
     (ax !== 0 && ax !== wide && az !== 0 && az !== deep) || (ax === bx && (ax === 0 || ax === wide)) || (az === bz && (az === 0 || az === deep))
 
-  const kindAt = zones && kinds(mask, zones, smooth, rugged)
+  // white outside the rectangle is not path, so the ground painted over it is kept
+  const path = clipped(mask, within ? { x: within.x * PIXELS, z: within.z * PIXELS, w: within.w * PIXELS, d: within.d * PIXELS } : null)
+  const kindAt = zones && kinds(path, zones, smooth, rugged)
   /** What is at a place, as one number: the kind of ground, and whether it can be walked on. */
   const labelAt = ([x, z]: Point): number => {
     const walkable = value(x, z) > 0
@@ -245,7 +253,7 @@ export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions
   const add = (t: [number, number, number], what: number) => {
     const found = what === EDGE ? labelAt(middle(t)) : what
     triangles.push(t)
-    walkable.push(found % 2 === 1)
+    walkable.push(found % 2 === 1 && inside(middle(t))) // a cut can stop short of the edge
     ground.push(found >> 1)
   }
   for (const t of lattice) {

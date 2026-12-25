@@ -1,16 +1,20 @@
 /** Talks to the dev server, which reads and writes the game's map folders. */
 import { decodeGif, type Image } from '@padhang/terrain/gif'
+import type { Rect } from '@padhang/terrain/grid'
 import { flatHeights, heightsFromImage, heightsToGif, nodeHeights, type Heights } from '@padhang/terrain/heights'
 import { blankMask, maskFromImage, maskToGif, type Mask } from '@padhang/terrain/pathMask'
 import { vectorize, type Mesh, type VectorizeOptions } from '@padhang/terrain/vectorize'
 import { KINDS, zonesFromImage, zonesFromZoning, zonesToGif } from '@padhang/terrain/zones'
 import type { AreaFiles } from '../server/areaFiles.ts'
+import { explorableOf } from './bounds'
 
-/** The triangles as saved: the settings and pictures they were made from, and the height of each node. */
-export type Vector = Mesh & VectorizeOptions & { from: string; zonesFrom: string; kinds: readonly string[]; heights: number[] }
+/** The triangles as saved: the settings, pictures and explorable bounds they were made from, and the height of each node. */
+export type Vector = Mesh & VectorizeOptions & { from: string; zonesFrom: string; within?: Rect | null; kinds: readonly string[]; heights: number[] }
 /** `bitmap`, `zonesFile` and `vector` are what is on disk. A missing vector may still leave settings behind. */
 export type Area = {
   zoning: Image
+  /** Where white can be walked on, in tiles from the north-west corner. Null is everywhere. */
+  within: Rect | null
   mask: Mask
   zones: Mask
   heights: Heights
@@ -50,6 +54,7 @@ export async function loadArea(name: string): Promise<Area> {
   const { edge, rugged, smooth } = vector ?? {}
   return {
     zoning,
+    within: explorableOf(name, zoning),
     mask: fits ? path : blankMask(zoning.width, zoning.height),
     zones,
     heights,
@@ -77,11 +82,11 @@ export async function saveZones(name: string, zones: Mask): Promise<string> {
 }
 
 /** Step 3: makes triangles from the two saved pictures and saves them. */
-export async function saveVector(name: string, bitmap: string, zonesFile: string, options: VectorizeOptions, heights: Heights): Promise<Vector> {
+export async function saveVector(name: string, bitmap: string, zonesFile: string, options: VectorizeOptions, heights: Heights, within: Rect | null): Promise<Vector> {
   const mask = maskFromImage(image(bitmap))
-  const mesh = vectorize(mask, options, zonesFromImage(image(zonesFile), mask)!)
+  const mesh = vectorize(mask, options, zonesFromImage(image(zonesFile), mask)!, within)
   const made = { ...mesh, vertices: mesh.vertices.map(([x, z]): [number, number] => [round(x), round(z)]) }
-  const vector: Vector = { ...options, from: bitmap, zonesFrom: zonesFile, kinds: KINDS, ...made, heights: nodeHeights(made, heights).map(round) }
+  const vector: Vector = { ...options, from: bitmap, zonesFrom: zonesFile, within, kinds: KINDS, ...made, heights: nodeHeights(made, heights).map(round) }
   await post(`/api/areas/${name}/vector`, vector)
   return vector
 }

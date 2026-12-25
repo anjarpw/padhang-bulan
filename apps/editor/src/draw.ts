@@ -1,6 +1,8 @@
 import type { Image } from '@padhang/terrain/gif'
+import type { Rect } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
 import type { Mesh } from '@padhang/terrain/vectorize'
+import { BOX_COLOUR } from './colours'
 
 type Rgb = [number, number, number]
 
@@ -37,6 +39,8 @@ export type Scene = {
   ground: Image | null
   /** Shown in place of the pixels. */
   faces: Faces | null
+  /** The explorable rectangle, in map pixels, to outline. */
+  box: Rect | null
 }
 
 /** The canvas takes far longer over one huge shape than over many small ones. */
@@ -72,18 +76,31 @@ function drawFaces(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement,
   for (const [colour, batch] of batches) paint(colour, batch.path)
 }
 
-export function draw(canvas: HTMLCanvasElement, view: View, { width, height, pixel, ground, faces }: Scene): void {
+/** A dashed line around the explorable rectangle, as wide on screen at any zoom. */
+function drawBox(context: CanvasRenderingContext2D, view: View, { x, z, w, d }: Rect): void {
+  context.setLineDash([8 / view.scale, 5 / view.scale])
+  context.lineWidth = 2 / view.scale
+  context.strokeStyle = BOX_COLOUR
+  context.strokeRect(x, z, w, d)
+  context.setLineDash([])
+}
+
+export function draw(canvas: HTMLCanvasElement, view: View, { width, height, pixel, ground, faces, box }: Scene): void {
   const context = canvas.getContext('2d')!
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.clearRect(0, 0, canvas.width, canvas.height)
   // from here on, lengths are in map pixels
   context.setTransform(view.scale, 0, 0, view.scale, canvas.width / 2 - view.x * view.scale, canvas.height / 2 - view.y * view.scale)
   context.imageSmoothingEnabled = false
-  if (faces) return drawFaces(context, canvas, view, faces)
-  context.drawImage(picture(width, height, pixel), 0, 0)
-  if (ground) {
-    context.globalAlpha = 0.4
-    context.drawImage(picture(ground.width, ground.height, (i) => [ground.rgb[i * 3], ground.rgb[i * 3 + 1], ground.rgb[i * 3 + 2]]), 0, 0)
-    context.globalAlpha = 1
+  if (faces) {
+    drawFaces(context, canvas, view, faces)
+  } else {
+    context.drawImage(picture(width, height, pixel), 0, 0)
+    if (ground) {
+      context.globalAlpha = 0.4
+      context.drawImage(picture(ground.width, ground.height, (i) => [ground.rgb[i * 3], ground.rgb[i * 3 + 1], ground.rgb[i * 3 + 2]]), 0, 0)
+      context.globalAlpha = 1
+    }
   }
+  if (box) drawBox(context, view, box)
 }
