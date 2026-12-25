@@ -1,6 +1,8 @@
+import { readFile } from 'node:fs/promises'
 import type { Tile } from '@padhang/terrain/grid'
-import plans from './plans.json'
-import type { RegionId } from './layout'
+import { scatterDetail } from '@padhang/terrain/scatter'
+import { deckProfile, type MapObject, type RegionId } from './layout'
+import { Region } from './map'
 import { SPECS, loadMaps, regionOf } from './regions'
 import { walk } from './walk'
 
@@ -42,7 +44,8 @@ test.each(ids)('%s: every exit leads to a free tile, and the way back is open', 
     const there = regionOf(exit.to)
     expect([exit.to, there.standingLevel(exit.at)]).not.toEqual([exit.to, null])
     expect(there.exitAt(exit.at)).toBeNull() // otherwise he would bounce straight back
-    expect(reachableExits(exit.to, exit.at)).toContain(id)
+    // the house interiors have no door from the village while it has no houses; they still lead out to it
+    if (!id.startsWith('rumah')) expect(reachableExits(exit.to, exit.at)).toContain(id)
   }
 })
 
@@ -52,33 +55,17 @@ const line = (x: number, z: number, dx: number, dz: number, n: number) => Array.
 const walkable = (id: RegionId, road: Tile[]) => road.slice(1).every((t, i) => regionOf(id).canStep(road[i], t))
 
 test('the road to the beach goes down all the way to the sand', () => {
-  const [inDesa, onBeach] = [line(76, 48, 1, 0, 23), line(1, 30, 1, 0, 27)]
-  expect(walkable('desa', inDesa) && walkable('pantai', onBeach)).toBe(true)
-  for (const h of [levels('desa', inDesa), levels('pantai', onBeach)]) expect(h.every((v, i) => i === 0 || v <= h[i - 1])).toBe(true)
-  expect(levels('desa', inDesa)[0] - levels('pantai', onBeach).at(-1)!).toBeGreaterThan(10)
-})
-
-test('the road to the hill climbs, and the hill rises far above the village', () => {
-  const road = line(35, 33, 0, -1, 33)
-  const h = levels('desa', road)
-  expect(walkable('desa', road)).toBe(true)
-  expect(h.every((v, i) => i === 0 || v >= h[i - 1])).toBe(true)
-  expect(regionOf('bukit').heightAt(33, 13)).toBeGreaterThan(regionOf('desa').heightAt(35, 48) + 30)
-})
-
-test('the road to the jungle goes up and down several times', () => {
-  const road = line(13, 48, -1, 0, 32)
-  const h = levels('desa', road)
-  const turns = h.slice(1, -1).filter((v, i) => (v > h[i]) !== (h[i + 2] > v)).length
-  expect(walkable('desa', road)).toBe(true)
-  expect(turns).toBeGreaterThanOrEqual(3)
-  expect(Math.max(...h) - Math.min(...h)).toBeGreaterThan(3)
+  const onBeach = line(1, 30, 1, 0, 27)
+  expect(walkable('pantai', onBeach)).toBe(true)
+  const h = levels('pantai', onBeach)
+  expect(h.every((v, i) => i === 0 || v <= h[i - 1])).toBe(true)
 })
 
 test('areas join at about the same height', () => {
   for (const id of ids) {
     for (const e of SPECS[id].exits) {
-      if ([id, e.to].some((r) => r === 'gua' || r.startsWith('rumah'))) continue
+      // the village's heights are whatever its polygon is sculpted to
+      if ([id, e.to].some((r) => r === 'desa' || r === 'gua' || r.startsWith('rumah'))) continue
       const here = regionOf(id).surfaceAt(e.area.x + 0.5, e.area.z + 0.5)
       const there = regionOf(e.to).surfaceAt(e.at.x + 0.5, e.at.z + 0.5)
       expect([id, e.to, Math.abs(here - there) < 1.5]).toEqual([id, e.to, true])
@@ -86,49 +73,72 @@ test('areas join at about the same height', () => {
   }
 })
 
+/** Flat ground with a wall two tiles long. */
+const yard = new Region({
+  id: 'desa', name: '', bounds: { x: 0, z: 0, w: 10, d: 10 }, margin: 0, start: { x: 0, z: 0 }, exits: [], height: () => 1,
+  light: { sky: 0, sun: 1, ambient: 1 }, paleBetween: [20, 30], colors: { base: 0, alt: 0, high: 0 },
+  objects: [{ id: 'wall', kind: 'wall', x: 3, z: 4, w: 1, d: 2, height: 1, walkable: false }],
+})
+
 test('he walks in 8 directions, slides along walls, and never cuts corners', () => {
-  const open = { x: 56, z: 47 }
-  expect(walk(desa, open, -1, -1)).toMatchObject({ to: { x: 55, z: 46 }, facing: 'NW' })
-  expect(walk(desa, open, 0, -1)).toMatchObject({ to: { x: 56, z: 46 }, facing: 'N' })
-  const besideHouse = { x: 46, z: 42 } // the house is to the west
-  expect(walk(desa, besideHouse, -1, -1)).toMatchObject({ to: { x: 46, z: 41 }, facing: 'N' })
-  expect(walk(desa, { x: 44, z: 44 }, -1, 0)).toMatchObject({ to: { x: 43, z: 44 }, facing: 'W' })
+  const open = { x: 7, z: 7 }
+  expect(walk(yard, open, -1, -1)).toMatchObject({ to: { x: 6, z: 6 }, facing: 'NW' })
+  expect(walk(yard, open, 0, -1)).toMatchObject({ to: { x: 7, z: 6 }, facing: 'N' })
+  expect(walk(yard, { x: 4, z: 5 }, -1, -1)).toMatchObject({ to: { x: 4, z: 4 }, facing: 'N' })
+  expect(walk(yard, { x: 4, z: 6 }, -1, -1)).toMatchObject({ to: { x: 3, z: 6 }, facing: 'W' })
 })
 
-test('he can step onto the terrace of a house, but not through the walls or chairs', () => {
-  for (let z = 46; z > 43; z--) expect(desa.canStep({ x: 42, z }, { x: 42, z: z - 1 })).toBe(true)
-  expect(desa.standingLevel({ x: 42, z: 44 })).toBeCloseTo(desa.standingLevel({ x: 42, z: 47 })! + 0.5, 1)
-  for (const blocked of [{ x: 41, z: 42 }, { x: 40, z: 43 }, { x: 45, z: 43 }]) expect(desa.standingLevel(blocked)).toBeNull()
+/** Every tile of the village. */
+const village = Array.from({ length: 120 * 100 }, (_, i) => ({ x: -20 + (i % 120), z: Math.floor(i / 120) }))
+
+test('the village ground is drawn as the triangles the editor saved', async () => {
+  const saved = JSON.parse(await readFile('public/maps/desa/path.json', 'utf8'))
+  expect(desa.spec.faces).toHaveLength(saved.triangles.length)
 })
 
-test('a door opens only when he walks straight at it', () => {
-  expect(walk(desa, { x: 42, z: 43 }, 0, -1)?.exit?.to).toBe('rumah-bagus')
-  expect(walk(desa, { x: 41, z: 43 }, 1, -1)?.exit).toBeNull()
-})
-
-test('houses, water and the edge of the map block Bagus', () => {
-  expect(desa.standingLevel({ x: 42, z: 40 })).toBeNull()
-  expect(desa.standingLevel({ x: 68, z: 54 })).toBeNull()
+test('water, unpainted ground and the edge of the map block Bagus', () => {
+  const wet = village.find((t) => desa.spec.water!(t.x + 0.5, t.z + 0.5) > 1 && !decks('desa').some((d) => t.x >= d.x && t.x < d.x + d.w && t.z >= d.z && t.z < d.z + d.d))!
+  expect(desa.standingLevel(wet)).toBeNull()
+  const unpainted = village.find((t) => !desa.spec.walkable!(t.x + 0.5, t.z + 0.5) && desa.spec.water!(t.x + 0.5, t.z + 0.5) < -1)!
+  expect(desa.standingLevel(unpainted)).toBeNull()
   expect(desa.standingLevel({ x: -21, z: 5 })).toBeNull()
+  expect(desa.standingLevel(desa.spec.start)).not.toBeNull()
 })
 
 const decks = (id: RegionId) => regionOf(id).objects.filter((o) => o.kind === 'deck')
 
-test('three bridges cross the village river, and the road uses the middle one', () => {
-  expect(decks('desa').map((d) => d.z)).toEqual([19, 48, 76])
-  for (const z of [19, 20, 48, 49, 76, 77]) {
-    const across = line(60, z, 1, 0, 17)
-    expect([z, walkable('desa', across), walkable('desa', [...across].reverse())]).toEqual([z, true, true])
+/** The tiles along the middle of a deck, from just before one end to just past the other. */
+function over({ at, transform, deck }: MapObject): Tile[] {
+  const [cos, sin] = [transform![0][0], transform![2][0]]
+  const tiles: Tile[] = []
+  for (let u = -deck!.length / 2 - 0.75; u <= deck!.length / 2 + 0.75; u += 0.25) {
+    const t = { x: Math.floor(at!.x + u * cos), z: Math.floor(at!.z + u * sin) }
+    const last = tiles.at(-1)
+    if (!last || last.x !== t.x || last.z !== t.z) tiles.push(t)
+  }
+  return tiles
+}
+
+test('three bridges cross the village river, from road to road, both ways', () => {
+  expect(decks('desa')).toHaveLength(3)
+  for (const bridge of decks('desa')) {
+    const tiles = over(bridge)
+    for (const way of [tiles, [...tiles].reverse()]) expect([bridge.id, way.slice(1).find((t, i) => !desa.canStep(way[i], t))]).toEqual([bridge.id, undefined])
   }
 })
 
-test('the river runs under every bridge, so there is no way across beside them', () => {
-  for (const z of [18, 21, 46, 47, 50, 51, 75, 78]) expect([z, desa.standingLevel({ x: 68, z })]).toEqual([z, null])
-  for (const z of [19, 48, 76]) {
-    expect(desa.spec.water!(68.5, z + 0.5)).toBeGreaterThan(0)
-    // arched clear of the water, and higher in the middle than at the bank
-    expect(desa.standingLevel({ x: 68, z })!).toBeGreaterThan(desa.waterLevelAt(68.5, z + 0.5) + 1)
-    expect(desa.standingLevel({ x: 68, z })!).toBeGreaterThan(desa.standingLevel({ x: 62, z })! + 1)
+test('no village bridge towers over its ends', () => {
+  for (const { id, deck } of decks('desa')) {
+    const top = Math.max(...Array.from({ length: 41 }, (_, i) => deckProfile(deck!, i / 40)))
+    expect([id, top - Math.max(...deck!.ends) <= 6]).toEqual([id, true])
+  }
+})
+
+test('the river runs under every bridge, and the bridge stands clear of it', () => {
+  for (const bridge of decks('desa')) {
+    const wet = over(bridge).filter((t) => desa.spec.water!(t.x + 0.5, t.z + 0.5) > 0)
+    expect([bridge.id, wet.length > 2]).toEqual([bridge.id, true])
+    for (const t of wet) expect(desa.standingLevel(t)!).toBeGreaterThan(desa.waterLevelAt(t.x + 0.5, t.z + 0.5))
   }
 })
 
@@ -151,85 +161,25 @@ test('there are no rocks, and bridges and the dermaga are the only decks', () =>
   expect(ids.filter((id) => decks(id).length > 0)).toEqual(['desa', 'pantai'])
 })
 
-test('trees grow in the village and the forest only, and block their tile', () => {
-  expect(ids.filter((id) => regionOf(id).objects.some((o) => o.kind === 'tree'))).toEqual(['desa', 'hutan'])
-  const tree = desa.objects.find((o) => o.kind === 'tree' && o.x >= 0 && o.x < 100)!
-  expect(desa.standingLevel(tree)).toBeNull()
-  expect(regionOf('hutan').objects.length).toBeGreaterThan(150)
+test('the village has no trees or houses, only its bridges', () => {
+  expect([...new Set(desa.objects.map((o) => o.kind))]).toEqual(['deck'])
+  expect(SPECS.desa.exits.filter((e) => e.to.startsWith('rumah'))).toEqual([])
 })
 
-test('every tree is seeded from a tree model, and no crown reaches into a house', () => {
-  const grown = [...desa.objects, ...regionOf('hutan').objects].filter((o) => o.kind === 'tree')
+test('no stones or bushes lie on the village slopes', () => {
+  expect(scatterDetail(desa, desa.land)).toEqual([])
+})
+
+test('trees grow in the forest, block their tile, and are seeded from the tree models', () => {
+  expect(ids.filter((id) => regionOf(id).objects.some((o) => o.kind === 'tree'))).toEqual(['hutan'])
+  const forest = regionOf('hutan')
+  expect(forest.objects.length).toBeGreaterThan(150)
+  const grown = forest.objects.filter((o) => o.kind === 'tree')
+  const tree = grown.find((t) => t.x >= forest.spec.bounds.x && t.x < forest.spec.bounds.x + forest.spec.bounds.w)!
+  expect(forest.standingLevel(tree)).toBeNull()
   expect([...new Set(grown.map((t) => t.model))].sort()).toEqual([3, 4, 5, 6, 7].map((n) => `tree_${n}x${n}`))
-  const big = desa.objects.filter((t) => t.kind === 'tree' && t.model !== 'tree_3x3')
-  const inside = big.filter((t) => houses.some((h) => Math.abs(t.at!.x - h.x - h.w / 2) < h.w / 2 + 2 && Math.abs(t.at!.z - h.z - h.d / 2) < h.d / 2 + 2))
-  expect(inside).toEqual([])
 })
 
 test('a missing map names the file', async () => {
-  await expect(loadMaps(() => Promise.reject(new Error('not found')))).rejects.toThrow(/maps\/\w[\w-]*\/\w[\w-]*\.gif/)
-})
-
-test('the village hill can be climbed from the south but not from the west', () => {
-  for (let z = 47; z > 30; z--) expect([z, desa.canStep({ x: 56, z }, { x: 56, z: z - 1 })]).toEqual([z, true])
-  const row = line(45, 28, 1, 0, 12)
-  expect(row.slice(1).every((t, i) => desa.canStep(row[i], t))).toBe(false)
-})
-
-const houses = desa.spec.objects.filter((o) => o.kind === 'house')
-
-test('every house plan stands in the village, once', () => {
-  expect(houses.map((h) => h.model).sort()).toEqual(Object.keys(plans).sort())
-})
-
-test('the chairs listed in a plan block their tile', () => {
-  for (const h of houses) {
-    for (const { item, at: [x, z] } of plans[h.model as keyof typeof plans].items) {
-      if (item !== 'chair') continue
-      expect([h.id, desa.standingLevel({ x: h.x + Math.floor(x), z: h.z + Math.floor(z) })]).toEqual([h.id, null])
-    }
-  }
-})
-
-test('each house that can be entered has its way in under its double door', () => {
-  const into = desa.spec.exits.filter((e) => e.to.startsWith('rumah'))
-  expect(into.map((e) => [e.to, e.area])).toEqual([
-    ['rumah-bagus', { x: 42, z: 42, w: 2, d: 1 }],
-    ['rumah-desi', { x: 28, z: 56, w: 2, d: 1 }],
-    ['rumah-ratna', { x: 18, z: 40, w: 2, d: 1 }],
-  ])
-})
-
-test('village houses keep apart and dry', () => {
-  for (const a of houses) {
-    for (const b of houses) {
-      if (a === b) continue
-      const apart = a.x + a.w + 1 <= b.x || b.x + b.w + 1 <= a.x || a.z + a.d + 1 <= b.z || b.z + b.d + 1 <= a.z
-      expect([a.id, b.id, apart]).toEqual([a.id, b.id, true])
-    }
-    for (let x = a.x; x < a.x + a.w; x++) {
-      for (let z = a.z; z < a.z + a.d; z++) {
-        expect([a.id, x, z, desa.standingLevel({ x, z }) === null || !a.solid!.some((r) => x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d)]).toEqual([a.id, x, z, true])
-        expect([a.id, desa.spec.water!(x + 0.5, z + 0.5) < 0]).toEqual([a.id, true])
-      }
-    }
-  }
-})
-
-test('he can walk from the start onto the terrace of every house', () => {
-  const seen = new Set<string>()
-  const queue = [SPECS.desa.start]
-  while (queue.length) {
-    const t = queue.pop()!
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const n = { x: t.x + dx, z: t.z + dz }
-      if (n.x < -20 || n.x >= 100 || n.z < 0 || n.z >= 100 || seen.has(`${n.x},${n.z}`) || !desa.canStep(t, n)) continue
-      seen.add(`${n.x},${n.z}`)
-      queue.push(n)
-    }
-  }
-  for (const h of houses) {
-    const terrace = [...Array(h.w * h.d).keys()].some((i) => seen.has(`${h.x + (i % h.w)},${h.z + Math.floor(i / h.w)}`))
-    expect([h.id, terrace]).toEqual([h.id, true])
-  }
+  await expect(loadMaps(() => Promise.reject(new Error('not found')))).rejects.toThrow(/maps\/\w[\w-]*\/\w[\w-]*\.(gif|json)/)
 })

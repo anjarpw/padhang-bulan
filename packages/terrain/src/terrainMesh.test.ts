@@ -62,3 +62,33 @@ test('the ground is coloured by its steepness, rise over run', () => {
   const chart = [[0, green], [7, green], [13, darkGreen], [34, darkGreen], [47, sandy], [68, sandy], [95, earth], [170, earth], [240, gray]]
   for (const [percent, hex] of chart) expect([percent, at(percent)]).toEqual([percent, shade(hex)])
 })
+
+const faceted = {
+  heightAt: (x: number, z: number) => x * 2 + z,
+  spec: {
+    colors: { base: color, alt: color, high: color }, paleBetween: [50, 60],
+    faces: [
+      { points: [[0, 0], [0, 2], [2, 2]], kind: 2, steepness: 0 },
+      { points: [[0, 0], [2, 2], [2, 0]], kind: 4, steepness: 0 },
+    ],
+  },
+} as unknown as Ground
+
+test('ground with triangles of its own is drawn as them, each in one colour of its kind', () => {
+  const g = buildGround(faceted, { x: 0, z: 0, w: 2, d: 2 })
+  const [position, colors] = [g.getAttribute('position'), g.getAttribute('color')]
+  expect(position.count).toBe(2 * 9 * 3) // each triangle is cut into nine, so that it can follow flat places
+  for (let n = 0; n < position.count; n++) expect(position.getY(n)).toBeCloseTo((position.getX(n) * 2 + position.getZ(n)) * LEVEL_HEIGHT)
+  for (let t = 0; t < position.count; t += 3) {
+    const [a, b, c] = [t, t + 1, t + 2]
+    const up = (position.getZ(b) - position.getZ(a)) * (position.getX(c) - position.getX(a)) - (position.getX(b) - position.getX(a)) * (position.getZ(c) - position.getZ(a))
+    expect(up).toBeGreaterThan(0)
+  }
+  const colorOf = (n: number) => new THREE.Color(colors.getX(n), colors.getY(n), colors.getZ(n)).getHex()
+  expect(new Set(Array.from({ length: 27 }, (_, n) => colorOf(n)))).toEqual(new Set([0xe5cf98])) // sand
+  expect(colorOf(27)).toBe(0x8d8d92) // rock
+})
+
+test('a triangle belongs to the piece of ground its middle is in', () => {
+  expect(buildGround(faceted, { x: 1, z: 0, w: 1, d: 1 }).getAttribute('position').count).toBe(27)
+})

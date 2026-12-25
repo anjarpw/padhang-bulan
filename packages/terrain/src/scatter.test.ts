@@ -38,3 +38,7 @@ test('nothing grows in water or on painted sand, and a cave has only stones', ()
   expect(scatterDetail(slope(0.6, { sand: () => 1 }), area).filter((i) => i.kind !== 'stone')).toEqual([])
   expect(new Set(scatterDetail(slope(0.6, { bare: true }), area).map((i) => i.kind))).toEqual(new Set(['stone']))
 })
+
+test('clean ground has nothing lying on it, however steep', () => {
+  expect(scatterDetail(slope(1.2, { clean: true }), area)).toEqual([])
+})

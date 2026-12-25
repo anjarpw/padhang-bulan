@@ -21,8 +21,8 @@ export type MapObject = Rect & {
   floor?: number
   /** The ground level it stands on. Left out, it uses the ground at its middle. */
   level?: number
-  /** Decks only: the level in the middle. Left out, the deck is flat. */
-  top?: number
+  /** Decks only: how long and wide it is, the levels of its two ends, and how far its middle arches above them. */
+  deck?: { length: number; width: number; ends: [number, number]; rise?: number; ramp?: number }
   color?: number
   /** Where to draw its middle, when that isn't the middle of its tiles. */
   at?: { x: number; z: number }
@@ -33,9 +33,23 @@ export type MapObject = Rect & {
 /** Walking onto this area leads to another region. Doors sit on tiles that otherwise block. */
 export type Exit = { area: Rect; to: RegionId; at: Tile; facing: Facing }
 
-/** Height of a deck, in levels. Decks run west to east and can be arched. */
-export function deckLevel(deck: MapObject, x: number): number {
-  const level = deck.level ?? 0
-  const along = Math.min(1, Math.max(0, (x - deck.x) / deck.w))
-  return level + ((deck.top ?? level) - level) * Math.sin(Math.PI * along)
+/** Where a place is on a deck, turned as it is: how far along from its middle, and how far to one side. */
+export function deckPlace({ at, transform }: MapObject, x: number, z: number): [number, number] {
+  const [cos, sin] = [transform![0][0], transform![2][0]]
+  const [dx, dz] = [x - at!.x, z - at!.z]
+  return [dx * cos + dz * sin, dz * cos - dx * sin]
 }
+
+/**
+ * How much of its arch a deck has reached, from 0 at the ends to 1. `ramp` is the share of the length that each end
+ * climbs over, with the deck level between them; at a half the arch is round.
+ */
+export const archAt = (t: number, ramp = 0.5) => Math.sin((Math.PI / 2) * Math.min(1, t / ramp, (1 - t) / ramp))
+
+/** Height of a deck, in levels, from 0 at one end to 1 at the other. */
+export function deckProfile({ ends: [from, to], rise = 0, ramp }: NonNullable<MapObject['deck']>, along: number): number {
+  const t = Math.min(1, Math.max(0, along))
+  return from + (to - from) * t + rise * archAt(t, ramp)
+}
+
+export const deckLevel = (o: MapObject, x: number, z: number) => deckProfile(o.deck!, deckPlace(o, x, z)[0] / o.deck!.length + 0.5)

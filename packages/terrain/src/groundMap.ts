@@ -79,21 +79,28 @@ function nearest(rgb: Uint8Array, at: number): GroundType {
   return types.reduce((best, t) => (off(GROUND_COLORS[t]) < off(GROUND_COLORS[best]) ? t : best))
 }
 
-export function groundFrom(land: Rect, images: GroundImages) {
-  const elevation = sized(land, 'elevation', images.elevation, 1)
-  const zoning = sized(land, 'zoning', images.zoning)
-  const water = images.waterLevel && sized(land, 'waterLevel', images.waterLevel, 1)
+/** The water and the sand of a zoning image, read in between its pixels. */
+export function shoresOf(land: Rect, zoning: Image) {
   const distances = waterDistances(zoning)
-  const base = (images.base ?? 0) / LEVEL_HEIGHT // in levels
   const isSand = (i: number, j: number) => nearest(zoning.rgb, (j * zoning.width + i) * 3) === 'sand'
   return {
-    levelAt: (x: number, z: number) => surface(land, elevation, base, x, z),
-    waterLevelAt: (x: number, z: number) => (water ? surface(land, water, base, x, z) : null),
     /** How far inside water a point is, in units. Negative on land. */
     waterDistanceAt: (x: number, z: number) => blend(land, zoning.width, zoning.height, x, z, (i, j) => distances[j * zoning.width + i]),
     /** From 0 to 1, soft at the edges of painted sand. */
     sandAt: (x: number, z: number) => blend(land, zoning.width, zoning.height, x, z, (i, j) => (isSand(i, j) ? 1 : 0)),
     hasWater: distances.some((d) => d > 0),
+  }
+}
+
+export function groundFrom(land: Rect, images: GroundImages) {
+  const elevation = sized(land, 'elevation', images.elevation, 1)
+  const zoning = sized(land, 'zoning', images.zoning)
+  const water = images.waterLevel && sized(land, 'waterLevel', images.waterLevel, 1)
+  const base = (images.base ?? 0) / LEVEL_HEIGHT // in levels
+  return {
+    ...shoresOf(land, zoning),
+    levelAt: (x: number, z: number) => surface(land, elevation, base, x, z),
+    waterLevelAt: (x: number, z: number) => (water ? surface(land, water, base, x, z) : null),
     typeAt(x: number, z: number): GroundType {
       const i = clamp(Math.floor((x - land.x) * PIXELS), zoning.width - 1)
       const j = clamp(Math.floor((z - land.z) * PIXELS), zoning.height - 1)

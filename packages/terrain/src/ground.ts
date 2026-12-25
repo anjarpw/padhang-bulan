@@ -1,4 +1,5 @@
 import type { Rect } from './grid'
+import type { Face } from './polygonGround'
 
 /** What a piece of ground looks like, apart from its height. */
 export type GroundSpec = {
@@ -10,8 +11,12 @@ export type GroundSpec = {
   waterLevel?: (x: number, z: number) => number
   /** How much a point belongs to sand, from 0 to 1. */
   sand?: (x: number, z: number) => number
+  /** The triangles to draw the ground as. Left out, it is one smooth piece. */
+  faces?: Face[]
   /** Nothing grows here, so only stones lie on the slopes. */
   bare?: boolean
+  /** No scrub, brushwood or stones lie on it. */
+  clean?: boolean
   /** Grass gets paler between these two levels. */
   paleBetween: [number, number]
   colors: { base: number; alt: number; high: number; slopes?: readonly number[] } // `slopes` replaces the steepness chart

@@ -10,34 +10,32 @@ const gif = (path: string): SourceFile => ({ path, type: 'gif' })
 /** Puts the middle of a footprint at x, z, with its ground at a level. */
 const placed = (x: number, level: number, z: number) => [[1, 0, 0, x], [0, 1, 0, level * LEVEL_HEIGHT], [0, 0, 1, z], [0, 0, 0, 1]]
 
+/** As `placed`, and turned about the upright: degrees clockwise on the map, from running west to east. */
+export function turned(x: number, level: number, z: number, degrees: number): number[][] {
+  const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)]
+  return [[cos, 0, -sin, x], [0, 1, 0, level * LEVEL_HEIGHT], [sin, 0, cos, z], [0, 0, 0, 1]]
+}
+
 /** What the walking rules need to know about a house model, in units from its north-west corner. */
 export type Footprint = { w: number; d: number; solid: Rect[] }
 
 /** The items too big to walk through. */
 const BLOCKING = ['chair']
 
-/** The level of the ground in the middle of the village. */
-const VILLAGE = 14
-/** Each house is built from its plan in plans.json. Only houses with `to` can be entered. `x` and `z` are the north-west corner. */
-export const HOUSES: { name: string; model: keyof typeof plans; x: number; z: number; to?: RegionId }[] = [
-  { name: 'Rumah Bagus', model: 'house', x: 40, z: 38, to: 'rumah-bagus' },
-  { name: 'Rumah Desi', model: 'house-sayap-kanan', x: 26, z: 52, to: 'rumah-desi' },
-  { name: 'Rumah Ratna', model: 'house-serambi', x: 16, z: 36, to: 'rumah-ratna' },
-  { name: 'Rumah Kecil', model: 'house-kecil', x: 26, z: 39 },
-  { name: 'Rumah Lebar', model: 'house-lebar', x: 14, z: 53 },
-  { name: 'Rumah Sayap', model: 'house-sayap-kiri', x: 25, z: 66 },
-  { name: 'Rumah Tinggi', model: 'house-tinggi', x: 25, z: 24 },
-  { name: 'Rumah Serambi', model: 'house-plan-veranda', x: 5, z: 36 },
-  { name: 'Rumah Silang', model: 'house-plan-cross', x: 3, z: 53 },
-  { name: 'Rumah Sayap Tiga', model: 'house-plan-wings', x: 12, z: 24 },
-]
+/**
+ * The houses of the village; none stand there now. Each is built from its plan in plans.json, and only houses with
+ * `to` can be entered. `x` and `z` are the north-west corner.
+ */
+export const HOUSES: { name: string; model: keyof typeof plans; x: number; z: number; to?: RegionId }[] = []
 
-/** An arched bridge over the village river, two tiles wide. The banks are at the same level on both sides. */
-const bridge = (z: number, level: number): Deck => ({ x: 63, z, w: 10, d: 2, level, top: level + 2 })
-/** The road to the beach crosses the middle one. */
-export const BRIDGES = [bridge(19, 16.5), bridge(48, 14), bridge(76, 12)]
+/** An arched bridge over the village river. Its ends rest on the ground, a tile onto the road at each side. */
+const bridge = (x: number, z: number, degrees: number, length: number, width = 2, ramp?: number): Deck => ({
+  length, width, transform: turned(x, 0, z, degrees), onBanks: true, rise: 2, ramp,
+})
+/** From north to south. The road to the beach crosses the middle one. */
+export const BRIDGES = [bridge(58, 27, 0, 26), bridge(63, 43, 135, 27, 6, 0.15), bridge(72, 81, 135, 11)]
 /** The pier at the beach, a little above the sand so that its planks stay clear of it. */
-export const DERMAGA: Deck = { x: 34, z: 29, w: 15, d: 2, level: 1.25 }
+export const DERMAGA: Deck = { length: 15, width: 2, transform: turned(41.5, 1.25, 30, 0) }
 
 /** The trees of models/trees.glb. The model tree_NxN is N tiles wide. */
 export const TREES = 'models/trees.glb'
@@ -68,9 +66,8 @@ export function areaConfigs(plans: Record<string, Plan>) {
     ...HOUSES.map(({ model, x, z }): ObjectDescription => ({
       types: 'determined-single',
       source: { path: `models/${model}.glb`, type: 'glb' },
-      transform: placed(x + footprints[model].w / 2, VILLAGE, z + footprints[model].d / 2),
+      transform: placed(x + footprints[model].w / 2, 0, z + footprints[model].d / 2),
     })),
-    { types: 'determined-many', source: trees(3, 4), area: gif('maps/desa/trees.gif') },
   ]
   const forest: ObjectDescription[] = [
     // the old banyan beside the clearing
@@ -80,7 +77,7 @@ export function areaConfigs(plans: Record<string, Plan>) {
   ]
 
   const configs: Record<RegionId, MapConfig> = {
-    desa: { ...ground('desa', true), Objects: village, decks: BRIDGES },
+    desa: { name: 'desa', polygon: { path: 'maps/desa/path.json', type: 'json' }, Objects: village, decks: BRIDGES },
     hutan: { ...ground('hutan', true), Objects: forest },
     lembah: ground('lembah', true),
     bukit: { ...ground('bukit'), base: 12 }, // high enough that its greys start from 12 units

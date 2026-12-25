@@ -14,8 +14,9 @@ export const desa: AreaInfo = {
   name: 'Desa',
   bounds: { x: -20, z: 0, w: 120, d: 100 },
   margin: 30,
-  start: { x: 56, z: 47 },
+  start: { x: 50, z: 47 },
   paleBetween: [16, 30],
+  clean: true,
   colors: { base: 0x83b058, alt: 0xa4bf68, high: 0xc3c884 },
   light: { sky: 0xbfe3ef, sun: 2.2, ambient: 1.5 },
   exits: [

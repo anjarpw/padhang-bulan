@@ -1,5 +1,6 @@
 {
-  "0": "vectorize.ts",
+  "0": "scatter.ts",
+  "1": "build.ts",
   "2": "index.ts",
   "3": "house-parts.mjs",
   "4": "World.tsx",
@@ -23,17 +24,21 @@
   "22": "maps.ts",
   "23": "tsconfig.json",
   "24": "models.ts",
-  "25": "plans.test.ts",
+  "25": "vectorize.ts",
   "26": "trees.test.ts",
   "27": "GIF area maps: design",
   "28": "vitest.config.ts",
   "29": "compilerOptions",
   "30": "compilerOptions",
   "31": "editor/package.json",
+  "32": "terrainMesh.ts",
   "33": "groundMap.ts",
   "34": "src/App.tsx",
   "35": "heights.ts",
+  "36": "decks.test.ts",
   "37": "files.ts",
   "38": "gif.ts",
-  "39": "zones.ts"
+  "39": "zones.ts",
+  "41": "terrain.ts",
+  "42": "map.ts"
 }

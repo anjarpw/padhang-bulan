@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { deckLevel } from '../world/layout'
+import { deckProfile } from '../world/layout'
 import type { PlacedObject } from '../world/map'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
 
@@ -56,24 +56,27 @@ const PALM = plant([
 ])
 
 /** Deck of planks, with beams and railings that follow its curve. */
+/** Built west to east around its middle; the object's transform turns it. */
 function buildDeck(g: THREE.Group, o: PlacedObject) {
-  const deck = (x: number) => (deckLevel(o, o.x + o.w / 2 + x) - o.level) * LEVEL_HEIGHT
+  const { length, width, rise } = o.deck!
+  const deck = (x: number) => (deckProfile(o.deck!, x / length + 0.5) - o.level) * LEVEL_HEIGHT
   const curve = (z: number, lift: number) =>
-    new THREE.CatmullRomCurve3(Array.from({ length: 41 }, (_, i) => new THREE.Vector3((i / 40 - 0.5) * o.w, deck((i / 40 - 0.5) * o.w) + lift, z)))
-  const steps = o.w * 4
+    new THREE.CatmullRomCurve3(Array.from({ length: 41 }, (_, i) => new THREE.Vector3((i / 40 - 0.5) * length, deck((i / 40 - 0.5) * length) + lift, z)))
+  const steps = Math.ceil(length * 4)
   for (let i = 0; i < steps; i++) {
-    const x = ((i + 0.5) / steps - 0.5) * o.w
-    part(g, BOX, i % 2 ? 0xb98352 : 0xad7848, [o.w / steps + 0.04, 0.12, o.d - 0.1], [x, deck(x) - 0.08, 0])
+    const x = ((i + 0.5) / steps - 0.5) * length
+    part(g, BOX, i % 2 ? 0xb98352 : 0xad7848, [length / steps + 0.04, 0.12, width - 0.1], [x, deck(x) - 0.08, 0])
   }
   for (const side of [-1, 1]) {
-    const z = side * (o.d / 2 - 0.04)
+    const z = side * (width / 2 - 0.04)
     for (const [lift, radius, color] of [[-0.16, 0.13, 0x7d5231], [0.62, 0.05, 0x8d5f39]]) {
       part(g, new THREE.TubeGeometry(curve(z, lift), 60, radius, 8), color, [1, 1, 1], [0, 0, 0]).userData.own = true
     }
-    for (let i = 0; i <= o.w; i++) {
-      const x = (i / o.w - 0.5) * (o.w - 0.1)
+    const posts = Math.round(length)
+    for (let i = 0; i <= posts; i++) {
+      const x = (i / posts - 0.5) * (length - 0.1)
       part(g, POST, 0x7d5231, [0.1, 0.8, 0.1], [x, deck(x) + 0.26, z])
-      if (o.top === undefined && i % 3 === 0) part(g, POST, 0x6a4529, [0.2, 1.4, 0.2], [x, -0.7, z]) // pier legs
+      if (rise === undefined && i % 3 === 0) part(g, POST, 0x6a4529, [0.2, 1.4, 0.2], [x, -0.7, z]) // pier legs
     }
   }
 }

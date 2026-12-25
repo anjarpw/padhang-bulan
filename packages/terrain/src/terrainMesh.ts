@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import type { Rect } from './grid'
 import { PIXELS } from './groundMap'
 import type { Ground } from './ground'
+import type { Face } from './polygonGround'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
-import { SLOPE_SHADES, STEEPNESS } from './zones'
+import { faceColor, KINDS, SLOPE_SHADES, STEEPNESS } from './zones'
 
 export { SLOPE_SHADES }
 
@@ -24,6 +25,7 @@ const NEIGHBOURS = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ dx: i / DE
  */
 export function buildGround(ground: Ground, area: Rect): THREE.BufferGeometry {
   const { spec } = ground
+  if (spec.faces) return buildFaces(ground, spec.faces, area)
   const [across, down] = [area.w * DETAIL, area.d * DETAIL] // cells
   const nx = across + 1
   const corners = nx * (down + 1)
@@ -112,6 +114,51 @@ export function buildGround(ground: Ground, area: Rect): THREE.BufferGeometry {
   g.setAttribute('normal', new THREE.BufferAttribute(normals, 3))
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   g.setIndex(index)
+  return g
+}
+
+const CUTS = 3 // each side of a face, so that it can follow ground that was flattened within it
+
+/** The triangles of one piece of ground, each in one colour: those whose middle is in it. */
+function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeometry {
+  const positions: number[] = []
+  const normals: number[] = []
+  const colors: number[] = []
+  const color = new THREE.Color()
+  const normal = new THREE.Vector3()
+  const along = new THREE.Vector3()
+  for (const { points, kind, steepness } of faces) {
+    const [x, z] = [0, 1].map((k) => (points[0][k] + points[1][k] + points[2][k]) / 3)
+    if (x < area.x || x >= area.x + area.w || z < area.z || z >= area.z + area.d) continue
+    if (KINDS[kind] === 'water') color.copy(RIVERBED)
+    else color.set(faceColor(kind, steepness))
+    const [a, b, c] = points
+    /** The corner i steps towards b and j towards c, as x, level, z. */
+    const at = (i: number, j: number): [number, number, number] => {
+      const [px, pz] = [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i + (c[k] - a[k]) * j) / CUTS)
+      return [px, ground.heightAt(px, pz), pz]
+    }
+    const add = (...corners: [number, number, number][]) => {
+      const [p, q, r] = corners
+      normal.set(q[0] - p[0], (q[1] - p[1]) * LEVEL_HEIGHT * RELIEF, q[2] - p[2])
+      normal.cross(along.set(r[0] - p[0], (r[1] - p[1]) * LEVEL_HEIGHT * RELIEF, r[2] - p[2])).normalize()
+      for (const [cx, level, cz] of corners) {
+        positions.push(cx, level * LEVEL_HEIGHT, cz)
+        normals.push(normal.x, normal.y, normal.z)
+        colors.push(color.r, color.g, color.b)
+      }
+    }
+    for (let i = 0; i < CUTS; i++) {
+      for (let j = 0; i + j < CUTS; j++) {
+        add(at(i, j), at(i + 1, j), at(i, j + 1))
+        if (i + j + 1 < CUTS) add(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1))
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   return g
 }
 

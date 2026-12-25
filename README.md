@@ -30,7 +30,7 @@ npm run dev
 
 ## Maps
 
-Each area is drawn by the images in `apps/game/public/maps/<area>`. Edit them in a paint program and reload. The ground is a grid of cells 0.5 x 0.5 tiles. An image covers the area and the land drawn around it, so keep its size. In the two height images a pixel is a **corner** of a cell, so land N tiles wide is 2N + 1 pixels. In the others a pixel is a whole cell, so it is 2N pixels. Each cell is drawn as four triangles that meet in its middle, at the average height of its four corners. The ground is drawn exactly as the elevation says, so paint slopes smoothly. Its color shows its steepness, and scrub, brushwood and stones are scattered on the slopes, the same ones every time.
+Each area but the village is drawn by the images in `apps/game/public/maps/<area>`. Edit them in a paint program and reload. The ground is a grid of cells 0.5 x 0.5 tiles. An image covers the area and the land drawn around it, so keep its size. In the two height images a pixel is a **corner** of a cell, so land N tiles wide is 2N + 1 pixels. In the others a pixel is a whole cell, so it is 2N pixels. Each cell is drawn as four triangles that meet in its middle, at the average height of its four corners. The ground is drawn exactly as the elevation says, so paint slopes smoothly. Its color shows its steepness, and scrub, brushwood and stones are scattered on the slopes, the same ones every time.
 
 | File | What the pixels mean |
 |---|---|
@@ -41,6 +41,12 @@ Each area is drawn by the images in `apps/game/public/maps/<area>`. Edit them in
 | `random-trees.gif` | Each white pixel may seed a tree where there is room, the same ones every time |
 
 Which images an area uses, and where the houses, bridges and the dermaga stand, is in `apps/game/src/world/areas.ts`, as a `MapConfig` from `apps/game/src/render/mapConfig.ts`. Doors and paths between areas are still in `apps/game/src/world/regions`.
+
+### The village
+
+The village's ground is the terrain editor's `maps/desa/path.json`: its triangles are drawn as they are, with their heights and kinds of ground, and Bagus walks only on the walkable ones. No houses or trees stand there now, so nothing else is read, and no scrub or stones are scattered on its slopes (`clean` in `regions/desa.ts`). A house added to `HOUSES` in `areas.ts` has the ground flattened under it, with a longer way back where it is steep.
+
+A bridge in `areas.ts` has a `length`, a `width` and a `transform` that places its middle and turns it in steps of 45° (`turned(x, level, z, degrees)`). With `onBanks` each end rests on the ground there, and its arch rises as far as it must to clear it. A small `ramp` keeps the deck level between short climbs at its ends, which clears high banks with a much lower arch than a round one. He gets on and off only past its ends.
 
 ## Terrain editor
 
@@ -57,7 +63,7 @@ It works in four steps, one tab each, all saved in the area's map folder:
 
 The wheel zooms, the middle button drags the map and the right button paints the opposite. In the 3D view, Shift with the middle button turns and tilts, as do Q and E.
 
-The game doesn't use any of this yet: it still reads `zoning.gif` and `elevation.gif`, which the editor leaves alone. A water surface's height is not editable yet.
+The game uses this for the village only; the other areas still read `zoning.gif` and `elevation.gif`, which the editor leaves alone. A water surface's height is not editable: in the village it follows the river's banks.
 
 ## Structure
 

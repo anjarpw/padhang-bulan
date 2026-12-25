@@ -13,11 +13,13 @@ export type Rectangle = {
 
 type Func = () => object
 
-/** A walkable bridge or pier. It runs west to east, in units. */
+/** A walkable bridge or pier, `length` along it and `width` across, in units. */
 export type Deck = {
-    x: number, z: number, w: number, d: number
-    level: number // of both ends
-    top?: number // the level in the middle; left out, the deck is flat and stands on legs
+    length: number, width: number
+    transform: number[][] // places its middle and turns it about y in steps of 45°; y is the height of its ends
+    onBanks?: boolean // each end rests on the ground there, with y on top of that
+    rise?: number // the levels its middle arches above its ends; left out, it is flat and stands on legs
+    ramp?: number // the share of its length each end of the arch climbs over; left out, a half, a round arch
 }
 
 export type ObjectDescription = {
@@ -39,8 +41,10 @@ export type ObjectDescription = {
 
 export type MapConfig = {
     name: string
-    zoning: SourceFile
-    elevation: SourceFile
+    // the ground is either a zoning and an elevation image, or the polygon the terrain editor saves
+    zoning?: SourceFile
+    elevation?: SourceFile
+    polygon?: SourceFile // json; its heights carry the objects, so the y of their transforms is not used
     waterLevel?: SourceFile // greys like elevation; left out, water is at sea level
     base?: number // the height in units that grey 64 stands for in the height images; left out, 0
     Objects: ObjectDescription[]

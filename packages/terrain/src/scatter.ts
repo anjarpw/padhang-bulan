@@ -22,7 +22,8 @@ function randomAt(x: number, z: number): () => number {
 }
 
 export function scatterDetail(ground: Ground, area: Rect): Item[] {
-  const { water, sand, bare } = ground.spec
+  const { water, sand, bare, clean } = ground.spec
+  if (clean) return []
   const items: Item[] = []
   for (let tx = area.x; tx < area.x + area.w; tx++) {
     for (let tz = area.z; tz < area.z + area.d; tz++) {

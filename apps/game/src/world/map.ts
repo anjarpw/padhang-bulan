@@ -1,6 +1,6 @@
 import type { GroundSpec } from '@padhang/terrain/ground'
 import { contains, type Rect, type Tile } from '@padhang/terrain/grid'
-import { deckLevel, type Exit, type MapObject, type RegionId } from './layout'
+import { deckLevel, deckPlace, type Exit, type MapObject, type RegionId } from './layout'
 import { SEA_LEVEL } from '@padhang/terrain/terrain'
 
 export type RegionSpec = GroundSpec & {
@@ -10,6 +10,8 @@ export type RegionSpec = GroundSpec & {
   margin: number
   start: Tile
   height: (x: number, z: number) => number
+  /** Whether the ground at a place can be walked on. Left out, all dry ground can. */
+  walkable?: (x: number, z: number) => boolean
   light: { sky: number; sun: number; ambient: number; lantern?: boolean }
   objects: MapObject[]
   exits: Exit[]
@@ -33,6 +35,7 @@ export class Region {
     for (const o of this.objects) {
       for (let x = o.x; x < o.x + o.w; x++) {
         for (let z = o.z; z < o.z + o.d; z++) {
+          if (o.kind === 'deck' && !covers(o, { x, z })) continue
           const key = `${x},${z}`
           this.occupied.set(key, [...(this.occupied.get(key) ?? []), o])
         }
@@ -52,7 +55,7 @@ export class Region {
   surfaceAt(x: number, z: number): number {
     const t = { x: Math.floor(x), z: Math.floor(z) }
     const deck = this.deckAt(t)
-    return deck ? deckLevel(deck, x) : (this.floorAt(t) ?? this.heightAt(x, z))
+    return deck ? deckLevel(deck, x, z) : (this.floorAt(t) ?? this.heightAt(x, z))
   }
 
   /** The height someone stands on in this tile, or null when nobody can stand here. */
@@ -60,10 +63,11 @@ export class Region {
     if (!contains(this.spec.bounds, t)) return null
     if (this.at(t).some((o) => !o.walkable && (!o.solid || o.solid.some((r) => contains(r, t))))) return null
     const deck = this.deckAt(t)
-    if (deck) return deckLevel(deck, t.x + 0.5)
+    if (deck) return deckLevel(deck, t.x + 0.5, t.z + 0.5)
     const floor = this.floorAt(t)
     if (floor !== null) return floor
     const [x, z] = [t.x + 0.5, t.z + 0.5]
+    if (this.spec.walkable?.(x, z) === false) return null
     const level = this.heightAt(x, z)
     const wet = (this.spec.water?.(x, z) ?? -1) > 0 && level < this.waterLevelAt(x, z)
     return wet ? null : level
@@ -71,15 +75,17 @@ export class Region {
 
   /**
    * Bagus can climb or go down at most one level per tile. Decks have steps, so any height is
-   * fine there, but their railings mean he can only walk along them. A diagonal step is a bit
+   * fine there, but their railings mean he can only get on and off past their ends. A diagonal step is a bit
    * longer, so it may climb a bit more, but it never cuts across a blocked corner.
    */
   canStep(from: Tile, to: Tile): boolean {
     const a = this.standingLevel(from)
     const b = this.standingLevel(to)
     if (a === null || b === null) return false
-    const decks = Number(!!this.deckAt(from)) + Number(!!this.deckAt(to))
-    if (decks > 0) return decks === 2 || from.z === to.z
+    const [under, ahead] = [this.deckAt(from), this.deckAt(to)]
+    if (under && ahead) return true
+    if (under) return pastEnd(under, to)
+    if (ahead) return pastEnd(ahead, from)
     if (from.x === to.x || from.z === to.z) return Math.abs(a - b) <= 1
     const cornersFree = this.standingLevel({ x: from.x, z: to.z }) !== null && this.standingLevel({ x: to.x, z: from.z }) !== null
     return cornersFree && Math.abs(a - b) <= Math.SQRT2
@@ -102,4 +108,20 @@ export class Region {
   private deckAt(t: Tile): PlacedObject | undefined {
     return this.at(t).find((o) => o.kind === 'deck')
   }
+}
+
+/** The middle of a tile, along and across a deck. */
+function onDeck(o: MapObject, t: Tile) {
+  const [along, aside] = deckPlace(o, t.x + 0.5, t.z + 0.5)
+  return { pastEnds: Math.abs(along) > o.deck!.length / 2, beside: Math.abs(aside) > o.deck!.width / 2 + 1e-6 }
+}
+
+export function covers(deck: MapObject, t: Tile): boolean {
+  const { pastEnds, beside } = onDeck(deck, t)
+  return !pastEnds && !beside
+}
+
+function pastEnd(deck: MapObject, t: Tile): boolean {
+  const { pastEnds, beside } = onDeck(deck, t)
+  return pastEnds && !beside
 }

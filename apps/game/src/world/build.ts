@@ -1,20 +1,21 @@
 /** Turns a MapConfig and its images into the ground and the objects of an area. */
-import type { MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
+import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import { TREES, type Footprint } from './areas'
 import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { dots, groundFrom, scattered } from '@padhang/terrain/groundMap'
-import type { MapObject } from './layout'
-import type { RegionSpec } from './map'
+import { polygonFrom, type Polygon } from '@padhang/terrain/polygonGround'
+import { archAt, type MapObject } from './layout'
+import { covers, type RegionSpec } from './map'
 import { LEVEL_HEIGHT, SEA_LEVEL } from '@padhang/terrain/terrain'
 
 /** Everything about an area that doesn't come from its images. */
-export type AreaInfo = Omit<RegionSpec, 'height' | 'water' | 'waterLevel' | 'sand' | 'objects'>
+export type AreaInfo = Omit<RegionSpec, 'height' | 'walkable' | 'water' | 'waterLevel' | 'sand' | 'faces' | 'objects'>
 
 /** The images a config needs. */
 export function imagesOf({ zoning, elevation, waterLevel, Objects }: MapConfig): SourceFile[] {
   const areas = Objects.flatMap((o) => (o.types === 'determined-single' ? [] : [o.area]))
-  return [zoning, elevation, ...(waterLevel ? [waterLevel] : []), ...areas]
+  return [...[zoning, elevation, waterLevel].filter((f) => f !== undefined), ...areas]
 }
 
 /** The land, as far as the walking rules and the renderer are concerned. */
@@ -84,21 +85,58 @@ function single(o: ObjectDescription & { types: 'determined-single' }, footprint
   return { ...shape, id: `${model} ${area.x},${area.z}`, kind: 'house', model, height: 5.7, walkable: false, floor: 0.5, solid: local.solid.map(tiles) }
 }
 
-export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string, Image>, footprints: Record<string, Footprint>): RegionSpec {
+/** A bridge or pier, where its transform puts it. `height` is the ground's, for ends that rest on it. */
+export function deckObject({ length, width, transform, onBanks, rise, ramp }: Deck, height: (x: number, z: number) => number): MapObject {
+  const [[cos, , , x], [, , , y], [sin, , , z]] = transform
+  const eighths = Math.atan2(sin, cos) / (Math.PI / 4)
+  if (Math.abs(eighths - Math.round(eighths)) > 1e-6) throw new Error(`The deck at ${x}, ${z} must be turned in steps of 45°`)
+  const ends = [-length / 2, length / 2].map((u) => y / LEVEL_HEIGHT + (onBanks ? height(x + u * cos, z + u * sin) : 0)) as [number, number]
+  // an arch over banks of its own shape is raised until the ground doesn't show through it
+  let arch = rise
+  if (onBanks && arch !== undefined) {
+    for (let t = 0.1; t <= 0.9; t += 0.5 / length) {
+      // the middle and both sides
+      for (const v of [-width / 2, 0, width / 2]) {
+        const ground = height(x + (t - 0.5) * length * cos - v * sin, z + (t - 0.5) * length * sin + v * cos)
+        arch = Math.max(arch, (ground - ends[0] - (ends[1] - ends[0]) * t) / archAt(t, ramp))
+      }
+    }
+  }
+  /** The tiles around it on one axis: from where, and how many. */
+  const span = (middle: number, along: number, across: number) => {
+    const reach = (Math.abs(along) * length + Math.abs(across) * width) / 2
+    const from = Math.floor(middle - reach + 1e-6)
+    return [from, Math.ceil(middle + reach - 1e-6) - from]
+  }
+  const [[left, w], [top, d]] = [span(x, cos, sin), span(z, sin, cos)]
+  return {
+    id: `deck ${x},${z}`, kind: 'deck', x: left, z: top, w, d, height: 1, walkable: true,
+    at: { x, z }, level: (ends[0] + ends[1]) / 2, deck: { length, width, ends, rise: arch, ramp }, transform,
+  }
+}
+
+export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string, Image>, footprints: Record<string, Footprint>, polygon?: Polygon): RegionSpec {
   const land = landOf(info)
   const image = (file: SourceFile) => {
     const found = images.get(file.path)
     if (!found) throw new Error(`${file.path} is not loaded`)
     return found
   }
-  const ground = groundFrom(land, {
-    elevation: image(config.elevation),
-    zoning: image(config.zoning),
-    waterLevel: config.waterLevel && image(config.waterLevel),
-    base: config.base,
-  })
   // houses first, so that no tree grows into one, then the single trees, the painted ones and the random ones
-  const houses = config.Objects.flatMap((o) => (o.types === 'determined-single' && fileOf(o.source).path !== TREES ? [single(o, footprints)] : []))
+  let houses = config.Objects.flatMap((o) => (o.types === 'determined-single' && fileOf(o.source).path !== TREES ? [single(o, footprints)] : []))
+  const painted = () => {
+    if (!config.zoning || !config.elevation) throw new Error(`${config.name} has neither a polygon nor images of its ground`)
+    return groundFrom(land, {
+      elevation: image(config.elevation),
+      zoning: image(config.zoning),
+      waterLevel: config.waterLevel && image(config.waterLevel),
+      base: config.base,
+    })
+  }
+  // a polygon is sculpted freely, so it is flattened under each house, a tile to every side
+  const made = polygon && polygonFrom(land, polygon, houses.map((h) => ({ x: h.x - 1, z: h.z - 1, w: h.w + 2, d: h.d + 2 })))
+  const ground = made ?? painted()
+  if (made) houses = houses.map((h) => ({ ...h, level: undefined })) // they stand on the ground they flattened
   const plant = planter(houses)
   const trees = [
     ...config.Objects.flatMap((o) => {
@@ -111,13 +149,17 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
       ? scattered(land, image(o.area), o.probabilityOfSeeding, o.sources.length, n + 11).flatMap((p) => plant(fileOf(o.sources[p.source]), p.x, p.z, false))
       : [])),
   ]
-  const decks = (config.decks ?? []).map((d): MapObject => ({ ...d, id: `deck ${d.x},${d.z}`, kind: 'deck', height: 1, walkable: true }))
-  const objects = [...houses, ...trees, ...decks]
+  const decks = (config.decks ?? []).map((d) => deckObject(d, ground.levelAt))
+  // the trees were painted for flat ground: none stays where the polygon now has a river
+  const dry = made ? trees.filter((t) => made.waterDistanceAt(t.at!.x, t.at!.z) < 0) : trees
+  const clear = dry.filter((t) => !decks.some((d) => covers(d, t))) // nor through a bridge
+  const objects = [...houses, ...clear, ...decks]
 
   return {
     ...info,
     height: ground.levelAt,
     sand: ground.sandAt,
+    ...(made && { walkable: made.walkableAt, faces: made.faces }),
     ...(ground.hasWater && {
       water: ground.waterDistanceAt,
       waterLevel: (x: number, z: number) => ground.waterLevelAt(x, z) ?? SEA_LEVEL,
