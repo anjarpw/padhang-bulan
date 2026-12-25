@@ -36,8 +36,8 @@ Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint p
 | `elevation.gif` | Grey minus 64 is the height in levels of 0.5 tiles: 64 is level 0, 78 is the village |
 | `zoning.gif` | Grass `#4c9a2a`, sand `#f2e2b6`, water `#2f6fd6`. Other colors count as the nearest |
 | `water-level.gif` | Height of the water surface, in the same greys as the elevation |
-| `trees.gif` | One tree on every white pixel |
-| `random-trees.gif` | Each white pixel may grow a tree, the same ones every time |
+| `trees.gif` | One tree from `public/models/trees.glb` on every white pixel |
+| `random-trees.gif` | Each white pixel may seed a tree where there is room, the same ones every time |
 
 Which images an area uses, and where the houses stand, is in `src/world/areas.ts`, as a `MapConfig` from `src/render/mapConfig.ts`. Doors and paths between areas are still in `src/world/regions`.
 

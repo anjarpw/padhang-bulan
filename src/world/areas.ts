@@ -44,9 +44,9 @@ export const HOUSES: { name: string; model: string; x: number; z: number; wing?:
   { name: 'Rumah Sayap Tiga', model: 'house-plan-wings', x: 12, z: 24 },
 ]
 
-/** What a tree `source` returns. `vary` adds up to that much to the height, the same way every time. */
-export type Plant = { kind: 'tree'; height: number; vary: number; size?: number; name?: string }
-const tree = (height: number, vary: number) => (): Plant => ({ kind: 'tree', height, vary })
+/** The trees of models/trees.glb. The model tree_NxN is N tiles wide. */
+export const TREES = 'models/trees.glb'
+const trees = (...sizes: number[]): SourceFile => ({ path: TREES, type: 'glb', nodes: sizes.map((n) => `tree_${n}x${n}`) })
 
 const ground = (id: RegionId, water = false): MapConfig => ({
   name: id,
@@ -69,13 +69,13 @@ export function areaConfigs(plans: Record<string, { foundation: number[]; rooms:
       source: { path: `models/${model}.glb`, type: 'glb' },
       transform: placed(x + footprints[model].w / 2, VILLAGE, z + footprints[model].d / 2),
     })),
-    { types: 'determined-many', source: tree(2, 1), area: gif('maps/desa/trees.gif') },
+    { types: 'determined-many', source: trees(3, 4), area: gif('maps/desa/trees.gif') },
   ]
   const forest: ObjectDescription[] = [
     // the old banyan beside the clearing
-    { types: 'determined-single', source: (): Plant => ({ kind: 'tree', height: 7, vary: 0, size: 3, name: 'Beringin tua' }), transform: placed(14.5, 12, 24.5) },
-    { types: 'determined-many', source: tree(2.6, 2), area: gif('maps/hutan/trees.gif') },
-    { types: 'random-many', sources: [tree(2.6, 1), tree(3.6, 1)], probabilityOfSeeding: 0.06, area: gif('maps/hutan/random-trees.gif') },
+    { types: 'determined-single', source: trees(7), transform: placed(14.5, 12, 24.5) },
+    { types: 'determined-many', source: trees(3, 4, 5), area: gif('maps/hutan/trees.gif') },
+    { types: 'random-many', sources: [trees(3, 4), trees(5, 6)], probabilityOfSeeding: 0.06, area: gif('maps/hutan/random-trees.gif') },
   ]
 
   const configs: Record<RegionId, MapConfig> = {

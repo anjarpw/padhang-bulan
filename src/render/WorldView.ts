@@ -106,9 +106,10 @@ export class WorldView {
   private async fetchModel(name: string) {
     const model = await loadModel(name)
     if (!model || this.closed) return
-    this.models.set(name, model.scene)
+    const found = modelsIn(name, model.scene)
+    for (const [key, object] of found) this.models.set(key, object)
     for (const i of this.items) {
-      if ((i.data.model ?? i.data.kind) !== name || !i.model) continue
+      if (!found.has(i.data.model ?? i.data.kind) || !i.model) continue
       this.world.remove(i.model)
       disposeObject(i.model)
       i.model = null
@@ -413,6 +414,19 @@ export class WorldView {
     g.textAlign = 'left'
     text('Kamera game', w - iw - INSET.margin + 8, h - ih - INSET.margin + 14, '#ffd23f')
   }
+}
+
+/** A file is one model, except trees.glb, which holds several side by side. */
+function modelsIn(name: string, scene: THREE.Group): Map<string, THREE.Object3D> {
+  if (name !== 'trees') return new Map([[name, scene]])
+  const trees: THREE.Object3D[] = []
+  scene.traverse((o) => {
+    if (/^tree_\d+x\d+$/.test(o.name)) trees.push(o)
+  })
+  return new Map(trees.map((t) => {
+    t.position.set(0, 0, 0) // each tree's own origin is at the foot of its trunk
+    return [t.name, t]
+  }))
 }
 
 function onPlane(point: THREE.Vector2, camera: THREE.Camera, y: number): THREE.Vector3 | null {

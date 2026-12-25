@@ -121,7 +121,15 @@ test('trees grow in the village and the forest only, and block their tile', () =
   expect(ids.filter((id) => regionOf(id).objects.some((o) => o.kind === 'tree'))).toEqual(['desa', 'hutan'])
   const tree = desa.objects.find((o) => o.kind === 'tree' && o.x >= 0 && o.x < 100)!
   expect(desa.standingLevel(tree)).toBeNull()
-  expect(regionOf('hutan').objects.length).toBeGreaterThan(300)
+  expect(regionOf('hutan').objects.length).toBeGreaterThan(150)
+})
+
+test('every tree is seeded from a tree model, and no crown reaches into a house', () => {
+  const grown = [...desa.objects, ...regionOf('hutan').objects].filter((o) => o.kind === 'tree')
+  expect([...new Set(grown.map((t) => t.model))].sort()).toEqual([3, 4, 5, 6, 7].map((n) => `tree_${n}x${n}`))
+  const big = desa.objects.filter((t) => t.kind === 'tree' && t.model !== 'tree_3x3')
+  const inside = big.filter((t) => houses.some((h) => Math.abs(t.at!.x - h.x - h.w / 2) < h.w / 2 + 2 && Math.abs(t.at!.z - h.z - h.d / 2) < h.d / 2 + 2))
+  expect(inside).toEqual([])
 })
 
 test('a missing map names the file', async () => {

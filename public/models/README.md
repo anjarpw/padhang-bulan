@@ -49,7 +49,7 @@ The village uses all of them; see `HOUSES` in `src/world/regions/desa.ts`.
 | `house-tinggi.glb` | Taller roof and a longer terrace | 6x9 |
 
 `trees.glb` (made by `tools/make-trees.mjs`, run `npm run make:trees`) holds five big trees as the nodes
-`tree_3x3` to `tree_7x7`, laid side by side. The game doesn't load it yet.
+`tree_3x3` to `tree_7x7`, laid side by side. The game seeds them from the maps of the village and the forest; see `src/world/areas.ts`.
 
 ## Houses from plans
 

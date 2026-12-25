@@ -2,6 +2,7 @@
 export type SourceFile = {
     path: string
     type: string // 'glb', 'gif', 
+    nodes?: string[] // the models in the file to use; one is picked for each place
 }
 export type Rectangle = {
     x1: number,

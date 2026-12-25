@@ -1,6 +1,6 @@
 /** Turns a MapConfig and its images into the ground and the objects of an area. */
 import type { MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
-import type { Footprint, Plant } from './areas'
+import { TREES, type Footprint } from './areas'
 import type { Image } from './gif'
 import type { Rect } from './grid'
 import { dots, groundFrom, scattered } from './groundMap'
@@ -25,27 +25,50 @@ export function landOf({ bounds: b, margin: m }: Pick<RegionSpec, 'bounds' | 'ma
 /** A number from 0 to 1 that belongs to a place. */
 const vary = (x: number, z: number) => Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1
 
-/** A plant drawn exactly at a point. It blocks the tile the point is in. */
-function plantAt(source: ObjectDescription & { types: 'determined-many' }, x: number, z: number): MapObject {
-  const { kind, height, vary: more } = plant(source.source)
+function fileOf(source: SourceFile | (() => object)): SourceFile {
+  if (typeof source === 'function') throw new Error('Models made by a function are not supported yet')
+  return source
+}
+
+/** Trees may share this much of their combined width before one of them is too close. */
+const APART = 0.35
+
+/** A tree seeded at a point. It blocks only the tile it stands in, so Bagus can walk under its branches. */
+function treeAt(x: number, z: number, size: number): MapObject {
   return {
-    id: `Pohon ${x},${z}`, kind, x: Math.floor(x), z: Math.floor(z), w: 1, d: 1,
-    height: height + more * vary(x, z), walkable: false, at: { x, z },
+    id: `Pohon ${x},${z}`, kind: 'tree', model: `tree_${size}x${size}`, x: Math.floor(x), z: Math.floor(z), w: 1, d: 1,
+    height: size * 1.15, walkable: false, at: { x, z },
   }
 }
 
-function plant(source: SourceFile | (() => object)): Plant {
-  if (typeof source !== 'function') throw new Error(`Only trees made by a function can be planted, not ${source.path}`)
-  return source() as Plant
+/**
+ * Seeds trees one by one. Each takes a size from its source, or a smaller one where there is less room.
+ * A painted tree (`always`) grows however crowded it is; a random one with no room is left out.
+ */
+function planter(houses: MapObject[]) {
+  const grown: { x: number; z: number; size: number }[] = []
+  const fits = (x: number, z: number, size: number) =>
+    grown.every((t) => Math.hypot(t.x - x, t.z - z) >= (t.size + size) * APART) &&
+    houses.every((h) => x + size / 2 <= h.x || x - size / 2 >= h.x + h.w || z + size / 2 <= h.z || z - size / 2 >= h.z + h.d)
+  return (source: SourceFile, x: number, z: number, always: boolean): MapObject[] => {
+    const sizes = (source.nodes ?? []).map((n) => Number(n.split('x').pop()))
+    if (source.path !== TREES || sizes.length === 0) throw new Error(`Only trees from ${TREES} can be seeded, not ${source.path}`)
+    const wanted = sizes[Math.floor(vary(x, z) * sizes.length)]
+    const smaller = [wanted, ...sizes.filter((n) => n < wanted).sort((a, b) => b - a), 3]
+    const size = smaller.find((n) => fits(x, z, n)) ?? (always ? 3 : null)
+    if (size === null) return []
+    grown.push({ x, z, size })
+    return [treeAt(x, z, size)]
+  }
 }
 
 /** A `determined-single` object. A file is a house model; a function makes a plant. */
 function single(o: ObjectDescription & { types: 'determined-single' }, footprints: Record<string, Footprint>): MapObject {
   const [[a, , b, x], [, , , y], [c, , e, z]] = o.transform
   const level = y / LEVEL_HEIGHT
-  const made = typeof o.source === 'function' ? (o.source() as Plant) : null
-  const model = made ? undefined : (o.source as SourceFile).path.replace(/^.*\/|\.glb$/g, '')
-  const local = made ? { w: made.size ?? 1, d: made.size ?? 1, solid: undefined } : footprints[model!]
+  const file = fileOf(o.source)
+  const model = file.path.replace(/^.*\/|\.glb$/g, '')
+  const local = footprints[model]
   if (!local) throw new Error(`No footprint is known for the model ${model}`)
 
   /** The tiles a rectangle of the footprint covers, after the transform. */
@@ -58,8 +81,7 @@ function single(o: ObjectDescription & { types: 'determined-single' }, footprint
   const area = tiles({ x: 0, z: 0, w: local.w, d: local.d })
   const turned = a !== 1 || b !== 0 || c !== 0 || e !== 1
   const shape = { ...area, level, at: { x, z }, ...(turned && { transform: o.transform }) }
-  if (made) return { ...shape, id: made.name ?? `Pohon ${x},${z}`, kind: made.kind, height: made.height, walkable: false }
-  return { ...shape, id: `${model} ${area.x},${area.z}`, kind: 'house', model, height: 5.7, walkable: false, floor: 0.5, solid: local.solid!.map(tiles) }
+  return { ...shape, id: `${model} ${area.x},${area.z}`, kind: 'house', model, height: 5.7, walkable: false, floor: 0.5, solid: local.solid.map(tiles) }
 }
 
 export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string, Image>, footprints: Record<string, Footprint>): RegionSpec {
@@ -78,12 +100,21 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
   const height = (x: number, z: number) =>
     (ground.levelAt(x - 0.25, z - 0.25) + ground.levelAt(x + 0.25, z - 0.25) + ground.levelAt(x - 0.25, z + 0.25) + ground.levelAt(x + 0.25, z + 0.25)) / 4
 
-  const objects = config.Objects.flatMap((o, n): MapObject[] => {
-    if (o.types === 'determined-single') return [single(o, footprints)]
-    if (o.types === 'determined-many') return dots(land, image(o.area)).map((p) => plantAt(o, p.x, p.z))
-    return scattered(land, image(o.area), o.probabilityOfSeeding, o.sources.length, n + 11).map((p) =>
-      plantAt({ types: 'determined-many', source: o.sources[p.source], area: o.area }, p.x, p.z))
-  })
+  // houses first, so that no tree grows into one, then the single trees, the painted ones and the random ones
+  const houses = config.Objects.flatMap((o) => (o.types === 'determined-single' && fileOf(o.source).path !== TREES ? [single(o, footprints)] : []))
+  const plant = planter(houses)
+  const trees = [
+    ...config.Objects.flatMap((o) => {
+      if (o.types !== 'determined-single' || fileOf(o.source).path !== TREES) return []
+      const [[, , , x], [, y], [, , , z]] = [o.transform[0], [0, o.transform[1][3]], o.transform[2]]
+      return plant(fileOf(o.source), x, z, true).map((t) => ({ ...t, level: y / LEVEL_HEIGHT }))
+    }),
+    ...config.Objects.flatMap((o) => (o.types === 'determined-many' ? dots(land, image(o.area)).flatMap((p) => plant(fileOf(o.source), p.x, p.z, true)) : [])),
+    ...config.Objects.flatMap((o, n) => (o.types === 'random-many'
+      ? scattered(land, image(o.area), o.probabilityOfSeeding, o.sources.length, n + 11).flatMap((p) => plant(fileOf(o.sources[p.source]), p.x, p.z, false))
+      : [])),
+  ]
+  const objects = [...houses, ...trees]
 
   return {
     ...info,
