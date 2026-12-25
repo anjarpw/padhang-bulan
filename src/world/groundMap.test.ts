@@ -11,15 +11,16 @@ const BLACK = [0, 0, 0]
 /** 2 x 1 tiles, so 4 x 2 pixels of half a unit each. */
 const land = { x: 10, z: 20, w: 2, d: 1 }
 
-const elevation = image([[grey(14), grey(16), grey(-10), grey(-10)], [grey(14), grey(16), grey(-10), grey(-10)]])
+/** Heights sit on the corners of the pixels of the zoning, so there is one more each way. */
+const row = [grey(14), grey(16), grey(20), grey(-10), grey(-10)]
+const elevation = image([row, row, row])
 const zoning = image([[grass, [200, 190, 150], water, water], [grass, sand, water, water]])
 const ground = groundFrom(land, { elevation, zoning })
 
-test('height is exact at pixel centres, smooth between, and may be below zero', () => {
-  expect(ground.levelAt(10.25, 20.25)).toBe(14)
-  expect(ground.levelAt(10.75, 20.25)).toBe(16)
-  expect(ground.levelAt(10.5, 20.25)).toBe(15)
-  expect(ground.levelAt(11.75, 20.75)).toBe(-10)
+test('each elevation pixel is the height of one grid corner, with straight slopes between, and may be below zero', () => {
+  expect([10, 10.5, 11, 11.5, 12].map((x) => ground.levelAt(x, 20))).toEqual([14, 16, 20, -10, -10])
+  expect(ground.levelAt(10.25, 20.25)).toBe(15)
+  expect(ground.levelAt(11.75, 21)).toBe(-10)
 })
 
 test('outside the land, the edge pixel is used', () => {
@@ -33,12 +34,13 @@ test('each half unit has its own ground type, and an off colour snaps to the nea
 
 test('water level is only there when its image is', () => {
   expect(ground.waterLevelAt(11.25, 20.25)).toBeNull()
-  const level = image([[grey(3), grey(3), grey(3), grey(3)], [grey(3), grey(3), grey(3), grey(3)]])
+  const flat = [grey(3), grey(3), grey(3), grey(3), grey(3)]
+  const level = image([flat, flat, flat])
   expect(groundFrom(land, { elevation, zoning, waterLevel: level }).waterLevelAt(11.25, 20.25)).toBe(3)
 })
 
 test('an image of the wrong size is rejected by name', () => {
-  expect(() => groundFrom({ ...land, w: 3 }, { elevation, zoning })).toThrow(/elevation is 4 x 2, expected 6 x 2/)
+  expect(() => groundFrom({ ...land, w: 3 }, { elevation, zoning })).toThrow(/elevation is 5 x 3, expected 7 x 3/)
 })
 
 test('determined-many puts one object on each white pixel', () => {

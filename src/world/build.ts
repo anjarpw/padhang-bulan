@@ -96,10 +96,6 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
     zoning: image(config.zoning),
     waterLevel: config.waterLevel && image(config.waterLevel),
   })
-  /** The average around a point, which takes the steps out of slopes without moving flat ground. */
-  const height = (x: number, z: number) =>
-    (ground.levelAt(x - 0.25, z - 0.25) + ground.levelAt(x + 0.25, z - 0.25) + ground.levelAt(x - 0.25, z + 0.25) + ground.levelAt(x + 0.25, z + 0.25)) / 4
-
   // houses first, so that no tree grows into one, then the single trees, the painted ones and the random ones
   const houses = config.Objects.flatMap((o) => (o.types === 'determined-single' && fileOf(o.source).path !== TREES ? [single(o, footprints)] : []))
   const plant = planter(houses)
@@ -119,7 +115,7 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
 
   return {
     ...info,
-    height,
+    height: ground.levelAt,
     sand: ground.sandAt,
     ...(ground.hasWater && {
       water: ground.waterDistanceAt,
