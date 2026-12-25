@@ -1,10 +1,10 @@
 {
-  "0": "terrain.ts",
+  "0": "vectorize.ts",
   "1": "WorldView.ts",
   "2": "index.ts",
   "3": "house-parts.mjs",
   "4": "World.tsx",
-  "5": "zones.ts",
+  "5": "pathMask.ts",
   "6": "WorldView",
   "7": "state.ts",
   "8": "package.json",
@@ -33,7 +33,10 @@
   "31": "editor/package.json",
   "32": "Tile",
   "33": "groundMap.ts",
-  "34": "make-trees.mjs",
-  "35": ".load",
-  "36": "grid.ts"
+  "34": "src/App.tsx",
+  "35": "heights.ts",
+  "36": "grid.ts",
+  "37": "files.ts",
+  "38": "gif.ts",
+  "39": "zones.ts"
 }
