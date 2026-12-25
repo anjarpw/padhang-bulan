@@ -1,4 +1,5 @@
 import type { Tile } from './grid'
+import plans from './plans.json'
 import type { RegionId } from './layout'
 import { SPECS, regionOf } from './regions'
 import { walk } from './walk'
@@ -128,11 +129,28 @@ test('the village hill can be climbed from the south but not from the west', () 
   expect(row.slice(1).every((t, i) => desa.canStep(row[i], t))).toBe(false)
 })
 
-const SHAPES = ['house', 'house-kecil', 'house-lebar', 'house-sayap-kanan', 'house-sayap-kiri', 'house-serambi', 'house-tinggi']
 const houses = SPECS.desa.objects.filter((o) => o.kind === 'house')
 
-test('every house shape stands somewhere in the village', () => {
-  expect(houses.map((h) => h.model).filter((m) => !m!.startsWith('house-plan')).sort()).toEqual(SHAPES)
+test('every house plan stands in the village, once', () => {
+  expect(houses.map((h) => h.model).sort()).toEqual(Object.keys(plans).sort())
+})
+
+test('the chairs listed in a plan block their tile', () => {
+  for (const h of houses) {
+    for (const { item, at: [x, z] } of plans[h.model as keyof typeof plans].items) {
+      if (item !== 'chair') continue
+      expect([h.id, desa.standingLevel({ x: h.x + Math.floor(x), z: h.z + Math.floor(z) })]).toEqual([h.id, null])
+    }
+  }
+})
+
+test('each house that can be entered has its way in under its double door', () => {
+  const into = desa.spec.exits.filter((e) => e.to.startsWith('rumah'))
+  expect(into.map((e) => [e.to, e.area])).toEqual([
+    ['rumah-bagus', { x: 42, z: 42, w: 2, d: 1 }],
+    ['rumah-desi', { x: 28, z: 56, w: 2, d: 1 }],
+    ['rumah-ratna', { x: 18, z: 40, w: 2, d: 1 }],
+  ])
 })
 
 test('village houses keep apart, off the roads and dry', () => {

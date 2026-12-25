@@ -32,29 +32,39 @@ Note where each downloaded model came from and its license here:
 | File | Source | License |
 |---|---|---|
 | `bagus.glb` | Made for this game by `tools/make-bagus.mjs` | Your own |
-| `house.glb` | Made for this game by `tools/make-house.mjs` | Your own |
+| `house*.glb` | Made for this game by `tools/make-plans.mjs` | Your own |
 
-## House shapes
+## Houses
 
-All made by `tools/make-house.mjs` (our own). Change the `HOUSES` list there, then run `npm run make:house`.
-The village uses all of them; see `HOUSES` in `src/world/regions/desa.ts`.
+Every village house is built from `src/world/plans.json` by `tools/make-plans.mjs`. After a change, run
+`npm run make:plans`. A plan is counted in tiles, with z = 0 at the back:
+
+- `foundation`: [width, depth]
+- `rooms`: [x1, z1, x2, z2] per room, both ends included. Rooms may not overlap
+- `roofs`: { type, area, pitch }. Types: `pyramid`, `joglo`, `prism-n|e|s|w`, `prism-center` (joins the prisms touching
+  it in an L, T or +) and `side-n|e|s|w` (one slope, low on that side). Roofs may not overlap. `pitch` is optional
+- `items`: { item, at: [x, z], facing } for add-ons: `double-door`, `step`, `chair`, `table`, `pot` (takes `size`)
+  and `bench`. `at` is measured from the back left corner, so [0.5, 0.5] is the middle of the first tile. `facing` is a
+  compass way, and a door takes only N, E, S or W. A plan with a double door gets no automatic doors. Chairs block
+  their tile. New items go in `tools/house-items.mjs`
+
+To put a new plan in the village, add it to `HOUSES` in `src/world/regions/desa.ts`. A house with `to` is entered
+behind its double door, which must face south.
 
 | File | Shape | Size in tiles |
 |---|---|---|
-| `house-kecil.glb` | Small cottage with a shallow terrace | 5x7 |
+| `house.glb` | Joglo with a front terrace | 6x8 |
+| `house-kecil.glb` | Small cottage | 5x7 |
 | `house-lebar.glb` | Wide Joglo | 8x8 |
 | `house-sayap-kanan.glb` | Extra room on the right | 8x8 |
 | `house-sayap-kiri.glb` | Extra room on the left | 8x8 |
-| `house-serambi.glb` | Deep terrace with a daybed | 6x10 |
+| `house-serambi.glb` | Deep terrace with a bench | 6x10 |
 | `house-tinggi.glb` | Taller roof and a longer terrace | 6x9 |
+| `house-plan-veranda.glb` | Two rooms, one long room in front | 7x9 |
+| `house-plan-cross.glb` | Cross-shaped roof | 9x9 |
+| `house-plan-wings.glb` | Three wings | 10x8 |
+
+## Trees
 
 `trees.glb` (made by `tools/make-trees.mjs`, run `npm run make:trees`) holds five big trees as the nodes
 `tree_3x3` to `tree_7x7`, laid side by side. The game doesn't load it yet.
-
-## Houses from plans
-
-`src/world/plans.json` describes a house in three layers, counted in tiles with z = 0 at the back:
-`foundation` [width, depth], `rooms` [x1, z1, x2, z2] with both ends included, and `roofs` { type, area }.
-Roof types: `pyramid`, `joglo`, `prism-n|e|s|w`, `prism-center` (joins the prisms touching it in an L, T or +),
-and `side-n|e|s|w` (one slope, low on that side). Rooms may not overlap, and neither may roofs.
-After a change, run `npm run make:plans`. To put a new plan in the village, add it to `PLANNED` in `desa.ts`.

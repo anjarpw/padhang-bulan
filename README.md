@@ -16,7 +16,7 @@ npm run dev
 | `npm run dev` | Starts the game with live reload |
 | `npm test` | Runs the tests |
 | `npm run typecheck` | Checks types |
-| `npm run make:bagus`, `npm run make:house` | Build the models in `public/models` again from the scripts in `tools` |
+| `npm run make:bagus`, `npm run make:plans`, `npm run make:trees` | Build the models in `public/models` again from the scripts in `tools` |
 | `npm run build` | Builds for the web into `dist/` |
 
 ## Controls

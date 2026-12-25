@@ -6,32 +6,35 @@ import { bumps, dome, edgeOf, flatten, mix, rolling, smoothstep } from '../terra
 
 /** The middle of the village. The hill road climbs from here, and the beach and valley roads go down. */
 const VILLAGE = 14
-/** `model` is the file in public/models. `wing` is a side room on the east (1) or west (-1). Only houses with `to` can be entered. */
-type House = Rect & { id: string; model: string; wing?: 1 | -1; to?: RegionId }
-const HOUSES: House[] = [
-  { id: 'Rumah Bagus', model: 'house', x: 40, z: 38, w: 6, d: 8, to: 'rumah-bagus' },
-  { id: 'Rumah Desi', model: 'house-sayap-kanan', x: 26, z: 52, w: 8, d: 8, wing: 1, to: 'rumah-desi' },
-  { id: 'Rumah Ratna', model: 'house-serambi', x: 16, z: 36, w: 6, d: 10, to: 'rumah-ratna' },
-  { id: 'Rumah Kecil', model: 'house-kecil', x: 26, z: 39, w: 5, d: 7 },
-  { id: 'Rumah Lebar', model: 'house-lebar', x: 14, z: 53, w: 8, d: 8 },
-  { id: 'Rumah Sayap', model: 'house-sayap-kiri', x: 25, z: 66, w: 8, d: 8, wing: -1 },
-  { id: 'Rumah Tinggi', model: 'house-tinggi', x: 25, z: 24, w: 6, d: 9 },
-]
-/** Houses built from the layers in plans.json. Their rooms block, and the rest of the foundation is open floor. */
-const PLANNED = [
+/** Each house is built from its plan in plans.json. Only houses with `to` can be entered. */
+const HOUSES: { id: string; model: keyof typeof plans; x: number; z: number; to?: RegionId }[] = [
+  { id: 'Rumah Bagus', model: 'house', x: 40, z: 38, to: 'rumah-bagus' },
+  { id: 'Rumah Desi', model: 'house-sayap-kanan', x: 26, z: 52, to: 'rumah-desi' },
+  { id: 'Rumah Ratna', model: 'house-serambi', x: 16, z: 36, to: 'rumah-ratna' },
+  { id: 'Rumah Kecil', model: 'house-kecil', x: 26, z: 39 },
+  { id: 'Rumah Lebar', model: 'house-lebar', x: 14, z: 53 },
+  { id: 'Rumah Sayap', model: 'house-sayap-kiri', x: 25, z: 66 },
+  { id: 'Rumah Tinggi', model: 'house-tinggi', x: 25, z: 24 },
   { id: 'Rumah Serambi', model: 'house-plan-veranda', x: 5, z: 36 },
   { id: 'Rumah Silang', model: 'house-plan-cross', x: 3, z: 53 },
   { id: 'Rumah Sayap Tiga', model: 'house-plan-wings', x: 12, z: 24 },
-] as const
+]
 
-function planned({ id, model, x, z }: (typeof PLANNED)[number]): MapObject {
-  const { foundation: [w, d], rooms } = plans[model]
-  const solid = rooms.map(([x1, z1, x2, z2]) => ({ x: x + x1, z: z + z1, w: x2 - x1 + 1, d: z2 - z1 + 1 }))
+/** The items too big to walk through. */
+const BLOCKING = ['chair']
+
+/** The rooms and the chairs block, and the rest of the foundation is open floor. */
+function planned({ id, model, x, z }: (typeof HOUSES)[number]): MapObject {
+  const { foundation: [w, d], rooms, items } = plans[model]
+  const solid = [
+    ...rooms.map(([x1, z1, x2, z2]) => ({ x: x + x1, z: z + z1, w: x2 - x1 + 1, d: z2 - z1 + 1 })),
+    ...items.filter((i) => BLOCKING.includes(i.item)).map(({ at }) => ({ x: x + Math.floor(at[0]), z: z + Math.floor(at[1]), w: 1, d: 1 })),
+  ]
   return { id, kind: 'house', model, x, z, w, d, level: VILLAGE, height: 5.7, walkable: false, solid, floor: 0.5 }
 }
 
 /** Every foundation in the village, to level the ground under it and keep trees away. */
-const PLOTS: Rect[] = [...HOUSES, ...PLANNED.map(planned)]
+const PLOTS: Rect[] = HOUSES.map(planned)
 
 /** Runs west to east. `level` is the height at both ends, `top` the height in the middle. */
 const BRIDGE: MapObject = { id: 'Jembatan', kind: 'deck', x: 63, z: 48, w: 10, d: 2, height: 5.2, walkable: true, level: VILLAGE, top: VILLAGE + 9 }
@@ -78,16 +81,12 @@ function height(x: number, z: number): number {
   return mix(h, riverLevel(x, z) - 1.2, smoothstep(0, 0.8, river(x, z)))
 }
 
-/** The rooms take the back 5 rows. In front is a terrace, with a chair in each back corner of the Joglo. */
-function joglo({ id, model, x, z, w, d, wing }: House): MapObject {
-  const [west, east] = [x + (wing === -1 ? 2 : 0), x + w - 1 - (wing === 1 ? 2 : 0)]
-  const solid = [{ x, z, w, d: 5 }, { x: west, z: z + 5, w: 1, d: 1 }, { x: east, z: z + 5, w: 1, d: 1 }]
-  return { id, kind: 'house', model, x, z, w, d, level: VILLAGE, height: 5.7, walkable: false, solid, floor: 0.5 }
+/** The way in is just behind the double door, which must face south. */
+function doors({ model, x, z, to }: (typeof HOUSES)[number]) {
+  const door = plans[model].items.find((i) => i.item === 'double-door')
+  if (!to || !door) return []
+  return [{ area: { x: x + door.at[0] - 1, z: z + door.at[1] - 1, w: 2, d: 1 }, to, at: { x: 4, z: 7 }, facing: 'N' as const }]
 }
-
-/** The double door is in the middle of the Joglo, which a side room pushes off center. */
-const doors = ({ x, z, w, wing, to }: House) =>
-  to ? [{ area: { x: x + w / 2 - (wing ?? 0) - 1, z: z + 4, w: 2, d: 1 }, to, at: { x: 4, z: 7 }, facing: 'N' as const }] : []
 
 const bounds: Rect = { x: -20, z: 0, w: 120, d: 100 }
 const clear: Rect[] = [{ x: 53, z: 26, w: 7, d: 24 }, ...PLOTS.map((h) => ({ x: h.x - 1, z: h.z - 1, w: h.w + 2, d: h.d + 3 }))]
@@ -107,8 +106,7 @@ export const desa: RegionSpec = {
   colors: { base: 0x83b058, alt: 0xa4bf68, high: 0xc3c884, path: 0xd5b87f, rock: 0x94775a },
   light: { sky: 0xbfe3ef, sun: 2.2, ambient: 1.5 },
   objects: [
-    ...HOUSES.map(joglo),
-    ...PLANNED.map(planned),
+    ...HOUSES.map(planned),
     BRIDGE,
     ...scatter({ x: -50, z: -30, w: 180, d: 160 }, 7, (x, z, random) => {
       const outside = x < bounds.x || z < 0 || x >= 100 || z >= 100

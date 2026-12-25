@@ -3,13 +3,17 @@
 // A plan has three layers, all counted in tiles, with z = 0 at the back:
 //   foundation [width, depth]
 //   rooms      [x1, z1, x2, z2] per room, both ends included
-//   roofs      { type, area: [x1, z1, x2, z2] }
+//   roofs      { type, area: [x1, z1, x2, z2], pitch } where `pitch` (default 1) makes it steeper or flatter
+//   items      { item, at: [x, z], facing } add-ons such as doors and chairs, see house-items.mjs. `at` is a
+//              point measured in tiles from the back left corner, so [0.5, 0.5] is the middle of the first tile.
+//              facing is N, NE, E, SE, S, SW, W or NW. A plan with a double-door gets no automatic doors.
 // Roof types: pyramid, joglo, prism-n/e/s/w (ridged, gable end facing that way),
 // prism-center (joins the prisms that touch it: L, T or +), side-n/e/s/w (one slope, low on that side).
 import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { writeGlb } from './glb.mjs'
-import { board, clay, column, DARK, EAVE, finial, FLOOR, parts, ridge, shutters, start, STONE, stone, tiles, TOP_OF_WALL, WOOD, wood } from './house-parts.mjs'
+import { addItem } from './house-items.mjs'
+import { board, clay, column, DARK, EAVE, finial, FLOOR, parts, ridge, ROOF, shutters, start, STONE, stone, tiles, TOP_OF_WALL, WOOD, wood } from './house-parts.mjs'
 
 const EAVE_Y = TOP_OF_WALL // every roof meets its area's edge at this height, so neighbours join up
 const OVER = 0.35
@@ -47,7 +51,17 @@ function panel(points) {
 }
 
 /** Walls go on the tile edges around each room. Touching rooms share them. */
-function walls({ foundation: [w, d], rooms }, at) {
+function walls({ foundation: [w, d], rooms, items = [] }, at) {
+  // the stretches of wall a double door stands in front of: 2 tiles, along the way it does not face
+  const listed = items.filter((i) => i.item === 'double-door').map(({ at: [x, z], facing }) => {
+    if (!'NESW'.includes(facing) || facing.length !== 1) throw new Error(`A door faces N, E, S or W, not ${facing}`)
+    return facing === 'N' || facing === 'S' ? { axis: 'x', line: z, mid: x } : { axis: 'z', line: x, mid: z }
+  })
+  const behindDoor = ({ x, z, axis }) => {
+    const [start, line] = axis === 'x' ? [x, z] : [z, x]
+    const door = listed.find((o) => o.axis === axis && o.line === line && start < o.mid + 1 && start + 1 > o.mid - 1)
+    return door && { whole: start >= door.mid - 1 && start + 1 <= door.mid + 1, inside: (p) => Math.abs(p - door.mid) < 1 }
+  }
   const roomAt = (x, z) => rooms.findIndex((r) => inside(r, x, z))
   const edges = new Map() // "x,z,axis" -> the two tiles it separates
   for (const [x1, z1, x2, z2] of rooms) {
@@ -60,6 +74,7 @@ function walls({ foundation: [w, d], rooms }, at) {
   // one door per room: onto open floor if it can, preferably facing the front
   const doors = new Set()
   rooms.forEach((_, i) => {
+    if (listed.length) return
     const mine = [...edges].filter(([, e]) => (roomAt(...e.a) === i) !== (roomAt(...e.b) === i))
     const score = ([, e]) => {
       const other = roomAt(...e.a) === i ? e.b : e.a
@@ -76,7 +91,12 @@ function walls({ foundation: [w, d], rooms }, at) {
     const along = e.axis === 'x' ? [1, 0] : [0, 1]
     const turnY = e.axis === 'x' ? 0 : -Math.PI / 2
     const point = (t, y) => at(e.x + along[0] * t, y, e.z + along[1] * t)
-    for (const t of [0, 1]) posts.add(`${e.x + along[0] * t},${e.z + along[1] * t}`)
+    const covered = behindDoor(e)
+    for (const t of [0, 1]) {
+      // no post in the middle of a double door
+      if (covered?.inside((e.axis === 'x' ? e.x : e.z) + t)) continue
+      posts.add(`${e.x + along[0] * t},${e.z + along[1] * t}`)
+    }
     const high = TOP_OF_WALL - FLOOR
     if (doors.has(key)) {
       board(DARK, [0.72, 1.7, 0.05], point(0.5, FLOOR + 0.85), { turnY, tint: 0.55 })
@@ -88,12 +108,12 @@ function walls({ foundation: [w, d], rooms }, at) {
       board(DARK, [1, high - 0.02, 0.03], point(0.5, FLOOR + (high - 0.02) / 2), { turnY, tint: 0.45 })
     }
     for (const [y, h] of [[FLOOR + 0.09, 0.18], [TOP_OF_WALL - 0.09, 0.16]]) {
-      if (y < 1 && doors.has(key)) continue
+      if (y < 1 && (doors.has(key) || covered?.whole)) continue
       board(DARK, [1, h, 0.15], point(0.5, y), { turnY })
     }
     // a window on every other outside stretch
     const outward = [e.a, e.b].find((t) => roomAt(...t) < 0)
-    if (outward && !doors.has(key) && (e.x + e.z) % 2 === 1) {
+    if (outward && !doors.has(key) && !covered && (e.x + e.z) % 2 === 1) {
       const sign = outward === e.b ? 1 : -1
       const [x, , z] = point(0.5, 0)
       shutters(x, z, e.axis === 'x' ? [0, sign] : [sign, 0], -0.05, 0.62)
@@ -125,7 +145,7 @@ function columns({ rooms, roofs }, at) {
   }
 }
 
-function roof({ type, area }, roofs, at) {
+function roof({ type, area, pitch = 1 }, roofs, at) {
   const [x1, z1, x2, z2] = area
   const [L, , B] = at(x1, 0, z1)
   const [R, , F] = at(x2 + 1, 0, z2 + 1)
@@ -157,7 +177,7 @@ function roof({ type, area }, roofs, at) {
   if (type === 'pyramid' || type === 'joglo') {
     const s = Math.min(R - L, F - B) / 2
     const steps = type === 'joglo' ? [[0.3, 0.16], [0.56, 0.36], [0.76, 0.68], [0.94, 1.05]] : [[1, 0.65]]
-    const rings = [ring(0, EAVE_Y - 0.1, true), ...steps.map(([i, h]) => ring(i * s, EAVE_Y + h * s))]
+    const rings = [ring(0, EAVE_Y - 0.1, true), ...steps.map(([i, h]) => ring(i * s, EAVE_Y + (h > 0.36 ? 0.36 + (h - 0.36) * pitch : h) * s))]
     for (let r = 0; r + 1 < rings.length; r++) {
       for (let k = 0; k < 4; k++) {
         const n = (k + 1) % 4
@@ -166,6 +186,9 @@ function roof({ type, area }, roofs, at) {
       }
     }
     const top = rings.at(-1)
+    // the steps stop just short of the middle, so close what is left open
+    const gap = [top[1].x - top[0].x, top[0].z - top[3].z]
+    if (Math.min(...gap) > 0.01) board(ROOF, [gap[0] + 0.04, 0.05, gap[1] + 0.04], [mx, top[0].y, mz], { tint: 0.7 })
     const [a, b] = R - L >= F - B ? [top[0].clone().lerp(top[3], 0.5), top[1].clone().lerp(top[2], 0.5)] : [top[0].clone().lerp(top[1], 0.5), top[3].clone().lerp(top[2], 0.5)]
     if (a.distanceTo(b) > 0.2) ridge(a, b, 0.1)
     finial(a, 0.2, 0.8)
@@ -174,7 +197,7 @@ function roof({ type, area }, roofs, at) {
   } else if (type.startsWith('side-')) {
     const low = type.at(-1)
     const [dx, dz] = SIDES[low]
-    const height = (p) => EAVE_Y + 0.35 * (dx > 0 ? R - p.x : dx < 0 ? p.x - L : dz > 0 ? F - p.z : p.z - B)
+    const height = (p) => EAVE_Y + 0.35 * pitch * (dx > 0 ? R - p.x : dx < 0 ? p.x - L : dz > 0 ? F - p.z : p.z - B)
     const [a, b, c, d] = ring(0, 0, true).map((p) => p.setY(height(p)))
     const byside = { s: [a, b], e: [b, c], n: [c, d], w: [d, a] }
     const opposite = { n: 's', s: 'n', e: 'w', w: 'e' }[low]
@@ -256,6 +279,10 @@ function build(plan) {
   walls(plan, at)
   columns(plan, at)
   for (const r of plan.roofs) roof(r, plan.roofs, at)
+  for (const i of plan.items) {
+    const [x, , z] = at(i.at[0], 0, i.at[1])
+    addItem(i, x, z)
+  }
   return parts.build('Plan')
 }
 
