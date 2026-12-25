@@ -1,6 +1,6 @@
 {
-  "0": "desa.ts",
-  "1": "WorldView.ts",
+  "0": "index.ts",
+  "1": "WorldView",
   "2": "house-parts.mjs",
   "3": "World.tsx",
   "4": "state.ts",
@@ -16,12 +16,16 @@
   "14": "trees.test.ts",
   "15": "scripts",
   "16": "World.test.tsx",
-  "17": "@vitejs/plugin-react",
+  "17": "groundMap.ts",
   "18": ".oxlintrc.json",
   "19": "Padhang Bulan",
   "20": "dependencies",
   "21": "3D models",
   "22": "house.test.ts",
   "23": "tsconfig.json",
-  "25": "test-setup.ts"
+  "24": "terrain.ts",
+  "25": "WorldView.ts",
+  "26": "three",
+  "27": "GIF area maps: design",
+  "28": "bagus.test.ts"
 }
