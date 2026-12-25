@@ -29,7 +29,7 @@ npm run dev
 
 ## Maps
 
-Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint program and reload. One pixel is 0.5 tiles, and an image covers the area and the land drawn around it, so keep its size. In `elevation.gif` and `water-level.gif` a pixel is the height of one grid corner, so they are one pixel wider and taller than the others, where a pixel is a square of ground.
+Each area is drawn by the images in `public/maps/<area>`. Edit them in a paint program and reload. The ground is a grid of cells 0.5 x 0.5 tiles. An image covers the area and the land drawn around it, so keep its size. In the two height images a pixel is a **corner** of a cell, so land N tiles wide is 2N + 1 pixels. In the others a pixel is a whole cell, so it is 2N pixels. Each cell is drawn as four triangles that meet in its middle, at the average height of its four corners. Heights are whole levels, so the drawing blends each corner with its neighbours to hide the steps. Walking goes by the image.
 
 | File | What the pixels mean |
 |---|---|

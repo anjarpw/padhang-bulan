@@ -31,6 +31,7 @@ export default function World() {
   const [failed, setFailed] = useState(false)
   const [mode, setMode] = useState<Mode>('game')
   const [camera, setCamera] = useState(loadCamera)
+  const [vertices, setVertices] = useState(false)
   const [typed, setTyped] = useState<Direction | null>(null) // exactly as typed, until tilt or turn changes
   const [bagus, setBagus] = useState<Tile>(FIRST.start)
   const [region, setRegion] = useState<RegionId>(FIRST.id)
@@ -121,6 +122,7 @@ export default function World() {
   }, [])
 
   useEffect(() => view.current?.setMode(mode), [mode])
+  useEffect(() => view.current?.setVertices(vertices), [vertices])
   useEffect(() => {
     view.current?.setSettings(camera)
     saveCamera(camera)
@@ -195,6 +197,9 @@ export default function World() {
           <div className="buttons">
             <button type="button" onClick={copy}>{copied ? 'Copied' : 'Copy values'}</button>
             <button type="button" onClick={() => { setCamera(GAME_CAMERA); setTyped(null) }}>Reset</button>
+          </div>
+          <div className="buttons">
+            <button type="button" aria-pressed={vertices} onClick={(e) => { e.currentTarget.blur(); setVertices(!vertices) }}>Terrain vertices</button>
           </div>
           <dl>
             <dt>Bagus</dt><dd>{bagus.x},{bagus.z} level {regionOf(region).surfaceAt(bagus.x + 0.5, bagus.z + 0.5).toFixed(1)}</dd>

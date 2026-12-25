@@ -1,6 +1,6 @@
 /**
- * An area's ground and object positions, read from images with 2 pixels to the unit. A pixel of the zoning or of
- * an object image is a square of ground. A pixel of a height image is one corner of those squares.
+ * An area's ground and object positions, read from images of cells half a unit wide.
+ * Heights have one pixel for every cell corner, so 2N + 1 across N units. The others have one for every cell, so 2N.
  */
 import type { Color, Image } from './gif'
 import type { Rect } from './grid'
@@ -17,7 +17,7 @@ export const GROUND_COLORS: Record<GroundType, Color> = { grass: [76, 154, 42], 
 type Point = { x: number; z: number }
 export type GroundImages = { elevation: Image; zoning: Image; waterLevel?: Image }
 
-/** `extra` is 1 for heights: the corners of a row of squares are one more than the squares. */
+/** `extra` is 1 for images of corners. */
 function sized(land: Rect, name: string, image: Image, extra = 0): Image {
   const [w, h] = [land.w * PIXELS + extra, land.d * PIXELS + extra]
   if (image.width !== w || image.height !== h) throw new Error(`${name} is ${image.width} x ${image.height}, expected ${w} x ${h}`)
@@ -26,17 +26,31 @@ function sized(land: Rect, name: string, image: Image, extra = 0): Image {
 
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v))
 
-/** Blends the values of the four nearest pixels. `inset` says how far into its square a pixel's value belongs. */
-function blend(land: Rect, width: number, height: number, x: number, z: number, value: (i: number, j: number) => number, inset = 0.5): number {
-  const u = clamp((x - land.x) * PIXELS - inset, width - 1)
-  const v = clamp((z - land.z) * PIXELS - inset, height - 1)
+/** Blends the values of the four nearest pixel centres. */
+function blend(land: Rect, width: number, height: number, x: number, z: number, value: (i: number, j: number) => number): number {
+  const u = clamp((x - land.x) * PIXELS - 0.5, width - 1)
+  const v = clamp((z - land.z) * PIXELS - 0.5, height - 1)
   const [i, j] = [Math.floor(u), Math.floor(v)]
   const [right, below] = [Math.min(i + 1, width - 1), Math.min(j + 1, height - 1)]
   return mix(mix(value(i, j), value(right, j), u - i), mix(value(i, below), value(right, below), u - i), v - j)
 }
 
-const smooth = (land: Rect, { width, height, rgb }: Image, x: number, z: number) =>
-  blend(land, width, height, x, z, (i, j) => rgb[(j * width + i) * 3], 0) - ZERO_GREY
+/**
+ * The level of an image of corners. A cell with corners A, B, C, D and middle X, the average of the four,
+ * is the flat triangles ABX, BCX, CDX and DAX.
+ */
+function surface(land: Rect, { width, height, rgb }: Image, x: number, z: number): number {
+  const u = clamp((x - land.x) * PIXELS, width - 1)
+  const v = clamp((z - land.z) * PIXELS, height - 1)
+  const [i, j] = [Math.min(Math.floor(u), width - 2), Math.min(Math.floor(v), height - 2)]
+  const [fx, fz] = [u - i, v - j]
+  const at = (di: number, dj: number) => rgb[((j + dj) * width + i + di) * 3] - ZERO_GREY
+  const [a, b, c, d] = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)]
+  // for each side: its two corners, how far along it the point is, and how far in from it
+  const sides = [[a, b, fx, fz], [b, c, fz, 1 - fx], [c, d, 1 - fx, 1 - fz], [d, a, 1 - fz, fx]]
+  const [from, to, along, inward] = sides.reduce((near, side) => (side[3] < near[3] ? side : near))
+  return from * (1 - along - inward) + to * (along - inward) + ((a + b + c + d) / 4) * 2 * inward
+}
 
 /** How far, in pixels, to look for a shore. */
 const REACH = 6
@@ -69,8 +83,8 @@ export function groundFrom(land: Rect, images: GroundImages) {
   const distances = waterDistances(zoning)
   const isSand = (i: number, j: number) => nearest(zoning.rgb, (j * zoning.width + i) * 3) === 'sand'
   return {
-    levelAt: (x: number, z: number) => smooth(land, elevation, x, z),
-    waterLevelAt: (x: number, z: number) => (water ? smooth(land, water, x, z) : null),
+    levelAt: (x: number, z: number) => surface(land, elevation, x, z),
+    waterLevelAt: (x: number, z: number) => (water ? surface(land, water, x, z) : null),
     /** How far inside water a point is, in units. Negative on land. */
     waterDistanceAt: (x: number, z: number) => blend(land, zoning.width, zoning.height, x, z, (i, j) => distances[j * zoning.width + i]),
     /** From 0 to 1, soft at the edges of painted sand. */

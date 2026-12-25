@@ -7,7 +7,7 @@ import { cameraDistance, cameraOffset, GAME_CAMERA, type CameraSettings } from '
 import { loadModel, MODELED } from './assets'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
-import { buildGround, buildWater, contourPoints } from './terrainMesh'
+import { buildGround, buildWater, contourPoints, DETAIL } from './terrainMesh'
 
 export type Mode = 'game' | 'debug'
 export type Stats = { chunks: string; objects: string; cameraFits: boolean }
@@ -53,6 +53,9 @@ export class WorldView {
   private water = new THREE.MeshLambertMaterial({ color: 0x4a9fc0, transparent: true, opacity: 0.82 })
   private farWater = new THREE.MeshLambertMaterial({ color: 0x1d3a5c })
   private overlay = new THREE.Group()
+  /** The corners of the ground's triangles, a debug aid. */
+  private vertices = new THREE.PointsMaterial({ color: 0x10182c, sizeAttenuation: false, depthTest: false, transparent: true })
+  private showVertices = false
   private border = line(0xffffff)
   private footprint = line(0xffd23f)
   private hover: THREE.LineSegments
@@ -160,6 +163,10 @@ export class WorldView {
     this.updateVisible()
   }
 
+  setVertices(show: boolean) {
+    this.showVertices = show
+  }
+
   setSettings(settings: CameraSettings) {
     this.settings = settings
     this.report()
@@ -205,6 +212,9 @@ export class WorldView {
   private build(c: Chunk) {
     c.ground = new THREE.Mesh(buildGround(this.region, c.area), this.near)
     c.ground.receiveShadow = c.ground.castShadow = true
+    const dots = new THREE.Points(c.ground.geometry, this.vertices)
+    dots.raycast = () => {} // a click has to hit the ground, not a dot
+    c.ground.add(dots)
     this.world.add(c.ground)
     const surface = buildWater(this.region, c.area)
     if (surface) {
@@ -355,6 +365,9 @@ export class WorldView {
   private render(camera: THREE.Camera, debug: boolean, x: number, y: number, w: number, h: number) {
     const area = visibleArea(this.center)
     this.overlay.visible = debug
+    this.vertices.visible = this.showVertices && this.mode === 'debug' // in the inset too, where the relief shows
+    const gap = h / (debug ? this.span : this.settings.viewHeight) / DETAIL // pixels between two vertices
+    this.vertices.size = gap < 5 ? 1 : 2 // bigger dots would black out a zoomed-out view
     this.scene.background = debug ? OUTSIDE : this.sky
     for (const i of this.items) if (i.ghost) i.ghost.visible = debug && !i.visible
     for (const c of this.chunks) {
