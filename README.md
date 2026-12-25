@@ -48,12 +48,14 @@ Which images an area uses, and where the houses, bridges and the dermaga stand, 
 
 So far it paints the path: white is where you can walk, black is the rest. The wheel zooms, the middle button drags the map and the right button paints black.
 
-It works in two steps, both saved in the area's map folder:
+It works in steps, one tab each, all saved in the area's map folder:
 
-1. **Save bitmap** writes the painting to `path.gif`.
+1. **Draw** the path as a bitmap, and save it to `path.gif`.
 2. **Vectorize** turns the saved bitmap into triangles, each walkable or not, and writes them to `path.json`. The painting is smoothed first and then made rugged, so the outline is jagged without following every wobble of the brush. With more smoothing, narrow paths can vanish.
+3. **Zoning** paints the kind of ground on the triangles: grass, sand, gravel, rock or water. `auto` leaves a face to the steepness chart, from the heights in `elevation.gif`. It starts with the sand and water of `zoning.gif`. The painting is kept by place in `terrain.gif`, so it survives vectorizing again, and each triangle's kind is written into `path.json`.
+4. **Elevation** is not built yet.
 
-The game doesn't use the triangles yet.
+The game doesn't use any of this yet: it still reads `zoning.gif` and `elevation.gif`.
 
 ## Structure
 

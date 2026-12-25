@@ -22,6 +22,8 @@ export function readArea(maps: string, area: string): AreaFiles {
   return {
     zoning: readFileSync(join(dir, 'zoning.gif')).toString('base64'),
     path: read('path.gif')?.toString('base64') ?? null,
+    terrain: read('terrain.gif')?.toString('base64') ?? null,
+    elevation: read('elevation.gif')?.toString('base64') ?? null,
     vector: JSON.parse(read('path.json')?.toString() ?? 'null'),
   }
 }
@@ -36,10 +38,15 @@ export function writeVector(maps: string, area: string, vector: unknown): void {
   writeFileSync(join(folder(maps, area), 'path.json'), JSON.stringify(vector))
 }
 
-/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap and /vector. */
+/** Step 3: the kind of ground, painted by place. */
+export function writeTerrain(maps: string, area: string, terrain: string): void {
+  writeFileSync(join(folder(maps, area), 'terrain.gif'), Buffer.from(terrain, 'base64'))
+}
+
+/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap, /vector and /terrain. */
 export function mapsApi(maps: string) {
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
-    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector))?)?$/.exec(request.url ?? '')
+    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector|terrain))?)?$/.exec(request.url ?? '')
     if (!match) return next()
     const [, area, step] = match
     const reply = (status: number, body: unknown) => {
@@ -59,6 +66,7 @@ export function mapsApi(maps: string) {
       }
       const body = JSON.parse(Buffer.concat(chunks).toString())
       if (step === 'bitmap') writeBitmap(maps, area, body.path)
+      else if (step === 'terrain') writeTerrain(maps, area, body.terrain)
       else writeVector(maps, area, body)
       reply(200, {})
     } catch (error) {

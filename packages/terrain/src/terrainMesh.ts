@@ -3,16 +3,15 @@ import type { Rect } from './grid'
 import { PIXELS } from './groundMap'
 import type { Ground } from './ground'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
+import { SLOPE_SHADES, STEEPNESS } from './zones'
+
+export { SLOPE_SHADES }
 
 export const DETAIL = PIXELS // cells per tile side, one for each step of the elevation image
 const SPAN = 1 // slopes are measured this many corners to each side
 const RELIEF = 2.2 // slopes are lit as if they were steeper, because the camera looks down on them
 const SAND = new THREE.Color(0xe0cd98)
 const RIVERBED = new THREE.Color(0x6f7f66)
-/** The colours of ground that is not flat: dark green, sandy brown, earthy dark brown and rocky gray. */
-export const SLOPE_SHADES = [0x3f6b2a, 0xc49a5a, 0x5c3d24, 0x8d8d92] as const
-/** Where each of them begins, as rise over run: 10%, 40%, 80% and 200%. */
-const STEEPNESS = [0.1, 0.4, 0.8, 2]
 
 const NEIGHBOURS = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ dx: i / DETAIL, dz: j / DETAIL, weight: ((2 - Math.abs(i)) * (2 - Math.abs(j))) / 16 })))
 

@@ -1,58 +1,73 @@
 import { PIXELS } from '@padhang/terrain/groundMap'
-import { stroke } from '@padhang/terrain/pathMask'
+import { stroke, type Mask } from '@padhang/terrain/pathMask'
+import { faceColor, faceSteepness, faceZones, KIND_COLORS, KINDS } from '@padhang/terrain/zones'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
-import { draw } from './draw'
-import { listAreas, loadArea, saveBitmap, saveVector, type Area, type Vector } from './files'
+import { draw, drawFaces, type Faces } from './draw'
+import { listAreas, loadArea, saveBitmap, saveVector, saveZones, type Area, type Vector } from './files'
 
 const UNDOS = 50
 const MOST_ZOOM = 30
+const STEPS = ['Draw', 'Vectorize', 'Zoning', 'Elevation']
 
 type Spot = { x: number; y: number }
+/** The two things that are painted: the path in step 1, the kinds of ground in step 3. */
+type Layer = 'mask' | 'zones'
+type Counts = Record<Layer, number>
+const NONE: Counts = { mask: 0, zones: 0 }
+
+/** Ground you can't walk on is drawn darker. */
+const darker = (colour: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(colour.slice(i, i + 2), 16) * 0.72).toString(16).padStart(2, '0')).join('')}`
 
 export default function App() {
   const [areas, setAreas] = useState<string[]>([])
   const [name, setName] = useState('')
   const [area, setArea] = useState<Area | null>(null)
+  const [step, setStep] = useState(1)
   const [white, setWhite] = useState(true)
+  const [kind, setKind] = useState(KINDS.indexOf('rock'))
   const [diameter, setDiameter] = useState(4) // tiles
   const [showGround, setShowGround] = useState(false)
-  const [showVector, setShowVector] = useState(false)
   const [bitmap, setBitmap] = useState<string | null>(null) // step 1, as on disk
   const [vector, setVector] = useState<Vector | null>(null) // step 2, as on disk
   const [edge, setEdge] = useState(1)
   const [rugged, setRugged] = useState(0.7)
   const [smooth, setSmooth] = useState(0.75)
   const [busy, setBusy] = useState(false)
-  const [version, setVersion] = useState(0) // goes up when a stroke or an undo has changed the mask
-  const [saved, setSaved] = useState(0) // the version on disk
+  const [changes, setChanges] = useState(NONE) // goes up when a stroke or an undo has changed a layer
+  const [saved, setSaved] = useState(NONE) // the count that is on disk
+  const [undoCount, setUndoCount] = useState(NONE)
   const [status, setStatus] = useState('')
   const [room, setRoom] = useState({ width: 0, height: 0 })
   const stage = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const undos = useRef<Uint8Array[]>([])
-  const [undoCount, setUndoCount] = useState(0)
-  const last = useRef<{ x: number; y: number; value: 0 | 1 } | null>(null)
-  const drag = useRef<Spot | null>(null) // where the middle button was last
+  const savedZones = useRef<Mask | null>(null) // step 3, as on disk
+  const undos = useRef<Record<Layer, Uint8Array[]>>({ mask: [], zones: [] })
+  const last = useRef<{ x: number; y: number; value: number } | null>(null)
+  const drag = useRef<Spot | null>(null) // where the dragged map was last
   const [pointer, setPointer] = useState<Spot | null>(null) // on the canvas
   const [zoomed, setZoomed] = useState({ x: 0, y: 0, zoom: 1 }) // x and y are how far the middle has moved
-  const dirty = version !== saved
+
+  const dirty = { mask: changes.mask !== saved.mask, zones: changes.zones !== saved.zones }
+  const layer: Layer = step === 3 ? 'zones' : 'mask'
+  /** Step 2 only looks, and step 3 needs triangles to paint on. */
+  const paints = step === 1 || (step === 3 && vector !== null)
 
   const open = useCallback(async (next: string) => {
     try {
       const loaded = await loadArea(next)
-      undos.current = []
-      setUndoCount(0)
+      undos.current = { mask: [], zones: [] }
       setName(next)
       setArea(loaded)
-      setZoomed({ x: 0, y: 0, zoom: 1 })
+      savedZones.current = loaded.savedZones
       setBitmap(loaded.bitmap)
       setVector(loaded.vector)
-      setShowVector(false)
       setEdge((old) => loaded.options.edge ?? old)
       setRugged((old) => loaded.options.rugged ?? old)
       setSmooth((old) => loaded.options.smooth ?? old)
-      setVersion(0)
-      setSaved(0)
+      setUndoCount(NONE)
+      setChanges(NONE)
+      setSaved(NONE)
+      setZoomed({ x: 0, y: 0, zoom: 1 })
       setStatus('')
     } catch (error) {
       setStatus(`Could not open ${next}: ${error instanceof Error ? error.message : error}`)
@@ -78,32 +93,63 @@ export default function App() {
     [area, fit, zoomed],
   )
 
+  /** What doesn't change with the brush: each face's steepness, and its middle in map pixels. */
+  const shape = useMemo(() => {
+    if (!vector || !area) return null
+    const middle = (k: number) => vector.triangles.map((t) => ((vector.vertices[t[0]][k] + vector.vertices[t[1]][k] + vector.vertices[t[2]][k]) / 3) * PIXELS)
+    return { steepness: faceSteepness(vector, area.elevation), x: middle(0), y: middle(1) }
+  }, [vector, area])
+
+  /** The triangles as this step shows them. */
+  const faces = useCallback((): Faces | null => {
+    if (!vector || !shape || !area || step === 1) return null
+    if (step === 2) return { mesh: vector, fill: (n) => (vector.walkable[n] ? '#ffffff' : '#000000') }
+    const kinds = faceZones(vector, area.zones)
+    return {
+      mesh: vector,
+      fill: (n) => {
+        const colour = faceColor(kinds[n], shape.steepness[n])
+        return vector.walkable[n] ? colour : darker(colour)
+      },
+    }
+  }, [vector, shape, area, step])
+
   const redraw = useCallback(() => {
     if (!area || !canvas.current || !view.scale) return
-    draw(canvas.current, view, { mask: area.mask, ground: showGround ? area.zoning : null, mesh: showVector ? vector : null })
-  }, [area, view, showGround, showVector, vector])
+    draw(canvas.current, view, { mask: area.mask, ground: showGround ? area.zoning : null, faces: faces() })
+  }, [area, view, showGround, faces])
 
-  useEffect(redraw, [redraw, room, version])
+  useEffect(redraw, [redraw, room, changes])
 
   const undo = useCallback(() => {
-    const before = undos.current.pop()
+    const before = undos.current[layer].pop()
     if (!area || !before) return
-    area.mask.pixels.set(before)
-    setUndoCount(undos.current.length)
-    setVersion((v) => v + 1)
-  }, [area])
+    area[layer].pixels.set(before)
+    setUndoCount((c) => ({ ...c, [layer]: undos.current[layer].length }))
+    setChanges((c) => ({ ...c, [layer]: c[layer] + 1 }))
+  }, [area, layer])
 
+  /** Saves what this step made. */
   const save = useCallback(async () => {
-    if (!area) return
+    if (!area || busy || step === 2) return
+    setBusy(true)
     setStatus('Saving…')
     try {
-      setBitmap(await saveBitmap(name, area.mask))
-      setSaved(version)
-      setStatus(`Saved ${name}/path.gif`)
+      if (layer === 'mask') {
+        setBitmap(await saveBitmap(name, area.mask))
+        setStatus(`Saved ${name}/path.gif`)
+      } else {
+        const done = await saveZones(name, area.zones, vector)
+        savedZones.current = done.savedZones
+        setVector(done.vector)
+        setStatus(`Saved ${name}/terrain.gif${done.vector ? ' and path.json' : ''}`)
+      }
+      setSaved((s) => ({ ...s, [layer]: changes[layer] }))
     } catch (error) {
       setStatus(`Not saved: ${error instanceof Error ? error.message : error}`)
     }
-  }, [area, name, version])
+    setBusy(false)
+  }, [area, busy, step, layer, name, vector, changes])
 
   const vectorizeSaved = async () => {
     if (!bitmap) return
@@ -111,9 +157,7 @@ export default function App() {
     setStatus('Vectorizing…')
     await new Promise((done) => setTimeout(done, 30)) // lets the screen say so first
     try {
-      const made = await saveVector(name, bitmap, { edge, rugged, smooth })
-      setVector(made)
-      setShowVector(true)
+      setVector(await saveVector(name, bitmap, { edge, rugged, smooth }, savedZones.current!))
       setStatus(`Saved ${name}/path.json`)
     } catch (error) {
       setStatus(`Not vectorized: ${error instanceof Error ? error.message : error}`)
@@ -122,7 +166,7 @@ export default function App() {
   }
 
   /** Whether the triangles on disk come from the bitmap and the settings on screen. */
-  const current = vector && !dirty && vector.from === bitmap && vector.edge === edge && vector.rugged === rugged && vector.smooth === smooth
+  const current = vector && !dirty.mask && vector.from === bitmap && vector.edge === edge && vector.rugged === rugged && vector.smooth === smooth
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -138,12 +182,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', key)
   }, [undo, save])
 
+  const unsaved = dirty.mask || dirty.zones
   useEffect(() => {
-    if (!dirty) return
+    if (!unsaved) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  }, [unsaved])
 
   /** Where the pointer is on the canvas. */
   const spot = (event: { clientX: number; clientY: number }): Spot => {
@@ -154,26 +199,32 @@ export default function App() {
 
   const paint = (to: Spot) => {
     const from = last.current!
-    stroke(area!.mask, [from.x, from.y], [to.x, to.y], diameter * PIXELS, from.value)
+    stroke(area![layer], [from.x, from.y], [to.x, to.y], diameter * PIXELS, from.value)
     last.current = { ...to, value: from.value }
+    if (layer === 'mask') return redraw()
+    // only the faces under this bit of the stroke are drawn again, as there are a great many
+    const reach = (diameter * PIXELS) / 2 + 2
+    const [left, right, top, bottom] = [Math.min(from.x, to.x) - reach, Math.max(from.x, to.x) + reach, Math.min(from.y, to.y) - reach, Math.max(from.y, to.y) + reach]
+    const near: number[] = []
+    for (let n = 0; n < shape!.x.length; n++) if (shape!.x[n] > left && shape!.x[n] < right && shape!.y[n] > top && shape!.y[n] < bottom) near.push(n)
+    drawFaces(canvas.current!, view, faces()!, near)
   }
   const down = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!area) return
     event.preventDefault() // no autoscroll on the middle button
     event.currentTarget.setPointerCapture(event.pointerId)
-    if (event.button === 1) {
+    if (event.button === 1 || (event.button === 0 && !paints)) {
       drag.current = spot(event)
       return
     }
-    if (event.button !== 0 && event.button !== 2) return
-    undos.current = [...undos.current.slice(1 - UNDOS), area.mask.pixels.slice()]
-    setUndoCount(undos.current.length)
+    if (!paints || (event.button !== 0 && event.button !== 2)) return
+    undos.current[layer] = [...undos.current[layer].slice(1 - UNDOS), area[layer].pixels.slice()]
+    setUndoCount((c) => ({ ...c, [layer]: undos.current[layer].length }))
     const at = onMap(spot(event))
-    // the right button always paints black
-    last.current = { ...at, value: event.button === 2 || !white ? 0 : 1 }
+    // the right button rubs out: black on the path, auto on the ground
+    const value = event.button === 2 ? 0 : layer === 'mask' ? Number(white) : kind
+    last.current = { ...at, value }
     paint(at)
-    setShowVector(false) // you paint on the bitmap
-    redraw()
   }
   const move = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!area) return
@@ -183,16 +234,13 @@ export default function App() {
       const [dx, dy] = [at.x - drag.current.x, at.y - drag.current.y]
       drag.current = at
       setZoomed((z) => ({ ...z, x: z.x - dx / view.scale, y: z.y - dy / view.scale }))
-    } else if (last.current) {
-      paint(onMap(at))
-      if (!showVector) redraw()
-    }
+    } else if (last.current) paint(onMap(at))
   }
   const up = () => {
     drag.current = null
     if (!last.current) return
     last.current = null
-    setVersion((v) => v + 1)
+    setChanges((c) => ({ ...c, [layer]: c[layer] + 1 }))
   }
   /** Zooms so that what is under the pointer stays there. */
   const wheel = (event: WheelEvent<HTMLCanvasElement>) => {
@@ -205,6 +253,16 @@ export default function App() {
     setZoomed(zoom === 1 ? { x: 0, y: 0, zoom } : { x, y, zoom })
   }
 
+  const brush = (
+    <>
+      <label>
+        Brush diameter: {diameter} tiles
+        <input type="range" min={1} max={20} step={0.5} value={diameter} onChange={(e) => setDiameter(Number(e.target.value))} />
+      </label>
+      <button onClick={undo} disabled={undoCount[layer] === 0}>Undo</button>
+    </>
+  )
+
   return (
     <>
       <aside>
@@ -214,7 +272,7 @@ export default function App() {
           <select
             value={name}
             onChange={(event) => {
-              if (!dirty || window.confirm(`Leave ${name} without saving the path?`)) open(event.target.value)
+              if (!unsaved || window.confirm(`Leave ${name} without saving?`)) open(event.target.value)
             }}
           >
             {areas.map((a) => (
@@ -223,57 +281,84 @@ export default function App() {
           </select>
         </label>
 
-        <h2>Step 1: paint and save</h2>
-        <div className="row">
-          <button aria-pressed={white} onClick={() => setWhite(true)}>White</button>
-          <button aria-pressed={!white} onClick={() => setWhite(false)}>Black</button>
-        </div>
-        <label>
-          Brush diameter: {diameter} tiles
-          <input type="range" min={1} max={20} step={0.5} value={diameter} onChange={(e) => setDiameter(Number(e.target.value))} />
-        </label>
-        <button onClick={undo} disabled={undoCount === 0}>Undo</button>
-        <label className="check">
-          <input type="checkbox" checked={showGround} onChange={(e) => setShowGround(e.target.checked)} />
-          Show water and sand
-        </label>
-        <button onClick={save} disabled={!area}>Save bitmap{dirty ? ' *' : ''}</button>
+        <nav>
+          {STEPS.map((title, i) => (
+            <button key={title} aria-pressed={step === i + 1} disabled={i === 3} title={i === 3 ? 'Not built yet' : undefined} onClick={() => setStep(i + 1)}>
+              {i + 1}. {title}
+              {(i === 0 && dirty.mask) || (i === 2 && dirty.zones) ? ' *' : ''}
+            </button>
+          ))}
+        </nav>
 
-        <h2>Step 2: vectorize</h2>
-        <label>
-          Smoothing: {smooth} tiles
-          <input type="range" min={0} max={2} step={0.25} value={smooth} onChange={(e) => setSmooth(Number(e.target.value))} />
-        </label>
-        <label>
-          Ruggedness: {Math.round(rugged * 100)}%
-          <input type="range" min={0} max={1} step={0.05} value={rugged} onChange={(e) => setRugged(Number(e.target.value))} />
-        </label>
-        <label>
-          Triangle size: {edge} tiles
-          <input type="range" min={0.5} max={3} step={0.25} value={edge} onChange={(e) => setEdge(Number(e.target.value))} />
-        </label>
-        <button onClick={vectorizeSaved} disabled={!bitmap || dirty || busy}>Vectorize</button>
-        <label className="check">
-          <input type="checkbox" checked={showVector} disabled={!vector} onChange={(e) => setShowVector(e.target.checked)} />
-          Show vectorized
-        </label>
-        <small>
-          {!bitmap || dirty
-            ? 'Save the bitmap first.'
-            : current
-              ? `${vector.triangles.length} triangles, ${vector.walkable.filter(Boolean).length} walkable`
-              : vector
-                ? 'Out of date: vectorize again.'
-                : 'Not vectorized yet.'}
-        </small>
+        {step === 1 && (
+          <>
+            <div className="row">
+              <button aria-pressed={white} onClick={() => setWhite(true)}>White</button>
+              <button aria-pressed={!white} onClick={() => setWhite(false)}>Black</button>
+            </div>
+            {brush}
+            <label className="check">
+              <input type="checkbox" checked={showGround} onChange={(e) => setShowGround(e.target.checked)} />
+              Show water and sand
+            </label>
+            <button onClick={save} disabled={!area || busy}>Save bitmap</button>
+            <small>White is where you can walk. The right button paints black.</small>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <label>
+              Smoothing: {smooth} tiles
+              <input type="range" min={0} max={2} step={0.25} value={smooth} onChange={(e) => setSmooth(Number(e.target.value))} />
+            </label>
+            <label>
+              Ruggedness: {Math.round(rugged * 100)}%
+              <input type="range" min={0} max={1} step={0.05} value={rugged} onChange={(e) => setRugged(Number(e.target.value))} />
+            </label>
+            <label>
+              Triangle size: {edge} tiles
+              <input type="range" min={0.5} max={3} step={0.25} value={edge} onChange={(e) => setEdge(Number(e.target.value))} />
+            </label>
+            <button onClick={vectorizeSaved} disabled={!bitmap || dirty.mask || busy}>Vectorize</button>
+            <small>
+              {!bitmap || dirty.mask
+                ? 'Save the bitmap first, in step 1.'
+                : current
+                  ? `${vector.triangles.length} triangles, ${vector.walkable.filter(Boolean).length} walkable`
+                  : vector
+                    ? 'Out of date: vectorize again.'
+                    : 'Not vectorized yet.'}
+            </small>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            {!vector && <small>Vectorize first, in step 2.</small>}
+            <div className="kinds">
+              {KINDS.map((title, i) => (
+                <button key={title} aria-pressed={kind === i} onClick={() => setKind(i)}>
+                  <i style={{ background: i ? `rgb(${KIND_COLORS[i]})` : 'linear-gradient(135deg, #7eac4c, #c49a5a, #5c3d24, #8d8d92)' }} />
+                  {title}
+                </button>
+              ))}
+            </div>
+            {brush}
+            <button onClick={save} disabled={!area || busy}>Save zoning</button>
+            <small>Auto colours a face by its steepness, and the right button paints it back. Darker faces can't be walked on.</small>
+            {vector && !current && <small>The path has changed since these faces were made: vectorize again. What you paint here is kept.</small>}
+          </>
+        )}
 
         <small role="status">{status}</small>
-        <small>Wheel zooms, middle button drags the map, right button paints black. [ and ] change the brush, Ctrl+Z undoes, Ctrl+S saves the bitmap.</small>
+        <small>Wheel zooms, middle button drags the map. [ and ] change the brush, Ctrl+Z undoes, Ctrl+S saves.</small>
       </aside>
       <main ref={stage}>
         {area && (
           <canvas
             ref={canvas}
+            className={paints ? '' : 'looking'}
             width={Math.floor(room.width)}
             height={Math.floor(room.height)}
             onPointerDown={down}
@@ -285,7 +370,7 @@ export default function App() {
             onContextMenu={(event) => event.preventDefault()}
           />
         )}
-        {pointer && (
+        {pointer && paints && (
           <div
             className="brush"
             style={{ left: pointer.x, top: pointer.y, width: diameter * PIXELS * view.scale, height: diameter * PIXELS * view.scale }}

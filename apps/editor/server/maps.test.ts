@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { listAreas, readArea, writeBitmap, writeVector } from './maps.ts'
+import { listAreas, readArea, writeBitmap, writeTerrain, writeVector } from './maps.ts'
 
 let dir: string
 beforeAll(() => {
@@ -22,12 +22,19 @@ test('an area is a folder with a zoning map', () => {
 })
 
 test('the bitmap is saved first, and the triangles made from it after', () => {
-  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: null, vector: null })
+  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: null, vector: null, terrain: null, elevation: null })
   writeBitmap(dir, 'desa', base64('white'))
   expect(readFileSync(join(dir, 'desa', 'path.gif'), 'utf8')).toBe('white')
-  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: base64('white'), vector: null })
+  expect(readArea(dir, 'desa')).toMatchObject({ path: base64('white'), vector: null })
   writeVector(dir, 'desa', { edge: 1 })
   expect(readArea(dir, 'desa').vector).toEqual({ edge: 1 })
+})
+
+test('the zoning is saved, and the heights already there are read', () => {
+  writeFileSync(join(dir, 'desa', 'elevation.gif'), 'hills')
+  writeTerrain(dir, 'desa', base64('rocks'))
+  expect(readFileSync(join(dir, 'desa', 'terrain.gif'), 'utf8')).toBe('rocks')
+  expect(readArea(dir, 'desa')).toMatchObject({ terrain: base64('rocks'), elevation: base64('hills') })
 })
 
 test('nothing can be read or written outside the areas', () => {
@@ -35,5 +42,6 @@ test('nothing can be read or written outside the areas', () => {
     expect(() => readArea(dir, area)).toThrow(/area/)
     expect(() => writeBitmap(dir, area, base64('x'))).toThrow(/area/)
     expect(() => writeVector(dir, area, {})).toThrow(/area/)
+    expect(() => writeTerrain(dir, area, base64('x'))).toThrow(/area/)
   }
 })

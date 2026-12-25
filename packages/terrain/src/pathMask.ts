@@ -1,15 +1,15 @@
 /** The painted path: a black and white picture of an area, where white is where you can walk. */
 import { encodeGif, type Image } from './gif'
 
-/** `pixels` holds 1 for white and 0 for black, row by row from the north-west corner. */
+/** `pixels` holds 1 for white and 0 for black, row by row from the north-west corner. The zoning layer is kept the same way, with a kind's number in each. */
 export type Mask = { width: number; height: number; pixels: Uint8Array }
 
 export function blankMask(width: number, height: number): Mask {
   return { width, height, pixels: new Uint8Array(width * height) }
 }
 
-/** Paints with a round brush along a straight line, in pixels. `value` 1 is white, 0 is black. */
-export function stroke(mask: Mask, [ax, ay]: [number, number], [bx, by]: [number, number], diameter: number, value: 0 | 1): void {
+/** Paints with a round brush along a straight line, in pixels. On the path `value` 1 is white and 0 is black. */
+export function stroke(mask: Mask, [ax, ay]: [number, number], [bx, by]: [number, number], diameter: number, value: number): void {
   const radius = diameter / 2
   const [dx, dy] = [bx - ax, by - ay]
   const length = dx * dx + dy * dy
