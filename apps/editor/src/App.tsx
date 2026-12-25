@@ -1,11 +1,11 @@
 import { PIXELS } from '@padhang/terrain/groundMap'
-import { stroke, type Mask } from '@padhang/terrain/pathMask'
-import { faceColor, faceSteepness, faceZones, KIND_COLORS, KINDS } from '@padhang/terrain/zones'
+import { floodFill, stroke, type Mask } from '@padhang/terrain/pathMask'
+import { bucket, faceAt, faceColor, faceSteepness, faceZones, KIND_COLORS, KINDS, paintFaces, ZONE_SCALE } from '@padhang/terrain/zones'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
 import { draw, drawFaces, type Faces } from './draw'
 import { listAreas, loadArea, saveBitmap, saveVector, saveZones, type Area, type Vector } from './files'
 
-const UNDOS = 50
+const UNDOS = 30
 const MOST_ZOOM = 30
 const STEPS = ['Draw', 'Vectorize', 'Zoning', 'Elevation']
 
@@ -26,6 +26,8 @@ export default function App() {
   const [white, setWhite] = useState(true)
   const [kind, setKind] = useState(KINDS.indexOf('rock'))
   const [diameter, setDiameter] = useState(4) // tiles
+  const [tool, setTool] = useState<'brush' | 'bucket'>('brush')
+  const [stopAtKinds, setStopAtKinds] = useState(false)
   const [showGround, setShowGround] = useState(false)
   const [bitmap, setBitmap] = useState<string | null>(null) // step 1, as on disk
   const [vector, setVector] = useState<Vector | null>(null) // step 2, as on disk
@@ -173,6 +175,9 @@ export default function App() {
       const command = event.ctrlKey || event.metaKey
       if (command && event.key === 'z') undo()
       else if (command && event.key === 's') save()
+      else if (command) return
+      else if (event.key === 'b') setTool('brush')
+      else if (event.key === 'g') setTool('bucket')
       else if (event.key === '[') setDiameter((d) => Math.max(1, d - 0.5))
       else if (event.key === ']') setDiameter((d) => Math.min(20, d + 0.5))
       else return
@@ -199,7 +204,8 @@ export default function App() {
 
   const paint = (to: Spot) => {
     const from = last.current!
-    stroke(area![layer], [from.x, from.y], [to.x, to.y], diameter * PIXELS, from.value)
+    const fine = layer === 'zones' ? ZONE_SCALE : 1 // the zoning is painted finer than the path
+    stroke(area![layer], [from.x * fine, from.y * fine], [to.x * fine, to.y * fine], diameter * PIXELS * fine, from.value)
     last.current = { ...to, value: from.value }
     if (layer === 'mask') return redraw()
     // only the faces under this bit of the stroke are drawn again, as there are a great many
@@ -208,6 +214,17 @@ export default function App() {
     const near: number[] = []
     for (let n = 0; n < shape!.x.length; n++) if (shape!.x[n] > left && shape!.x[n] < right && shape!.y[n] > top && shape!.y[n] < bottom) near.push(n)
     drawFaces(canvas.current!, view, faces()!, near)
+  }
+  /** The bucket: all of the patch that is clicked, at once. */
+  const pour = ({ x, y }: Spot, value: number) => {
+    if (layer === 'mask') return floodFill(area!.mask, x, y, value)
+    const faces = bucket(vector!, faceZones(vector!, area!.zones), faceAt(vector!, x / PIXELS, y / PIXELS), stopAtKinds)
+    paintFaces(area!.zones, vector!, faces, value)
+  }
+  /** Keeps a layer as it was before a change, to go back to. */
+  const remember = (before: Uint8Array) => {
+    undos.current[layer] = [...undos.current[layer].slice(1 - UNDOS), before]
+    setUndoCount((c) => ({ ...c, [layer]: undos.current[layer].length }))
   }
   const down = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!area) return
@@ -218,11 +235,18 @@ export default function App() {
       return
     }
     if (!paints || (event.button !== 0 && event.button !== 2)) return
-    undos.current[layer] = [...undos.current[layer].slice(1 - UNDOS), area[layer].pixels.slice()]
-    setUndoCount((c) => ({ ...c, [layer]: undos.current[layer].length }))
+    const before = area[layer].pixels.slice()
     const at = onMap(spot(event))
     // the right button rubs out: black on the path, auto on the ground
     const value = event.button === 2 ? 0 : layer === 'mask' ? Number(white) : kind
+    if (tool === 'bucket') {
+      pour(at, value)
+      if (before.every((pixel, i) => pixel === area[layer].pixels[i])) return
+      remember(before)
+      setChanges((c) => ({ ...c, [layer]: c[layer] + 1 }))
+      return
+    }
+    remember(before)
     last.current = { ...at, value }
     paint(at)
   }
@@ -255,10 +279,23 @@ export default function App() {
 
   const brush = (
     <>
-      <label>
-        Brush diameter: {diameter} tiles
-        <input type="range" min={1} max={20} step={0.5} value={diameter} onChange={(e) => setDiameter(Number(e.target.value))} />
-      </label>
+      <div className="row">
+        <button aria-pressed={tool === 'brush'} onClick={() => setTool('brush')}>Brush</button>
+        <button aria-pressed={tool === 'bucket'} onClick={() => setTool('bucket')}>Bucket</button>
+      </div>
+      {tool === 'brush' ? (
+        <label>
+          Brush diameter: {diameter} tiles
+          <input type="range" min={1} max={20} step={0.5} value={diameter} onChange={(e) => setDiameter(Number(e.target.value))} />
+        </label>
+      ) : (
+        step === 3 && (
+          <label className="check">
+            <input type="checkbox" checked={stopAtKinds} onChange={(e) => setStopAtKinds(e.target.checked)} />
+            Stop at other ground
+          </label>
+        )
+      )}
       <button onClick={undo} disabled={undoCount[layer] === 0}>Undo</button>
     </>
   )
@@ -302,7 +339,7 @@ export default function App() {
               Show water and sand
             </label>
             <button onClick={save} disabled={!area || busy}>Save bitmap</button>
-            <small>White is where you can walk. The right button paints black.</small>
+            <small>White is where you can walk. The right button paints black. The bucket fills the patch you click.</small>
           </>
         )}
 
@@ -346,13 +383,13 @@ export default function App() {
             </div>
             {brush}
             <button onClick={save} disabled={!area || busy}>Save zoning</button>
-            <small>Auto colours a face by its steepness, and the right button paints it back. Darker faces can't be walked on.</small>
+            <small>Auto colours a face by its steepness, and the right button paints it back. Darker faces can't be walked on. The bucket fills the piece of path you click, or of the darker ground, over what was there.</small>
             {vector && !current && <small>The path has changed since these faces were made: vectorize again. What you paint here is kept.</small>}
           </>
         )}
 
         <small role="status">{status}</small>
-        <small>Wheel zooms, middle button drags the map. [ and ] change the brush, Ctrl+Z undoes, Ctrl+S saves.</small>
+        <small>Wheel zooms, middle button drags the map. [ and ] change the brush, B and G pick brush or bucket, Ctrl+Z undoes, Ctrl+S saves.</small>
       </aside>
       <main ref={stage}>
         {area && (
@@ -370,7 +407,7 @@ export default function App() {
             onContextMenu={(event) => event.preventDefault()}
           />
         )}
-        {pointer && paints && (
+        {pointer && paints && tool === 'brush' && (
           <div
             className="brush"
             style={{ left: pointer.x, top: pointer.y, width: diameter * PIXELS * view.scale, height: diameter * PIXELS * view.scale }}

@@ -1,5 +1,5 @@
 import { decodeGif } from './gif'
-import { blankMask, maskFromImage, maskToGif, stroke, type Mask } from './pathMask'
+import { blankMask, floodFill, maskFromImage, maskToGif, stroke, type Mask } from './pathMask'
 
 const painted = (mask: Mask) => mask.pixels.reduce((sum, p) => sum + p, 0)
 const at = (mask: Mask, x: number, y: number) => mask.pixels[y * mask.width + x]
@@ -30,4 +30,16 @@ test('it is saved as a black and white image and read back the same', () => {
   expect([image.width, image.height]).toEqual([12, 8])
   expect(new Set(image.rgb)).toEqual(new Set([0, 255]))
   expect(maskFromImage(image).pixels).toEqual(mask.pixels)
+})
+
+test('the bucket fills the connected patch of one colour that it is poured on', () => {
+  const mask = blankMask(20, 10)
+  stroke(mask, [10, 0], [10, 10], 2, 1) // a wall
+  floodFill(mask, 2, 2, 1)
+  expect([at(mask, 0, 0), at(mask, 8, 9), at(mask, 10, 5), at(mask, 15, 5)]).toEqual([1, 1, 1, 0])
+  floodFill(mask, 2, 2, 0) // the wall is joined to it now
+  expect(painted(mask)).toBe(0)
+  floodFill(mask, 5, 5, 0)
+  floodFill(mask, -1, 40, 1)
+  expect(painted(mask)).toBe(0)
 })

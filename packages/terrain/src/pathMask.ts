@@ -34,3 +34,25 @@ export function maskFromImage(image: Image): Mask {
   for (let i = 0; i < mask.pixels.length; i++) mask.pixels[i] = image.rgb[i * 3] > 127 ? 1 : 0
   return mask
 }
+
+/** Fills the patch of one colour around a pixel: everything joined to it side by side. */
+export function floodFill(mask: Mask, x: number, y: number, value: number): void {
+  const { width, height, pixels } = mask
+  const [i, j] = [Math.floor(x), Math.floor(y)]
+  if (i < 0 || j < 0 || i >= width || j >= height) return
+  const from = pixels[j * width + i]
+  if (from === value) return
+  const next = [j * width + i]
+  const take = (at: number) => {
+    if (pixels[at] === from) next.push(at)
+  }
+  while (next.length) {
+    const at = next.pop()!
+    if (pixels[at] !== from) continue
+    pixels[at] = value
+    if (at % width > 0) take(at - 1)
+    if (at % width < width - 1) take(at + 1)
+    if (at >= width) take(at - width)
+    if (at < width * (height - 1)) take(at + width)
+  }
+}

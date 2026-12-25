@@ -40,7 +40,7 @@ export async function loadArea(name: string): Promise<Area> {
   // a painting made before the area changed size no longer fits
   const fitting = (mask: Mask | null) => (mask && mask.width === zoning.width && mask.height === zoning.height ? mask : null)
   const path = fitting(files.path ? maskFromImage(image(files.path)) : null)
-  const zones = fitting(files.terrain ? zonesFromImage(image(files.terrain)) : null) ?? zonesFromZoning(zoning)
+  const zones = (files.terrain ? zonesFromImage(image(files.terrain), zoning) : null) ?? zonesFromZoning(zoning)
   const vector = files.vector as Partial<Vector> | null
   const { edge, rugged, smooth } = vector ?? {}
   return {

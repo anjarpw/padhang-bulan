@@ -52,7 +52,7 @@ It works in steps, one tab each, all saved in the area's map folder:
 
 1. **Draw** the path as a bitmap, and save it to `path.gif`.
 2. **Vectorize** turns the saved bitmap into triangles, each walkable or not, and writes them to `path.json`. The painting is smoothed first and then made rugged, so the outline is jagged without following every wobble of the brush. With more smoothing, narrow paths can vanish.
-3. **Zoning** paints the kind of ground on the triangles: grass, sand, gravel, rock or water. `auto` leaves a face to the steepness chart, from the heights in `elevation.gif`. It starts with the sand and water of `zoning.gif`. The painting is kept by place in `terrain.gif`, so it survives vectorizing again, and each triangle's kind is written into `path.json`.
+3. **Zoning** paints the kind of ground on the triangles: grass, sand, gravel, rock or water. `auto` leaves a face to the steepness chart, from the heights in `elevation.gif`. It starts with the sand and water of `zoning.gif`. The paint bucket fills the whole connected piece of the path you click, or of the ground around it, over what was there, unless told to stop at other ground. The painting is kept by place in `terrain.gif`, so it survives vectorizing again, and each triangle's kind is written into `path.json`.
 4. **Elevation** is not built yet.
 
 The game doesn't use any of this yet: it still reads `zoning.gif` and `elevation.gif`.
