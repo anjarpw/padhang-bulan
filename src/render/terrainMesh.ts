@@ -22,7 +22,10 @@ const softened = (region: Region, x: number, z: number) =>
 
 /**
  * One smooth piece of ground: a vertex on every cell corner and one in every cell's middle, joined as
- * four triangles. Neighbouring pieces share edge points and normals, so no seams show.
+ * four triangles. Neighbouring pieces share edge points, normals and colours, so no seams show.
+ *
+ * The zoning only says which kind of ground is where. A corner is drawn in the average of the colours
+ * around it, and a middle in the average of its corners, so that painted edges are not jagged.
  */
 export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
   const { spec } = region
@@ -30,24 +33,23 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
   const nx = across + 1
   const corners = nx * (down + 1)
   const count = corners + across * down
-  const wide = nx + 2 * SPAN // extra corners on every side, to know the slope at the edges
-  const heights = new Float32Array(wide * (down + 1 + 2 * SPAN))
-  for (let j = 0; j < down + 1 + 2 * SPAN; j++) {
-    for (let i = 0; i < wide; i++) heights[j * wide + i] = softened(region, area.x + (i - SPAN) / DETAIL, area.z + (j - SPAN) / DETAIL)
+  const margin = SPAN + 1 // extra corners on every side: one to average colours with, and the rest for its slope
+  const wide = nx + 2 * margin
+  const heights = new Float32Array(wide * (down + 1 + 2 * margin))
+  for (let j = 0; j < down + 1 + 2 * margin; j++) {
+    for (let i = 0; i < wide; i++) heights[j * wide + i] = softened(region, area.x + (i - margin) / DETAIL, area.z + (j - margin) / DETAIL)
   }
+  const heightOf = (i: number, j: number) => heights[(j + margin) * wide + i + margin]
+  /** In levels per tile. */
+  const slopeOf = (i: number, j: number) => [
+    ((heightOf(i + SPAN, j) - heightOf(i - SPAN, j)) * DETAIL) / (2 * SPAN),
+    ((heightOf(i, j + SPAN) - heightOf(i, j - SPAN)) * DETAIL) / (2 * SPAN),
+  ]
 
   const [base, alt, high, rock] = [spec.colors.base, spec.colors.alt, spec.colors.high, spec.colors.rock].map((c) => new THREE.Color(c))
-  const positions = new Float32Array(count * 3)
-  const normals = new Float32Array(count * 3)
-  const colors = new Float32Array(count * 3)
-  const index: number[] = []
-  const normal = new THREE.Vector3()
   const color = new THREE.Color()
-  /** Puts vertex `n` at x, z, with slopes in levels per tile. */
-  const place = (n: number, x: number, z: number, h: number, dx: number, dz: number) => {
-    positions.set([x, h * LEVEL_HEIGHT, z], n * 3)
-    normal.set(-dx * LEVEL_HEIGHT * RELIEF, 1, -dz * LEVEL_HEIGHT * RELIEF).normalize().toArray(normals, n * 3)
-
+  /** The colour of the ground at one point by itself. */
+  const paint = (x: number, z: number, h: number, dx: number, dz: number) => {
     const wobble = Math.sin(x * 1.7 + z * 0.9) * 0.2 + Math.sin(z * 2.3 - x * 1.1) * 0.12 // ragged shores
     color.copy(base).lerp(alt, 0.5 + 0.5 * Math.sin(x * 0.37 + 2) * Math.sin(z * 0.41))
     color.lerp(high, smoothstep(...spec.paleBetween, h) * 0.8)
@@ -60,31 +62,49 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
     }
     // slopes facing the afternoon sun are warmer, the others cooler and darker
     const sunny = Math.max(-1, Math.min(1, (dx * 0.83 - dz * 0.55) * 0.9))
-    color.multiplyScalar(1 + sunny * 0.2)
-    color.toArray(colors, n * 3)
+    return color.multiplyScalar(1 + sunny * 0.2)
+  }
+  const painted = new Float32Array((nx + 2) * (down + 3) * 3) // every corner and one ring around them
+  const paintedAt = (i: number, j: number) => ((j + 1) * (nx + 2) + i + 1) * 3
+  for (let j = -1; j <= down + 1; j++) {
+    for (let i = -1; i <= across + 1; i++) paint(area.x + i / DETAIL, area.z + j / DETAIL, heightOf(i, j), ...(slopeOf(i, j) as [number, number])).toArray(painted, paintedAt(i, j))
   }
 
-  const slopes = new Float32Array(corners * 2) // of every corner, across and down, in levels per tile
+  const positions = new Float32Array(count * 3)
+  const normals = new Float32Array(count * 3)
+  const colors = new Float32Array(count * 3)
+  const index: number[] = []
+  const normal = new THREE.Vector3()
+  /** Puts vertex `n` at x, z, with slopes in levels per tile. */
+  const place = (n: number, x: number, z: number, h: number, dx: number, dz: number) => {
+    positions.set([x, h * LEVEL_HEIGHT, z], n * 3)
+    normal.set(-dx * LEVEL_HEIGHT * RELIEF, 1, -dz * LEVEL_HEIGHT * RELIEF).normalize().toArray(normals, n * 3)
+  }
+
+  const slopes = new Float32Array(corners * 2) // of every corner, across and down
   for (let j = 0; j <= down; j++) {
     for (let i = 0; i <= across; i++) {
-      const at = (j + SPAN) * wide + i + SPAN
       const n = j * nx + i
-      const dx = ((heights[at + SPAN] - heights[at - SPAN]) * DETAIL) / (2 * SPAN)
-      const dz = ((heights[at + SPAN * wide] - heights[at - SPAN * wide]) * DETAIL) / (2 * SPAN)
+      const [dx, dz] = slopeOf(i, j)
       slopes.set([dx, dz], n * 2)
-      place(n, area.x + i / DETAIL, area.z + j / DETAIL, heights[at], dx, dz)
+      place(n, area.x + i / DETAIL, area.z + j / DETAIL, heightOf(i, j), dx, dz)
+      for (const near of NEIGHBOURS) {
+        const from = paintedAt(i + near.dx * DETAIL, j + near.dz * DETAIL)
+        for (let c = 0; c < 3; c++) colors[n * 3 + c] += near.weight * painted[from + c]
+      }
     }
   }
   for (let j = 0; j < down; j++) {
     for (let i = 0; i < across; i++) {
-      const at = (j + SPAN) * wide + i + SPAN
-      const middle = (heights[at] + heights[at + 1] + heights[at + wide] + heights[at + wide + 1]) / 4
       const nw = j * nx + i
-      const x = corners + j * across + i
-      // the middle takes the slope of its corners, so that it is lit like them
-      const [dx, dz] = [0, 1].map((axis) => [nw, nw + 1, nw + nx, nw + nx + 1].reduce((sum, n) => sum + slopes[n * 2 + axis], 0) / 4)
-      place(x, area.x + (i + 0.5) / DETAIL, area.z + (j + 0.5) / DETAIL, middle, dx, dz)
       const [ne, se, sw] = [nw + 1, nw + nx + 1, nw + nx]
+      const x = corners + j * across + i
+      const around = [nw, ne, se, sw]
+      const middle = (heightOf(i, j) + heightOf(i + 1, j) + heightOf(i, j + 1) + heightOf(i + 1, j + 1)) / 4
+      // the middle takes the slope and the colour of its corners, so that it looks like them
+      const [dx, dz] = [0, 1].map((axis) => around.reduce((sum, n) => sum + slopes[n * 2 + axis], 0) / 4)
+      place(x, area.x + (i + 0.5) / DETAIL, area.z + (j + 0.5) / DETAIL, middle, dx, dz)
+      for (let c = 0; c < 3; c++) colors[x * 3 + c] = around.reduce((sum, n) => sum + colors[n * 3 + c], 0) / 4
       index.push(nw, x, ne, ne, x, se, se, x, sw, sw, x, nw)
     }
   }

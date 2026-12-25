@@ -1,4 +1,5 @@
 // @vitest-environment node
+import * as THREE from 'three'
 import type { Region } from '../world/map'
 import { LEVEL_HEIGHT } from '../world/terrain'
 import { buildGround } from './terrainMesh'
@@ -31,4 +32,17 @@ test('a whole step in the heights is drawn as a slope', () => {
   const position = buildGround(step, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('position')
   const levelAt = (x: number) => position.getY([...Array(position.count).keys()].find((n) => position.getX(n) === x && position.getZ(n) === 0)!) / LEVEL_HEIGHT
   expect([0, 0.5, 1].map(levelAt)).toEqual([0.25, 0.75, 1].map((h) => expect.closeTo(h)))
+})
+
+test('ground colours are averaged with their neighbours, so painted edges are not jagged', () => {
+  // flat, one colour, and sand painted hard from x = 0.5 on
+  const painted = { ...region, heightAt: () => 0, spec: { ...region.spec, sand: (x: number) => (x >= 0.5 ? 1 : 0) } } as unknown as Region
+  const g = buildGround(painted, { x: 0, z: 0, w: 1, d: 1 })
+  const [position, colors] = [g.getAttribute('position'), g.getAttribute('color')]
+  const redAt = (x: number, z: number) => colors.getX([...Array(position.count).keys()].find((n) => position.getX(n) === x && position.getZ(n) === z)!)
+  const mixed = (sand: number) => new THREE.Color(color).lerp(new THREE.Color(0xe0cd98), sand).r
+  for (const [x, sand] of [[0, 0.25], [0.5, 0.75], [1, 1]]) expect(redAt(x, 0.5)).toBeCloseTo(mixed(sand))
+  // the middle of a cell is between its corners, not the one colour painted there
+  expect(redAt(0.25, 0.25)).toBeCloseTo((redAt(0, 0) + redAt(0.5, 0) + redAt(0, 0.5) + redAt(0.5, 0.5)) / 4)
+  expect(redAt(0.75, 0.25)).toBeCloseTo((redAt(0.5, 0) + redAt(1, 0) + redAt(0.5, 0.5) + redAt(1, 0.5)) / 4)
 })
