@@ -1,9 +1,9 @@
 {
-  "0": "WorldView.ts",
+  "0": "terrain.ts",
   "1": "WorldView",
   "2": "index.ts",
   "3": "house-parts.mjs",
-  "4": "World.tsx",
+  "4": "WorldView.ts",
   "5": "groundMap.ts",
   "6": "make-trees.mjs",
   "7": "state.ts",
@@ -21,11 +21,14 @@
   "19": "Padhang Bulan",
   "20": "terrain/package.json",
   "21": "3D models",
-  "22": "@vitejs/plugin-react",
+  "22": "maps.ts",
   "23": "tsconfig.json",
   "24": "models.ts",
   "25": "plans.test.ts",
   "26": "trees.test.ts",
   "27": "GIF area maps: design",
-  "28": "vitest.config.ts"
+  "28": "vitest.config.ts",
+  "29": "compilerOptions",
+  "30": "compilerOptions",
+  "31": "editor/package.json"
 }
