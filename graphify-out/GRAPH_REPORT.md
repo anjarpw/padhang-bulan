@@ -1,28 +1,27 @@
 # Graph Report - terrain-vertices  (2026-12-25)
 
 ## Corpus Check
-- 94 files · ~53,112 words
+- 96 files · ~56,108 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 16 file(s) not represented in the graph (top: .glb 12, (none) 2, .css 2)
 
 ## Summary
-- 809 nodes · 1595 edges · 40 communities (37 shown, 3 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 25 edges (avg confidence: 0.85)
+- 832 nodes · 1661 edges · 37 communities (34 shown, 3 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 24 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e1234ab3`
+- Built from commit: `c953edd2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - vectorize.ts
-- WorldView.ts
 - index.ts
 - house-parts.mjs
 - World.tsx
-- pathMask.ts
-- WorldView
+- vectorize.test.ts
+- WorldView.ts
 - state.ts
 - package.json
 - File Structure
@@ -47,11 +46,9 @@
 - compilerOptions
 - compilerOptions
 - editor/package.json
-- Tile
 - groundMap.ts
 - src/App.tsx
 - heights.ts
-- grid.ts
 - files.ts
 - gif.ts
 - zones.ts
@@ -64,8 +61,8 @@
 5. `compilerOptions` - 19 edges
 6. `compilerOptions` - 18 edges
 7. `compilerOptions` - 18 edges
-8. `compilerOptions` - 16 edges
-9. `App()` - 15 edges
+8. `App()` - 16 edges
+9. `compilerOptions` - 16 edges
 10. `loadArea()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -83,35 +80,31 @@
 ## Import Cycles
 - None detected.
 
-## Communities (40 total, 3 thin omitted)
+## Communities (37 total, 3 thin omitted)
 
 ### Community 0 - "vectorize.ts"
-Cohesion: 0.07
-Nodes (40): Ground, painted(), randomFrom(), buildDetail(), COLOURS, Item, Kind, MATERIAL (+32 more)
-
-### Community 1 - "WorldView.ts"
-Cohesion: 0.16
-Nodes (16): Chunk, chunkLines(), GHOST, INSET, Item, line(), modelsIn(), NAMED (+8 more)
+Cohesion: 0.08
+Nodes (33): Ground, randomFrom(), COLOURS, Item, Kind, MATERIAL, randomAt(), scatterDetail() (+25 more)
 
 ### Community 2 - "index.ts"
-Cohesion: 0.06
-Nodes (52): Deck, Func, MapConfig, MapConfigTransition, ObjectDescription, Rectangle, SourceFile, areaConfigs() (+44 more)
+Cohesion: 0.07
+Nodes (44): Deck, Func, MapConfig, MapConfigTransition, ObjectDescription, Rectangle, SourceFile, areaConfigs() (+36 more)
 
 ### Community 3 - "house-parts.mjs"
 Cohesion: 0.05
 Nodes (71): noise(), pad(), Parts, png(), randomFrom(), writeGlb(), addItem(), bench() (+63 more)
 
 ### Community 4 - "World.tsx"
-Cohesion: 0.12
-Nodes (24): anglesOf(), cameraDistance(), cameraOffset(), deg(), Direction, directionOf(), GAME_CAMERA, GAME_DIRECTION (+16 more)
+Cohesion: 0.09
+Nodes (34): anglesOf(), cameraDistance(), cameraOffset(), deg(), Direction, directionOf(), GAME_CAMERA, GAME_DIRECTION (+26 more)
 
-### Community 5 - "pathMask.ts"
-Cohesion: 0.21
-Nodes (13): blankMask(), floodFill(), Mask, maskFromImage(), maskToGif(), stroke(), disc(), options (+5 more)
+### Community 5 - "vectorize.test.ts"
+Cohesion: 0.17
+Nodes (13): blankMask(), floodFill(), Mask, maskToGif(), stroke(), disc(), options, outline() (+5 more)
 
-### Community 6 - "WorldView"
-Cohesion: 0.13
-Nodes (10): CameraSettings, disposeObject(), onPlane(), setLine(), WorldView, Facing, PlacedObject, overlaps() (+2 more)
+### Community 6 - "WorldView.ts"
+Cohesion: 0.06
+Nodes (48): CameraSettings, disposeObject(), Chunk, chunkLines(), GHOST, INSET, Item, line() (+40 more)
 
 ### Community 7 - "state.ts"
 Cohesion: 0.14
@@ -201,57 +194,49 @@ Nodes (19): compilerOptions, allowArbitraryExtensions, allowImportingTsExtension
 Cohesion: 0.12
 Nodes (16): dependencies, @padhang/terrain, react, react-dom, three, @padhang/terrain, react, react-dom (+8 more)
 
-### Community 32 - "Tile"
-Cohesion: 0.40
-Nodes (3): deckLevel(), Region, Tile
-
 ### Community 33 - "groundMap.ts"
 Cohesion: 0.12
-Nodes (25): blend(), clamp(), dots(), GREY_STEP, GROUND_COLORS, groundFrom(), GroundImages, GroundType (+17 more)
+Nodes (23): blend(), clamp(), GREY_STEP, GROUND_COLORS, groundFrom(), GroundImages, GroundType, nearest() (+15 more)
 
 ### Community 34 - "src/App.tsx"
 Cohesion: 0.12
-Nodes (20): Counts, Layer, LAYERS, NONE, rgb(), STEPS, draw(), drawFaces() (+12 more)
+Nodes (19): Counts, Layer, LAYERS, NONE, rgb(), STEPS, draw(), drawFaces() (+11 more)
 
 ### Community 35 - "heights.ts"
-Cohesion: 0.25
-Nodes (14): darker(), ElevationView(), Props, flatHeights(), heightAt(), Heights, heightsToGif(), HIGHEST (+6 more)
-
-### Community 36 - "grid.ts"
-Cohesion: 0.23
-Nodes (11): Exit, Kind, MapObject, RegionId, FACINGS, Step, CHUNK, contains() (+3 more)
+Cohesion: 0.13
+Nodes (31): darker(), ElevationView(), LIT, Props, Props, tenths(), Tool, TOOLS (+23 more)
 
 ### Community 37 - "files.ts"
-Cohesion: 0.33
-Nodes (16): App(), ask(), base64(), image(), listAreas(), loadArea(), post(), round() (+8 more)
+Cohesion: 0.27
+Nodes (19): App(), ask(), base64(), image(), listAreas(), loadArea(), post(), round() (+11 more)
 
 ### Community 38 - "gif.ts"
 Cohesion: 0.23
 Nodes (10): greys, BASE, greys, Color, decodeGif(), encodeGif(), pack(), rowOrder() (+2 more)
 
 ### Community 39 - "zones.ts"
-Cohesion: 0.32
-Nodes (9): Image, faceColor(), hex(), KIND_COLORS, KINDS, rgb(), SLOPE_SHADES, [sand, rock] (+1 more)
+Cohesion: 0.30
+Nodes (8): KindSwatch(), faceColor(), hex(), KIND_COLORS, KINDS, rgb(), SLOPE_SHADES, [sand, rock]
 
 ## Knowledge Gaps
-- **324 isolated node(s):** `$schema`, `plugins`, `react/rules-of-hooks`, `react/only-export-components`, `name` (+319 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 366 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **330 isolated node(s):** `$schema`, `plugins`, `react/rules-of-hooks`, `react/only-export-components`, `name` (+325 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 374 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `tree()` connect `house-parts.mjs` to `index.ts`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
-- **Why does `inside()` connect `house-parts.mjs` to `index.ts`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `tree()` connect `house-parts.mjs` to `World.tsx`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `inside()` connect `house-parts.mjs` to `World.tsx`?**
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **Why does `vitest` connect `models.ts` to `World.test.tsx`, `package.json`, `state.ts`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **What connects `$schema`, `plugins`, `react/rules-of-hooks` to the rest of the system?**
-  _324 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _330 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `vectorize.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06599326599326599 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08115942028985507 - nodes in this community are weakly interconnected._
 - **Should `index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.05706760316066725 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06957047791893527 - nodes in this community are weakly interconnected._
 - **Should `house-parts.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.050980392156862744 - nodes in this community are weakly interconnected._
