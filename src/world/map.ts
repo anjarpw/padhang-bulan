@@ -17,6 +17,8 @@ export type RegionSpec = {
   waterLevel?: (x: number, z: number) => number
   /** How much a point belongs to sand, from 0 to 1. */
   sand?: (x: number, z: number) => number
+  /** Nothing grows here, so only stones lie on the slopes. */
+  bare?: boolean
   /** Grass gets paler between these two levels. */
   paleBetween: [number, number]
   colors: { base: number; alt: number; high: number; slopes?: readonly number[] } // `slopes` replaces the steepness chart

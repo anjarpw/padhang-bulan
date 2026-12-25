@@ -7,6 +7,7 @@ import { cameraDistance, cameraOffset, GAME_CAMERA, type CameraSettings } from '
 import { loadModel, MODELED } from './assets'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
+import { buildDetail, scatterDetail } from './scatter'
 import { buildGround, buildWater, contourPoints, DETAIL } from './terrainMesh'
 
 export type Mode = 'game' | 'debug'
@@ -21,7 +22,7 @@ const NAMED = new Set(['house', 'deck', 'cave', 'bed', 'table', 'stove', 'rug'])
 const INSET = { size: 0.3, margin: 16 }
 
 /** Ground is built the first time it is needed. */
-type Chunk = { area: Rect; ground: THREE.Mesh | null; water: THREE.Mesh | null }
+type Chunk = { area: Rect; ground: THREE.Mesh | null; water: THREE.Mesh | null; detail: THREE.InstancedMesh[] }
 type Point = { x: number; y: number; z: number }
 type Item = { data: PlacedObject; model: THREE.Group | null; ghost: THREE.LineSegments | null; visible: boolean }
 const GHOST = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1))
@@ -125,6 +126,7 @@ export class WorldView {
     for (const c of this.chunks) {
       c.ground?.geometry.dispose()
       c.water?.geometry.dispose()
+      for (const mesh of c.detail) mesh.dispose()
     }
     for (const i of this.items) if (i.model) disposeObject(i.model)
     this.clearLines()
@@ -136,7 +138,7 @@ export class WorldView {
     for (let x = land.x; x < land.x + land.w; x += CHUNK) {
       for (let z = land.z; z < land.z + land.d; z += CHUNK) {
         const area = { x, z, w: Math.min(CHUNK, land.x + land.w - x), d: Math.min(CHUNK, land.z + land.d - z) }
-        this.chunks.push({ area, ground: null, water: null })
+        this.chunks.push({ area, ground: null, water: null, detail: [] })
       }
     }
     this.items = region.objects.map((data) => ({ data, model: null, ghost: null, visible: false }))
@@ -216,6 +218,8 @@ export class WorldView {
     dots.raycast = () => {} // a click has to hit the ground, not a dot
     c.ground.add(dots)
     this.world.add(c.ground)
+    c.detail = buildDetail(scatterDetail(this.region, c.area))
+    for (const mesh of c.detail) this.world.add(mesh)
     const surface = buildWater(this.region, c.area)
     if (surface) {
       c.water = new THREE.Mesh(surface, this.water)
@@ -375,6 +379,7 @@ export class WorldView {
       const loaded = overlaps(c.area, area)
       c.ground.visible = loaded || debug
       c.ground.material = loaded ? this.near : this.far
+      for (const mesh of c.detail) mesh.visible = loaded // too small to show on the far land of the map
       if (c.water) {
         c.water.visible = c.ground.visible
         c.water.material = loaded ? this.water : this.farWater
