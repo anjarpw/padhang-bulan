@@ -1,8 +1,8 @@
 {
   "0": "index.ts",
-  "1": "WorldView",
+  "1": "WorldView.ts",
   "2": "house-parts.mjs",
-  "3": "WorldView.ts",
+  "3": "World.tsx",
   "4": "state.ts",
   "5": "compilerOptions",
   "6": "make-bagus.mjs",
@@ -23,7 +23,6 @@
   "21": "3D models",
   "22": "@vitejs/plugin-react",
   "23": "tsconfig.json",
-  "24": "terrain.ts",
-  "26": "map.test.ts",
+  "24": "terrainMesh.ts",
   "27": "GIF area maps: design"
 }
