@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/render/terrainMesh.ts": {
-    "mtime": 1798170229.8569622,
-    "seen": 1798170691.177472,
-    "ast_hash": "385252ff60e9342baf4010eda2f8a692",
+    "mtime": 1798172375.7986424,
+    "seen": 1798172523.6079707,
+    "ast_hash": "0118da4ebcbb705f0e4f0f9943359dde",
     "semantic_hash": ""
   },
   "src/test-setup.ts": {
@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "src/world/regions/bukit.ts": {
-    "mtime": 1798168843.3807557,
-    "seen": 1798170691.177513,
-    "ast_hash": "1780cdd705400af5d7e9b04ee6cb9997",
+    "mtime": 1798172375.800591,
+    "seen": 1798172523.6080031,
+    "ast_hash": "20c2773408122b3ebaad84d0ef75b90b",
     "semantic_hash": ""
   },
   "src/world/regions/desa.ts": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "src/world/regions/hutan.ts": {
-    "mtime": 1798168843.4016938,
-    "seen": 1798170691.1775186,
-    "ast_hash": "1e8b4c1ac27116035d8c526b6eafe206",
+    "mtime": 1798172375.8015964,
+    "seen": 1798172523.6080074,
+    "ast_hash": "e073b5c1effcb92d03e9149b09e047f2",
     "semantic_hash": ""
   },
   "src/world/regions/index.ts": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "src/world/regions/lembah.ts": {
-    "mtime": 1798168843.4121046,
-    "seen": 1798170691.1775222,
-    "ast_hash": "95feae3c3a628814c0c646d264653892",
+    "mtime": 1798172375.8015964,
+    "seen": 1798172523.6080103,
+    "ast_hash": "ea0063266529ad8bd5158e7cc701b6b5",
     "semantic_hash": ""
   },
   "src/world/regions/pantai.ts": {
@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "src/render/terrainMesh.test.ts": {
-    "mtime": 1798170173.3629932,
-    "seen": 1798170691.1774695,
-    "ast_hash": "66057c15c0d33a019031bfded6115f7c",
+    "mtime": 1798172346.6448753,
+    "seen": 1798172523.607968,
+    "ast_hash": "95441e073dfaa38e169a2d3e5c7dcf6e",
     "semantic_hash": ""
   },
   "tools/corner-maps.mjs": {
