@@ -14,6 +14,7 @@ npm run dev
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the game with live reload |
+| `npm run dev:editor` | Starts the terrain editor |
 | `npm test` | Runs the tests |
 | `npm run typecheck` | Checks types |
 | `npm run make:bagus`, `npm run make:plans`, `npm run make:trees` | Build the models in `apps/game/public/models` again from the scripts in `apps/game/tools` |
@@ -41,11 +42,20 @@ Each area is drawn by the images in `apps/game/public/maps/<area>`. Edit them in
 
 Which images an area uses, and where the houses, bridges and the dermaga stand, is in `apps/game/src/world/areas.ts`, as a `MapConfig` from `apps/game/src/render/mapConfig.ts`. Doors and paths between areas are still in `apps/game/src/world/regions`.
 
+## Terrain editor
+
+`npm run dev:editor` opens it at http://localhost:5180. It only works through this dev server, which reads and writes the game's map folders.
+
+So far it paints the path: white is where you can walk, black is the rest. The wheel zooms, the middle button drags the map and the right button paints black. "Show triangles" turns the painting into rugged triangles, each walkable or not.
+
+Save writes `path.gif` (the painting) and `path.json` (triangle size and ruggedness) in the area's map folder. The triangles themselves aren't saved: `vectorize` in `packages/terrain` makes the same ones from those two files every time. The game doesn't use them yet.
+
 ## Structure
 
 The repository is a set of npm workspaces. Run the commands above from its root.
 
 - `packages/terrain`: what the game and the terrain editor share: the map images, the ground built from them, its colors, and the scatter on its slopes
+- `apps/editor`: the terrain editor
 - `apps/game`: the game. The folders below are in it
 - `src/game`: game rules in plain TypeScript, with no React, Three.js or model code
 - `src/world`: walking rules, ground height, and the 56x56 visible area

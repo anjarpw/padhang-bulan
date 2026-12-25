@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @padhang/game --",
+    "dev:editor": "npm run dev -w @padhang/editor --",
     "build": "tsc -b && npm run build --workspaces --if-present",
     "preview": "npm run preview -w @padhang/game --",
     "test": "npm run test --workspaces --if-present",

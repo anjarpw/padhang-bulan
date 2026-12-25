@@ -9,6 +9,12 @@
     },
     {
       "path": "./packages/terrain/tsconfig.json"
+    },
+    {
+      "path": "./apps/editor/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/editor/tsconfig.node.json"
     }
   ]
 }
