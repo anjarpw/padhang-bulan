@@ -2,12 +2,12 @@
 import * as THREE from 'three'
 import type { Region } from '../world/map'
 import { LEVEL_HEIGHT } from '../world/terrain'
-import { buildGround } from './terrainMesh'
+import { buildGround, SLOPE_SHADES } from './terrainMesh'
 
 const color = 0x808080
 const region = {
   heightAt: (x: number, z: number) => x * 2 + z,
-  spec: { colors: { base: color, alt: color, high: color, rock: color }, paleBetween: [50, 60] },
+  spec: { colors: { base: color, alt: color, high: color }, paleBetween: [50, 60] },
 } as unknown as Region
 
 test('each half unit cell is four triangles from its sides to its middle', () => {
@@ -47,18 +47,18 @@ test('ground colours are averaged with their neighbours, so painted edges are no
   expect(redAt(0.75, 0.25)).toBeCloseTo((redAt(0.5, 0) + redAt(1, 0) + redAt(0.5, 0.5) + redAt(1, 0.5)) / 4)
 })
 
-test('grass goes from green to dark green, brown and dark brown as the ground gets steeper', () => {
-  const [green, brown] = [0x80b050, 0x94704a]
-  const spec = { colors: { base: green, alt: green, high: green, rock: brown }, paleBetween: [50, 60] }
-  /** The colour of an even slope, in levels per tile. */
-  const at = (slope: number) => {
+test('the ground is coloured by its steepness, rise over run', () => {
+  const green = 0x80b050
+  const spec = { colors: { base: green, alt: green, high: green }, paleBetween: [50, 60] }
+  /** The balance of red, green and blue, which the sunlight on a slope leaves alone. */
+  const balance = (r: number, g: number, b: number) => [r, g, b].map((v) => v / (r + g + b))
+  const at = (percent: number) => {
+    const slope = percent / 100 / LEVEL_HEIGHT // levels per tile
     const colors = buildGround({ heightAt: (_x: number, z: number) => z * slope, spec } as unknown as Region, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('color')
-    return { red: colors.getX(4), green: colors.getY(4) }
+    return balance(colors.getX(4), colors.getY(4), colors.getZ(4))
   }
-  const [flat, gentle, steep, cliff] = [0, 0.8, 1.45, 2.6].map(at)
-  expect(gentle.green).toBeGreaterThan(gentle.red) // still grass
-  expect(gentle.green).toBeLessThan(flat.green * 0.75) // but darker
-  expect(steep.red).toBeGreaterThan(steep.green) // brown
-  expect(cliff.red).toBeGreaterThan(cliff.green)
-  expect(cliff.red).toBeLessThan(steep.red * 0.75) // dark brown
+  const shade = (hex: number) => balance(...new THREE.Color(hex).toArray() as [number, number, number]).map((v) => expect.closeTo(v, 3))
+  const [darkGreen, sandy, earth, gray] = SLOPE_SHADES
+  const chart = [[0, green], [7, green], [13, darkGreen], [34, darkGreen], [47, sandy], [68, sandy], [95, earth], [170, earth], [240, gray]]
+  for (const [percent, hex] of chart) expect([percent, at(percent)]).toEqual([percent, shade(hex)])
 })

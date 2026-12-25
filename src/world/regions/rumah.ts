@@ -11,7 +11,7 @@ function house(id: RegionId, name: string, outside: Tile): AreaInfo {
     margin: 0,
     start: { x: 4, z: 7 },
     paleBetween: [0, 1],
-    colors: { base: 0xb98a58, alt: 0xb08150, high: 0xb98a58, rock: 0xb98a58 },
+    colors: { base: 0xb98a58, alt: 0xb08150, high: 0xb98a58 },
     light: { sky: 0x1b1a24, sun: 1.6, ambient: 1.5 },
     exits: [{ area: { x: 4, z: 8, w: 1, d: 1 }, to: 'desa', at: outside, facing: 'S' }],
   }

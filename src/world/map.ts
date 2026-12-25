@@ -19,7 +19,7 @@ export type RegionSpec = {
   sand?: (x: number, z: number) => number
   /** Grass gets paler between these two levels. */
   paleBetween: [number, number]
-  colors: { base: number; alt: number; high: number; rock: number }
+  colors: { base: number; alt: number; high: number; slopes?: readonly number[] } // `slopes` replaces the steepness chart
   light: { sky: number; sun: number; ambient: number; lantern?: boolean }
   objects: MapObject[]
   exits: Exit[]

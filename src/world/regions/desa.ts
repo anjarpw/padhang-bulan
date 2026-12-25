@@ -16,7 +16,7 @@ export const desa: AreaInfo = {
   margin: 30,
   start: { x: 56, z: 47 },
   paleBetween: [16, 30],
-  colors: { base: 0x83b058, alt: 0xa4bf68, high: 0xc3c884, rock: 0x94775a },
+  colors: { base: 0x83b058, alt: 0xa4bf68, high: 0xc3c884 },
   light: { sky: 0xbfe3ef, sun: 2.2, ambient: 1.5 },
   exits: [
     { area: { x: -20, z: 48, w: 1, d: 2 }, to: 'hutan', at: { x: 58, z: 30 }, facing: 'W' },

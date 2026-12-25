@@ -7,7 +7,7 @@ export const bukit: AreaInfo = {
   margin: 30,
   start: { x: 30, z: 58 },
   paleBetween: [28, 52],
-  colors: { base: 0x8aae5a, alt: 0xa9b965, high: 0xcfc68e, rock: 0x94704a },
+  colors: { base: 0x8aae5a, alt: 0xa9b965, high: 0xcfc68e },
   light: { sky: 0xc9dff0, sun: 2.4, ambient: 1.45 },
   exits: [
     { area: { x: 29, z: 59, w: 2, d: 1 }, to: 'desa', at: { x: 35, z: 1 }, facing: 'S' },

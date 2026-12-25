@@ -10,11 +10,10 @@ const SPAN = 2
 const RELIEF = 2.2 // slopes are lit as if they were steeper, because the camera looks down on them
 const SAND = new THREE.Color(0xe0cd98)
 const RIVERBED = new THREE.Color(0x6f7f66)
-/** Each shade fades in between two slopes, in levels per tile. Bagus can climb one level per tile. */
-const DARK_GREEN = [0.25, 0.7] as const
-const BROWN = [0.95, 1.35] as const
-const DARK_BROWN = [1.6, 2.2] as const
-const DARKEN = 0.55 // how much of its light a dark shade keeps
+/** The colours of ground that is not flat: dark green, sandy brown, earthy dark brown and rocky gray. */
+export const SLOPE_SHADES = [0x3f6b2a, 0xc49a5a, 0x5c3d24, 0x8d8d92] as const
+/** Where each of them begins, as rise over run: 10%, 40%, 80% and 200%. */
+const STEEPNESS = [0.1, 0.4, 0.8, 2]
 
 const NEIGHBOURS = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ dx: i / DETAIL, dz: j / DETAIL, weight: ((2 - Math.abs(i)) * (2 - Math.abs(j))) / 16 })))
 
@@ -51,20 +50,20 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
     ((heightOf(i, j + SPAN) - heightOf(i, j - SPAN)) * DETAIL) / (2 * SPAN),
   ]
 
-  const [base, alt, high, rock] = [spec.colors.base, spec.colors.alt, spec.colors.high, spec.colors.rock].map((c) => new THREE.Color(c))
-  const [darkGrass, darkRock] = [new THREE.Color(), rock.clone().multiplyScalar(DARKEN)]
+  const [base, alt, high] = [spec.colors.base, spec.colors.alt, spec.colors.high].map((c) => new THREE.Color(c))
+  const shades = (spec.colors.slopes ?? SLOPE_SHADES).map((c) => new THREE.Color(c))
   const color = new THREE.Color()
   /** The colour of the ground at one point by itself. */
   const paint = (x: number, z: number, h: number, dx: number, dz: number) => {
     const wobble = Math.sin(x * 1.7 + z * 0.9) * 0.2 + Math.sin(z * 2.3 - x * 1.1) * 0.12 // ragged shores
     color.copy(base).lerp(alt, 0.5 + 0.5 * Math.sin(x * 0.37 + 2) * Math.sin(z * 0.41))
-    color.lerp(high, smoothstep(...spec.paleBetween, h) * 0.8)
-    // grass shows how steep it is: green, then dark green, then brown where Bagus can't climb, then dark brown
-    const slope = Math.hypot(dx, dz)
-    color.lerp(darkGrass.copy(color).multiplyScalar(DARKEN), smoothstep(...DARK_GREEN, slope))
-    if (spec.sand) color.lerp(SAND, spec.sand(x, z))
-    color.lerp(rock, smoothstep(...BROWN, slope))
-    color.lerp(darkRock, smoothstep(...DARK_BROWN, slope))
+    color.lerp(high, smoothstep(...spec.paleBetween, h) * 0.35) // only a little, so that flat ground stays green
+    // the steepness chart, with a short fade at each limit so that the edges are not jagged
+    const steepness = Math.hypot(dx, dz) * LEVEL_HEIGHT // levels per tile to rise over run
+    const reached = STEEPNESS.map((from) => smoothstep(from * 0.9, from * 1.1, steepness))
+    color.lerp(shades[0], reached[0])
+    if (spec.sand) color.lerp(SAND, spec.sand(x, z)) // painted sand stays sand until it gets steeper still
+    for (let n = 1; n < shades.length; n++) color.lerp(shades[n], reached[n])
     if (spec.water) {
       const inside = spec.water(x, z)
       color.lerp(RIVERBED, smoothstep(0.3, 1.2, inside + wobble * 0.5))
