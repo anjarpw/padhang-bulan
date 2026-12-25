@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798186795.6021192,
-    "seen": 1798187026.786891,
-    "ast_hash": "c8b6c3a41d63e03390bc6e910dbada7e",
+    "mtime": 1798188243.1286085,
+    "seen": 1798188492.1333218,
+    "ast_hash": "d38654dc3ef44cc29a529db47639bdfd",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-25-village-conversation.md": {
@@ -708,9 +708,9 @@
     "semantic_hash": ""
   },
   "apps/editor/src/ElevationView.tsx": {
-    "mtime": 1798186617.162436,
-    "seen": 1798187026.7866735,
-    "ast_hash": "4848bad1e10623e21c429e5f8db215d6",
+    "mtime": 1798188243.1195893,
+    "seen": 1798188492.1330943,
+    "ast_hash": "2dcbfd11e6f1703a19e023e8798ac6dd",
     "semantic_hash": ""
   },
   "apps/editor/src/MapView.tsx": {
@@ -744,9 +744,9 @@
     "semantic_hash": ""
   },
   "apps/editor/src/useElevation.tsx": {
-    "mtime": 1798186795.563099,
-    "seen": 1798187026.786694,
-    "ast_hash": "f53bb0d448a881d67d9140a282cc2a0e",
+    "mtime": 1798188243.121608,
+    "seen": 1798188492.1331162,
+    "ast_hash": "ed7028528a9ea3290f46b9464be25a29",
     "semantic_hash": ""
   }
 }

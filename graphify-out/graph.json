@@ -495,7 +495,7 @@
       "file_type": "code",
       "norm_label": "props",
       "source_file": "apps/editor/src/useElevation.tsx",
-      "source_location": "L14"
+      "source_location": "L13"
     },
     {
       "id": "apps_editor_src_useelevation_tool",
@@ -2692,7 +2692,7 @@
       "file_type": "code",
       "norm_label": "elevationview()",
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L37"
+      "source_location": "L38"
     },
     {
       "id": "apps_editor_src_elevationview_lit",
@@ -2704,7 +2704,7 @@
       "file_type": "code",
       "norm_label": "lit",
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L33"
+      "source_location": "L34"
     },
     {
       "id": "apps_editor_src_useelevation_tenths",
@@ -2716,7 +2716,7 @@
       "file_type": "code",
       "norm_label": "tenths()",
       "source_file": "apps/editor/src/useElevation.tsx",
-      "source_location": "L24"
+      "source_location": "L23"
     },
     {
       "id": "apps_editor_src_useelevation_useelevation",
@@ -2728,7 +2728,7 @@
       "file_type": "code",
       "norm_label": "useelevation()",
       "source_file": "apps/editor/src/useElevation.tsx",
-      "source_location": "L26"
+      "source_location": "L25"
     },
     {
       "id": "packages_terrain_src_heights_brushcover",
@@ -9977,7 +9977,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L105",
+      "source_location": "L106",
       "weight": 1.0
     },
     {
@@ -9989,7 +9989,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L171",
+      "source_location": "L176",
       "weight": 1.0
     },
     {
@@ -10001,7 +10001,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L172",
+      "source_location": "L177",
       "weight": 1.0
     },
     {
@@ -10013,7 +10013,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L90",
+      "source_location": "L91",
       "weight": 1.0
     },
     {
@@ -10025,7 +10025,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L90",
+      "source_location": "L91",
       "weight": 1.0
     },
     {
@@ -10037,7 +10037,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L91",
+      "source_location": "L92",
       "weight": 1.0
     },
     {
@@ -10481,7 +10481,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/editor/src/useElevation.tsx",
-      "source_location": "L83",
+      "source_location": "L75",
       "weight": 1.0
     },
     {
@@ -21665,7 +21665,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L35",
+      "source_location": "L36",
       "weight": 1.0
     },
     {
@@ -21676,7 +21676,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/editor/src/ElevationView.tsx",
-      "source_location": "L37",
+      "source_location": "L38",
       "weight": 1.0
     },
     {
@@ -21885,7 +21885,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/editor/src/useElevation.tsx",
-      "source_location": "L14",
+      "source_location": "L13",
       "weight": 1.0
     },
     {
@@ -21896,7 +21896,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/editor/src/useElevation.tsx",
-      "source_location": "L24",
+      "source_location": "L23",
       "weight": 1.0
     },
     {
@@ -21907,7 +21907,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/editor/src/useElevation.tsx",
-      "source_location": "L26",
+      "source_location": "L25",
       "weight": 1.0
     },
     {
@@ -28943,5 +28943,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "c953edd251cb0d5a040cef7227aa7639ccff02e1"
+  "built_at_commit": "86ba4bf5b959a518ae15860c8e237624fdb5d568"
 }
