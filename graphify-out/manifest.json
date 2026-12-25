@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798180132.902889,
-    "seen": 1798180283.8051126,
-    "ast_hash": "95da55af576d7c9124b1a0062803b75b",
+    "mtime": 1798181140.2494519,
+    "seen": 1798181547.5691154,
+    "ast_hash": "0cf060b3635a39262a0a534317d4b887",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-25-village-conversation.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "packages/terrain/src/terrainMesh.ts": {
-    "mtime": 1798178314.361902,
-    "seen": 1798178619.30383,
-    "ast_hash": "f9cbe3e7208e0f0dd04c413cf632ac3d",
+    "mtime": 1798181048.003075,
+    "seen": 1798181547.5691023,
+    "ast_hash": "96ed29acfb0499808cee298182a272d4",
     "semantic_hash": ""
   },
   "packages/terrain/tsconfig.json": {
@@ -606,39 +606,39 @@
     "semantic_hash": ""
   },
   "apps/editor/server/areaFiles.ts": {
-    "mtime": 1798180132.8695447,
-    "seen": 1798180283.8049703,
-    "ast_hash": "f00d9f6aec16b856fbb6f470fc659c55",
+    "mtime": 1798181048.0040674,
+    "seen": 1798181547.5689876,
+    "ast_hash": "fdd941031d0cff645bb56e5b5b37508b",
     "semantic_hash": ""
   },
   "apps/editor/server/maps.test.ts": {
-    "mtime": 1798180066.4599905,
-    "seen": 1798180283.8049734,
-    "ast_hash": "0982d354685bb6b7b6536b7b902c65d9",
+    "mtime": 1798181048.0040674,
+    "seen": 1798181547.56899,
+    "ast_hash": "71850aa57309957d9fdfae83d3f18847",
     "semantic_hash": ""
   },
   "apps/editor/server/maps.ts": {
-    "mtime": 1798180132.8976648,
-    "seen": 1798180283.8049762,
-    "ast_hash": "41c491a10fa7dd81919eec541f214a0d",
+    "mtime": 1798181048.0040674,
+    "seen": 1798181547.5689921,
+    "ast_hash": "197dc64dc7b747006eaa929f00fb8fea",
     "semantic_hash": ""
   },
   "apps/editor/src/App.tsx": {
-    "mtime": 1798180132.9006307,
-    "seen": 1798180283.8049781,
-    "ast_hash": "8c196eab05577a1dad3c7f8d1ea36e4b",
+    "mtime": 1798181435.2213786,
+    "seen": 1798181547.5689943,
+    "ast_hash": "272b8ac836762b2d829374efefb45333",
     "semantic_hash": ""
   },
   "apps/editor/src/draw.ts": {
-    "mtime": 1798180132.8985927,
-    "seen": 1798180283.8049798,
-    "ast_hash": "4846bbeb7945327cca4732462bf8808b",
+    "mtime": 1798181357.6022167,
+    "seen": 1798181547.568996,
+    "ast_hash": "e4959beb20c7f46bcecd29659b2baf65",
     "semantic_hash": ""
   },
   "apps/editor/src/files.ts": {
-    "mtime": 1798180132.8985927,
-    "seen": 1798180283.804981,
-    "ast_hash": "03b77e13fa4eb7fc94e47e494b156cc5",
+    "mtime": 1798181139.2518556,
+    "seen": 1798181547.5689976,
+    "ast_hash": "c50e128db4d898563e82bb75932fa145",
     "semantic_hash": ""
   },
   "apps/editor/src/main.tsx": {
@@ -672,9 +672,9 @@
     "semantic_hash": ""
   },
   "packages/terrain/src/pathMask.ts": {
-    "mtime": 1798178704.3977401,
-    "seen": 1798179399.3699644,
-    "ast_hash": "182227213f99eb8ac35013e5f3cfebef",
+    "mtime": 1798181195.728322,
+    "seen": 1798181547.569094,
+    "ast_hash": "c216c7b73799f275bc0ef1329b2d4c49",
     "semantic_hash": ""
   },
   "packages/terrain/src/vectorize.test.ts": {
@@ -693,6 +693,18 @@
     "mtime": 1798178798.8825798,
     "seen": 1798179399.3700109,
     "ast_hash": "8d582c6d75491ba79cc5ab7cecfcce99",
+    "semantic_hash": ""
+  },
+  "packages/terrain/src/zones.test.ts": {
+    "mtime": 1798181427.5769544,
+    "seen": 1798181547.5691078,
+    "ast_hash": "9cf63887ce9bc3cd19f7a6ad0c8a211a",
+    "semantic_hash": ""
+  },
+  "packages/terrain/src/zones.ts": {
+    "mtime": 1798181435.2213786,
+    "seen": 1798181547.5691094,
+    "ast_hash": "4ac0c855f6b60a030c87ac3850dca546",
     "semantic_hash": ""
   }
 }
