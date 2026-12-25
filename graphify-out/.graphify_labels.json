@@ -1,6 +1,6 @@
 {
   "0": "index.ts",
-  "1": "WorldView.ts",
+  "1": "WorldView",
   "2": "house-parts.mjs",
   "3": "World.tsx",
   "4": "state.ts",
@@ -9,7 +9,7 @@
   "7": "compilerOptions",
   "8": "package.json",
   "9": "File Structure",
-  "10": "models.ts",
+  "10": "WorldView.ts",
   "11": "plans.test.ts",
   "12": "devDependencies",
   "13": "make-trees.mjs",
@@ -24,5 +24,6 @@
   "22": "house.test.ts",
   "23": "tsconfig.json",
   "24": "layout.ts",
+  "25": "map.test.ts",
   "27": "GIF area maps: design"
 }

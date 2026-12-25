@@ -127,50 +127,11 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "camerasettings",
       "source_file": "src/render/camera.ts",
       "source_location": "L1"
-    },
-    {
-      "id": "src_render_worldview_chunk",
-      "label": "Chunk",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "chunk",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L24"
-    },
-    {
-      "id": "src_render_worldview_item",
-      "label": "Item",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "item",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L26"
-    },
-    {
-      "id": "src_render_worldview_point",
-      "label": "Point",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "point",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L25"
     },
     {
       "id": "src_render_worldview_worldview",
@@ -179,7 +140,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "worldview",
       "source_file": "src/render/WorldView.ts",
@@ -192,7 +153,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "tile",
       "source_file": "src/world/grid.ts",
@@ -205,7 +166,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "facing",
       "source_file": "src/world/layout.ts",
@@ -218,7 +179,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "region",
       "source_file": "src/world/map.ts",
@@ -231,7 +192,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "model",
       "source_file": "src/render/assets.ts",
@@ -244,7 +205,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "gltf",
       "source_file": "src/render/bagus.test.ts",
@@ -257,7 +218,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "character",
       "source_file": "src/render/Character.ts",
@@ -270,11 +231,50 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "vec",
       "source_file": "src/render/models.ts",
       "source_location": "L22"
+    },
+    {
+      "id": "src_render_worldview_chunk",
+      "label": "Chunk",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "chunk",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L24"
+    },
+    {
+      "id": "src_render_worldview_item",
+      "label": "Item",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "item",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "src_render_worldview_point",
+      "label": "Point",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "point",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L25"
     },
     {
       "id": "src_world_map_placedobject",
@@ -283,7 +283,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "placedobject",
       "source_file": "src/world/map.ts",
@@ -339,7 +339,7 @@
       "file_type": "code",
       "norm_label": "groundimages",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L15"
+      "source_location": "L18"
     },
     {
       "id": "src_world_groundmap_groundtype",
@@ -352,7 +352,7 @@
       "file_type": "code",
       "norm_label": "groundtype",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L11"
+      "source_location": "L14"
     },
     {
       "id": "src_world_groundmap_point",
@@ -365,7 +365,7 @@
       "file_type": "code",
       "norm_label": "point",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L14"
+      "source_location": "L17"
     },
     {
       "id": "src_world_grid_rect",
@@ -628,6 +628,18 @@
       "source_location": "L1"
     },
     {
+      "id": "src_main_read",
+      "label": "read()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 0,
+      "community_name": "index.ts",
+      "file_type": "code",
+      "norm_label": "read()",
+      "source_file": "src/main.tsx",
+      "source_location": "L7"
+    },
+    {
       "id": "src_world_areas_areaconfigs",
       "label": "areaConfigs()",
       "_callable": true,
@@ -805,7 +817,7 @@
       "file_type": "code",
       "norm_label": "dots()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L84"
+      "source_location": "L88"
     },
     {
       "id": "src_world_groundmap_scattered",
@@ -817,7 +829,7 @@
       "file_type": "code",
       "norm_label": "scattered()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L94"
+      "source_location": "L98"
     },
     {
       "id": "src_world_regions_index_loadmaps",
@@ -849,119 +861,11 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "disposeobject()",
       "source_file": "src/render/models.ts",
       "source_location": "L194"
-    },
-    {
-      "id": "src_render_terrainmesh_buildwater",
-      "label": "buildWater()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "buildwater()",
-      "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L67"
-    },
-    {
-      "id": "src_render_terrainmesh_contourpoints",
-      "label": "contourPoints()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "contourpoints()",
-      "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L86"
-    },
-    {
-      "id": "src_render_worldview_chunklines",
-      "label": "chunkLines()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "chunklines()",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L455"
-    },
-    {
-      "id": "src_render_worldview_line",
-      "label": "line()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "line()",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L442"
-    },
-    {
-      "id": "src_render_worldview_modelsin",
-      "label": "modelsIn()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "modelsin()",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L420"
-    },
-    {
-      "id": "src_render_worldview_onplane",
-      "label": "onPlane()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "onplane()",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L432"
-    },
-    {
-      "id": "src_render_worldview_outline",
-      "label": "outline()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "outline()",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L464"
-    },
-    {
-      "id": "src_render_worldview_overlaymaterial",
-      "label": "overlayMaterial()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "overlaymaterial()",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L438"
-    },
-    {
-      "id": "src_render_worldview_segments",
-      "label": "segments()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "segments()",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L485"
     },
     {
       "id": "src_render_worldview_setline",
@@ -969,7 +873,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "setline()",
       "source_file": "src/render/WorldView.ts",
@@ -981,7 +885,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "steepedges()",
       "source_file": "src/render/WorldView.ts",
@@ -993,7 +897,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".addlines()",
       "source_file": "src/render/WorldView.ts",
@@ -1005,7 +909,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".build()",
       "source_file": "src/render/WorldView.ts",
@@ -1017,7 +921,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".cameracorners()",
       "source_file": "src/render/WorldView.ts",
@@ -1029,7 +933,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".clearlines()",
       "source_file": "src/render/WorldView.ts",
@@ -1041,7 +945,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".constructor()",
       "source_file": "src/render/WorldView.ts",
@@ -1053,7 +957,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".dispose()",
       "source_file": "src/render/WorldView.ts",
@@ -1065,7 +969,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".draw()",
       "source_file": "src/render/WorldView.ts",
@@ -1077,7 +981,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".drawlabels()",
       "source_file": "src/render/WorldView.ts",
@@ -1089,7 +993,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".fetchmodel()",
       "source_file": "src/render/WorldView.ts",
@@ -1101,7 +1005,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".ghostof()",
       "source_file": "src/render/WorldView.ts",
@@ -1113,7 +1017,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".load()",
       "source_file": "src/render/WorldView.ts",
@@ -1125,7 +1029,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".pick()",
       "source_file": "src/render/WorldView.ts",
@@ -1137,7 +1041,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".pickfromabove()",
       "source_file": "src/render/WorldView.ts",
@@ -1149,7 +1053,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".placegamecamera()",
       "source_file": "src/render/WorldView.ts",
@@ -1161,7 +1065,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".preparemap()",
       "source_file": "src/render/WorldView.ts",
@@ -1173,7 +1077,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".render()",
       "source_file": "src/render/WorldView.ts",
@@ -1185,7 +1089,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".report()",
       "source_file": "src/render/WorldView.ts",
@@ -1197,7 +1101,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".resize()",
       "source_file": "src/render/WorldView.ts",
@@ -1209,7 +1113,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".setcenter()",
       "source_file": "src/render/WorldView.ts",
@@ -1221,7 +1125,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".setmode()",
       "source_file": "src/render/WorldView.ts",
@@ -1233,7 +1137,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".setsettings()",
       "source_file": "src/render/WorldView.ts",
@@ -1245,7 +1149,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".standingpoint()",
       "source_file": "src/render/WorldView.ts",
@@ -1257,7 +1161,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".tick()",
       "source_file": "src/render/WorldView.ts",
@@ -1269,7 +1173,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".tileat()",
       "source_file": "src/render/WorldView.ts",
@@ -1281,11 +1185,23 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".updatevisible()",
       "source_file": "src/render/WorldView.ts",
       "source_location": "L236"
+    },
+    {
+      "id": "src_world_grid_contains",
+      "label": "contains()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "WorldView",
+      "file_type": "code",
+      "norm_label": "contains()",
+      "source_file": "src/world/grid.ts",
+      "source_location": "L13"
     },
     {
       "id": "src_world_grid_overlaps",
@@ -1293,7 +1209,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "overlaps()",
       "source_file": "src/world/grid.ts",
@@ -1305,7 +1221,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "visiblearea()",
       "source_file": "src/world/grid.ts",
@@ -1317,7 +1233,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".at()",
       "source_file": "src/world/map.ts",
@@ -1329,7 +1245,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".canstep()",
       "source_file": "src/world/map.ts",
@@ -1341,7 +1257,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".constructor()",
       "source_file": "src/world/map.ts",
@@ -1353,11 +1269,23 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".deckat()",
       "source_file": "src/world/map.ts",
       "source_location": "L112"
+    },
+    {
+      "id": "src_world_map_region_exitat",
+      "label": ".exitAt()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "WorldView",
+      "file_type": "code",
+      "norm_label": ".exitat()",
+      "source_file": "src/world/map.ts",
+      "source_location": "L98"
     },
     {
       "id": "src_world_map_region_floorat",
@@ -1365,7 +1293,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".floorat()",
       "source_file": "src/world/map.ts",
@@ -1377,7 +1305,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".heightat()",
       "source_file": "src/world/map.ts",
@@ -1389,7 +1317,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".standinglevel()",
       "source_file": "src/world/map.ts",
@@ -1401,7 +1329,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".surfaceat()",
       "source_file": "src/world/map.ts",
@@ -1413,11 +1341,23 @@
       "_callable": true,
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": ".waterlevelat()",
       "source_file": "src/world/map.ts",
       "source_location": "L57"
+    },
+    {
+      "id": "src_world_walk_walk",
+      "label": "walk()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "WorldView",
+      "file_type": "code",
+      "norm_label": "walk()",
+      "source_file": "src/world/walk.ts",
+      "source_location": "L15"
     },
     {
       "id": "src_render_assets_loadmodel",
@@ -1425,7 +1365,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "loadmodel()",
       "source_file": "src/render/assets.ts",
@@ -1437,7 +1377,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": ".constructor()",
       "source_file": "src/render/Character.ts",
@@ -1449,7 +1389,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": ".dispose()",
       "source_file": "src/render/Character.ts",
@@ -1461,7 +1401,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": ".update()",
       "source_file": "src/render/Character.ts",
@@ -1473,7 +1413,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "addsilhouette()",
       "source_file": "src/render/models.ts",
@@ -1485,7 +1425,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "buildbagus()",
       "source_file": "src/render/models.ts",
@@ -1497,7 +1437,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "builddeck()",
       "source_file": "src/render/models.ts",
@@ -1509,7 +1449,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "buildobject()",
       "source_file": "src/render/models.ts",
@@ -1521,7 +1461,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "buildsimple()",
       "source_file": "src/render/models.ts",
@@ -1533,7 +1473,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "material()",
       "source_file": "src/render/models.ts",
@@ -1545,7 +1485,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "part()",
       "source_file": "src/render/models.ts",
@@ -1557,7 +1497,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "plant()",
       "source_file": "src/render/models.ts",
@@ -1569,7 +1509,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "showroof()",
       "source_file": "src/render/models.ts",
@@ -1581,23 +1521,95 @@
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "turn()",
       "source_file": "src/render/models.ts",
       "source_location": "L92"
     },
     {
-      "id": "src_world_layout_decklevel",
-      "label": "deckLevel()",
+      "id": "src_render_worldview_chunklines",
+      "label": "chunkLines()",
       "_callable": true,
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
-      "norm_label": "decklevel()",
-      "source_file": "src/world/layout.ts",
-      "source_location": "L37"
+      "norm_label": "chunklines()",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L455"
+    },
+    {
+      "id": "src_render_worldview_line",
+      "label": "line()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "line()",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L442"
+    },
+    {
+      "id": "src_render_worldview_modelsin",
+      "label": "modelsIn()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "modelsin()",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L420"
+    },
+    {
+      "id": "src_render_worldview_onplane",
+      "label": "onPlane()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "onplane()",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L432"
+    },
+    {
+      "id": "src_render_worldview_outline",
+      "label": "outline()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "outline()",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L464"
+    },
+    {
+      "id": "src_render_worldview_overlaymaterial",
+      "label": "overlayMaterial()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "overlaymaterial()",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L438"
+    },
+    {
+      "id": "src_render_worldview_segments",
+      "label": "segments()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "segments()",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L485"
     },
     {
       "id": "src_render_plans_test_tiles",
@@ -1909,7 +1921,7 @@
       "file_type": "code",
       "norm_label": "blend()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L26"
+      "source_location": "L30"
     },
     {
       "id": "src_world_groundmap_clamp",
@@ -1921,7 +1933,7 @@
       "file_type": "code",
       "norm_label": "clamp()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L23"
+      "source_location": "L27"
     },
     {
       "id": "src_world_groundmap_groundfrom",
@@ -1933,7 +1945,7 @@
       "file_type": "code",
       "norm_label": "groundfrom()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L61"
+      "source_location": "L65"
     },
     {
       "id": "src_world_groundmap_nearest",
@@ -1945,7 +1957,7 @@
       "file_type": "code",
       "norm_label": "nearest()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L55"
+      "source_location": "L59"
     },
     {
       "id": "src_world_groundmap_sized",
@@ -1957,7 +1969,7 @@
       "file_type": "code",
       "norm_label": "sized()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L17"
+      "source_location": "L21"
     },
     {
       "id": "src_world_groundmap_smooth",
@@ -1969,7 +1981,7 @@
       "file_type": "code",
       "norm_label": "smooth()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L34"
+      "source_location": "L38"
     },
     {
       "id": "src_world_groundmap_test_grey",
@@ -2005,7 +2017,7 @@
       "file_type": "code",
       "norm_label": "waterdistances()",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L41"
+      "source_location": "L45"
     },
     {
       "id": "src_world_layout_randomfrom",
@@ -2353,103 +2365,55 @@
       "file_type": "code",
       "norm_label": "buildground()",
       "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L12"
+      "source_location": "L23"
     },
     {
-      "id": "src_world_grid_contains",
-      "label": "contains()",
+      "id": "src_render_terrainmesh_buildwater",
+      "label": "buildWater()",
       "_callable": true,
       "_origin": "ast",
       "community": 24,
       "community_name": "layout.ts",
       "file_type": "code",
-      "norm_label": "contains()",
-      "source_file": "src/world/grid.ts",
-      "source_location": "L13"
+      "norm_label": "buildwater()",
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L78"
     },
     {
-      "id": "src_world_map_region_exitat",
-      "label": ".exitAt()",
+      "id": "src_render_terrainmesh_contourpoints",
+      "label": "contourPoints()",
       "_callable": true,
       "_origin": "ast",
       "community": 24,
       "community_name": "layout.ts",
       "file_type": "code",
-      "norm_label": ".exitat()",
-      "source_file": "src/world/map.ts",
-      "source_location": "L98"
+      "norm_label": "contourpoints()",
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L97"
     },
     {
-      "id": "src_world_map_test_levels",
-      "label": "levels()",
+      "id": "src_render_terrainmesh_softened",
+      "label": "softened()",
       "_callable": true,
       "_origin": "ast",
       "community": 24,
       "community_name": "layout.ts",
       "file_type": "code",
-      "norm_label": "levels()",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L49"
+      "norm_label": "softened()",
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L19"
     },
     {
-      "id": "src_world_map_test_line",
-      "label": "line()",
+      "id": "src_world_layout_decklevel",
+      "label": "deckLevel()",
       "_callable": true,
       "_origin": "ast",
       "community": 24,
       "community_name": "layout.ts",
       "file_type": "code",
-      "norm_label": "line()",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L50"
-    },
-    {
-      "id": "src_world_map_test_neighbours",
-      "label": "neighbours()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "neighbours()",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L8"
-    },
-    {
-      "id": "src_world_map_test_reachableexits",
-      "label": "reachableExits()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "reachableexits()",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L11"
-    },
-    {
-      "id": "src_world_map_test_walkable",
-      "label": "walkable()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "walkable()",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L51"
-    },
-    {
-      "id": "src_world_regions_index_regionof",
-      "label": "regionOf()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "regionof()",
-      "source_file": "src/world/regions/index.ts",
-      "source_location": "L40"
+      "norm_label": "decklevel()",
+      "source_file": "src/world/layout.ts",
+      "source_location": "L37"
     },
     {
       "id": "src_world_terrain_bumps",
@@ -2560,16 +2524,76 @@
       "source_location": "L8"
     },
     {
-      "id": "src_world_walk_walk",
-      "label": "walk()",
+      "id": "src_world_map_test_levels",
+      "label": "levels()",
       "_callable": true,
       "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
+      "community": 25,
+      "community_name": "map.test.ts",
       "file_type": "code",
-      "norm_label": "walk()",
-      "source_file": "src/world/walk.ts",
-      "source_location": "L15"
+      "norm_label": "levels()",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L49"
+    },
+    {
+      "id": "src_world_map_test_line",
+      "label": "line()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "line()",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L50"
+    },
+    {
+      "id": "src_world_map_test_neighbours",
+      "label": "neighbours()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "neighbours()",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L8"
+    },
+    {
+      "id": "src_world_map_test_reachableexits",
+      "label": "reachableExits()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "reachableexits()",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "src_world_map_test_walkable",
+      "label": "walkable()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "walkable()",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L51"
+    },
+    {
+      "id": "src_world_regions_index_regionof",
+      "label": "regionOf()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "regionof()",
+      "source_file": "src/world/regions/index.ts",
+      "source_location": "L40"
     },
     {
       "id": "src_render_camera_anglesof",
@@ -2800,18 +2824,6 @@
       "source_location": "L6"
     },
     {
-      "id": "src_main_read",
-      "label": "read()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "state.ts",
-      "file_type": "code",
-      "norm_label": "read()",
-      "source_file": "src/main.tsx",
-      "source_location": "L7"
-    },
-    {
       "id": "src_ui_app_app",
       "label": "App()",
       "_callable": true,
@@ -2930,6 +2942,28 @@
       "norm_label": "walk()",
       "source_file": "tools/make-bagus.mjs",
       "source_location": "L104"
+    },
+    {
+      "id": "src_main",
+      "label": "main.tsx",
+      "_origin": "ast",
+      "community": 0,
+      "community_name": "index.ts",
+      "file_type": "code",
+      "norm_label": "main.tsx",
+      "source_file": "src/main.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "src_main_root",
+      "label": "root",
+      "_origin": "ast",
+      "community": 0,
+      "community_name": "index.ts",
+      "file_type": "code",
+      "norm_label": "root",
+      "source_file": "src/main.tsx",
+      "source_location": "L13"
     },
     {
       "id": "src_render_mapconfig",
@@ -3229,88 +3263,11 @@
       "source_location": "L22"
     },
     {
-      "id": "src_render_worldview",
-      "label": "WorldView.ts",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "worldview.ts",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "src_render_worldview_ghost",
-      "label": "GHOST",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "ghost",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L27"
-    },
-    {
-      "id": "src_render_worldview_inset",
-      "label": "INSET",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "inset",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L21"
-    },
-    {
-      "id": "src_render_worldview_named",
-      "label": "NAMED",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "named",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L20"
-    },
-    {
-      "id": "src_render_worldview_outside",
-      "label": "OUTSIDE",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "outside",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L19"
-    },
-    {
-      "id": "src_render_worldview_turn",
-      "label": "TURN",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "turn",
-      "source_file": "src/render/WorldView.ts",
-      "source_location": "L18"
-    },
-    {
-      "id": "src_world_grid_chunk",
-      "label": "CHUNK",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "chunk",
-      "source_file": "src/world/grid.ts",
-      "source_location": "L7"
-    },
-    {
       "id": "src_world_grid_test",
       "label": "grid.test.ts",
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "grid.test.ts",
       "source_file": "src/world/grid.test.ts",
@@ -3321,7 +3278,7 @@
       "label": "view",
       "_origin": "ast",
       "community": 1,
-      "community_name": "WorldView.ts",
+      "community_name": "WorldView",
       "file_type": "code",
       "norm_label": "view",
       "source_file": "src/world/grid.test.ts",
@@ -3332,7 +3289,7 @@
       "label": "assets.ts",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "assets.ts",
       "source_file": "src/render/assets.ts",
@@ -3343,7 +3300,7 @@
       "label": "MODELED",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "modeled",
       "source_file": "src/render/assets.ts",
@@ -3354,7 +3311,7 @@
       "label": "bagus.test.ts",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "bagus.test.ts",
       "source_file": "src/render/bagus.test.ts",
@@ -3365,7 +3322,7 @@
       "label": "file",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "file",
       "source_file": "src/render/bagus.test.ts",
@@ -3376,7 +3333,7 @@
       "label": "jsonLength",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "jsonlength",
       "source_file": "src/render/bagus.test.ts",
@@ -3387,7 +3344,7 @@
       "label": "Character.ts",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "character.ts",
       "source_file": "src/render/Character.ts",
@@ -3398,7 +3355,7 @@
       "label": "Character.test.ts",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "character.test.ts",
       "source_file": "src/render/Character.test.ts",
@@ -3409,7 +3366,7 @@
       "label": "models.ts",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "models.ts",
       "source_file": "src/render/models.ts",
@@ -3420,7 +3377,7 @@
       "label": "BALL",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "ball",
       "source_file": "src/render/models.ts",
@@ -3431,7 +3388,7 @@
       "label": "BODY",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "body",
       "source_file": "src/render/models.ts",
@@ -3442,7 +3399,7 @@
       "label": "BOX",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "box",
       "source_file": "src/render/models.ts",
@@ -3453,7 +3410,7 @@
       "label": "COVERED",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "covered",
       "source_file": "src/render/models.ts",
@@ -3464,7 +3421,7 @@
       "label": "CRYSTAL",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "crystal",
       "source_file": "src/render/models.ts",
@@ -3475,7 +3432,7 @@
       "label": "materials",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "materials",
       "source_file": "src/render/models.ts",
@@ -3486,7 +3443,7 @@
       "label": "PALM",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "palm",
       "source_file": "src/render/models.ts",
@@ -3497,7 +3454,7 @@
       "label": "PLANTS",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "plants",
       "source_file": "src/render/models.ts",
@@ -3508,7 +3465,7 @@
       "label": "POST",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "post",
       "source_file": "src/render/models.ts",
@@ -3519,7 +3476,7 @@
       "label": "seeThrough",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "seethrough",
       "source_file": "src/render/models.ts",
@@ -3530,7 +3487,7 @@
       "label": "STONE",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "stone",
       "source_file": "src/render/models.ts",
@@ -3541,18 +3498,84 @@
       "label": "TREE",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "code",
       "norm_label": "tree",
       "source_file": "src/render/models.ts",
       "source_location": "L43"
     },
     {
+      "id": "src_render_worldview",
+      "label": "WorldView.ts",
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "worldview.ts",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "src_render_worldview_ghost",
+      "label": "GHOST",
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "ghost",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L27"
+    },
+    {
+      "id": "src_render_worldview_inset",
+      "label": "INSET",
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "inset",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "src_render_worldview_named",
+      "label": "NAMED",
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "named",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "src_render_worldview_outside",
+      "label": "OUTSIDE",
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "outside",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L19"
+    },
+    {
+      "id": "src_render_worldview_turn",
+      "label": "TURN",
+      "_origin": "ast",
+      "community": 10,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "turn",
+      "source_file": "src/render/WorldView.ts",
+      "source_location": "L18"
+    },
+    {
       "id": "ref_three",
       "label": "three",
       "_origin": "ast",
       "community": 10,
-      "community_name": "models.ts",
+      "community_name": "WorldView.ts",
       "file_type": "concept",
       "norm_label": "three",
       "source_file": "package.json",
@@ -4150,7 +4173,7 @@
       "file_type": "code",
       "norm_label": "ground_colors",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L12"
+      "source_location": "L15"
     },
     {
       "id": "src_world_groundmap_pixels",
@@ -4161,7 +4184,7 @@
       "file_type": "code",
       "norm_label": "pixels",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L7"
+      "source_location": "L10"
     },
     {
       "id": "src_world_groundmap_test",
@@ -4194,7 +4217,7 @@
       "file_type": "code",
       "norm_label": "elevation",
       "source_file": "src/world/groundMap.test.ts",
-      "source_location": "L14"
+      "source_location": "L16"
     },
     {
       "id": "src_world_groundmap_test_ground",
@@ -4205,7 +4228,7 @@
       "file_type": "code",
       "norm_label": "ground",
       "source_file": "src/world/groundMap.test.ts",
-      "source_location": "L16"
+      "source_location": "L18"
     },
     {
       "id": "src_world_groundmap_test_land",
@@ -4217,6 +4240,17 @@
       "norm_label": "land",
       "source_file": "src/world/groundMap.test.ts",
       "source_location": "L12"
+    },
+    {
+      "id": "src_world_groundmap_test_row",
+      "label": "row",
+      "_origin": "ast",
+      "community": 17,
+      "community_name": "groundMap.ts",
+      "file_type": "code",
+      "norm_label": "row",
+      "source_file": "src/world/groundMap.test.ts",
+      "source_location": "L15"
     },
     {
       "id": "src_world_groundmap_test_white",
@@ -4238,7 +4272,7 @@
       "file_type": "code",
       "norm_label": "zoning",
       "source_file": "src/world/groundMap.test.ts",
-      "source_location": "L15"
+      "source_location": "L17"
     },
     {
       "id": "src_world_groundmap_zero_grey",
@@ -4249,7 +4283,7 @@
       "file_type": "code",
       "norm_label": "zero_grey",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L9"
+      "source_location": "L12"
     },
     {
       "id": "oxlintrc",
@@ -4901,6 +4935,17 @@
       "source_location": "L1"
     },
     {
+      "id": "src_render_terrainmesh_neighbours",
+      "label": "NEIGHBOURS",
+      "_origin": "ast",
+      "community": 24,
+      "community_name": "layout.ts",
+      "file_type": "code",
+      "norm_label": "neighbours",
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L13"
+    },
+    {
       "id": "src_render_terrainmesh_riverbed",
       "label": "RIVERBED",
       "_origin": "ast",
@@ -4909,7 +4954,7 @@
       "file_type": "code",
       "norm_label": "riverbed",
       "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L9"
+      "source_location": "L11"
     },
     {
       "id": "src_render_terrainmesh_sand",
@@ -4920,7 +4965,7 @@
       "file_type": "code",
       "norm_label": "sand",
       "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L8"
+      "source_location": "L10"
     },
     {
       "id": "src_world_grid",
@@ -4932,6 +4977,17 @@
       "norm_label": "grid.ts",
       "source_file": "src/world/grid.ts",
       "source_location": "L1"
+    },
+    {
+      "id": "src_world_grid_chunk",
+      "label": "CHUNK",
+      "_origin": "ast",
+      "community": 24,
+      "community_name": "layout.ts",
+      "file_type": "code",
+      "norm_label": "chunk",
+      "source_file": "src/world/grid.ts",
+      "source_location": "L7"
     },
     {
       "id": "src_world_grid_visible",
@@ -4965,72 +5021,6 @@
       "norm_label": "map.ts",
       "source_file": "src/world/map.ts",
       "source_location": "L1"
-    },
-    {
-      "id": "src_world_map_test",
-      "label": "map.test.ts",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "map.test.ts",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "src_world_map_test_desa",
-      "label": "desa",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "desa",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L7"
-    },
-    {
-      "id": "src_world_map_test_houses",
-      "label": "houses",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "houses",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L146"
-    },
-    {
-      "id": "src_world_map_test_ids",
-      "label": "ids",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "ids",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L6"
-    },
-    {
-      "id": "src_world_map_test_shapes",
-      "label": "SHAPES",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "shapes",
-      "source_file": "src/world/map.test.ts",
-      "source_location": "L145"
-    },
-    {
-      "id": "src_world_regions_index_specs",
-      "label": "SPECS",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "layout.ts",
-      "file_type": "code",
-      "norm_label": "specs",
-      "source_file": "src/world/regions/index.ts",
-      "source_location": "L15"
     },
     {
       "id": "src_world_terrain",
@@ -5086,6 +5076,72 @@
       "norm_label": "facings",
       "source_file": "src/world/walk.ts",
       "source_location": "L5"
+    },
+    {
+      "id": "src_world_map_test",
+      "label": "map.test.ts",
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "map.test.ts",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "src_world_map_test_desa",
+      "label": "desa",
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "desa",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L7"
+    },
+    {
+      "id": "src_world_map_test_houses",
+      "label": "houses",
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "houses",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L146"
+    },
+    {
+      "id": "src_world_map_test_ids",
+      "label": "ids",
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "ids",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L6"
+    },
+    {
+      "id": "src_world_map_test_shapes",
+      "label": "SHAPES",
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "shapes",
+      "source_file": "src/world/map.test.ts",
+      "source_location": "L145"
+    },
+    {
+      "id": "src_world_regions_index_specs",
+      "label": "SPECS",
+      "_origin": "ast",
+      "community": 25,
+      "community_name": "map.test.ts",
+      "file_type": "code",
+      "norm_label": "specs",
+      "source_file": "src/world/regions/index.ts",
+      "source_location": "L15"
     },
     {
       "id": "docs_superpowers_specs_2026_12_25_gif_area_maps_design",
@@ -5346,28 +5402,6 @@
       "norm_label": "types.ts",
       "source_file": "src/game/types.ts",
       "source_location": "L1"
-    },
-    {
-      "id": "src_main",
-      "label": "main.tsx",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "state.ts",
-      "file_type": "code",
-      "norm_label": "main.tsx",
-      "source_file": "src/main.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "src_main_root",
-      "label": "root",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "state.ts",
-      "file_type": "code",
-      "norm_label": "root",
-      "source_file": "src/main.tsx",
-      "source_location": "L13"
     },
     {
       "id": "src_ui_app",
@@ -6551,6 +6585,18 @@
     },
     {
       "source": "src_render_terrainmesh_buildground",
+      "target": "src_render_terrainmesh_softened",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "src_render_terrainmesh_buildground",
       "target": "src_world_terrain_smoothstep",
       "relation": "calls",
       "_origin": "ast",
@@ -6558,7 +6604,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L43",
+      "source_location": "L54",
       "weight": 1.0
     },
     {
@@ -7506,7 +7552,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/build.ts",
-      "source_location": "L104",
+      "source_location": "L100",
       "weight": 1.0
     },
     {
@@ -7518,7 +7564,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/build.ts",
-      "source_location": "L104",
+      "source_location": "L100",
       "weight": 1.0
     },
     {
@@ -7530,7 +7576,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/build.ts",
-      "source_location": "L105",
+      "source_location": "L101",
       "weight": 1.0
     },
     {
@@ -7542,7 +7588,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/build.ts",
-      "source_location": "L112",
+      "source_location": "L108",
       "weight": 1.0
     },
     {
@@ -7554,7 +7600,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/build.ts",
-      "source_location": "L114",
+      "source_location": "L110",
       "weight": 1.0
     },
     {
@@ -7662,7 +7708,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L27",
+      "source_location": "L31",
       "weight": 1.0
     },
     {
@@ -7674,7 +7720,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L31",
+      "source_location": "L35",
       "weight": 1.0
     },
     {
@@ -7686,7 +7732,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L85",
+      "source_location": "L89",
       "weight": 1.0
     },
     {
@@ -7698,7 +7744,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L62",
+      "source_location": "L66",
       "weight": 1.0
     },
     {
@@ -7710,7 +7756,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L65",
+      "source_location": "L69",
       "weight": 1.0
     },
     {
@@ -7722,7 +7768,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L66",
+      "source_location": "L70",
       "weight": 1.0
     },
     {
@@ -7734,7 +7780,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L68",
+      "source_location": "L72",
       "weight": 1.0
     },
     {
@@ -7746,19 +7792,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L71",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap_scattered",
-      "target": "src_world_layout_randomfrom",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L95",
+      "source_location": "L75",
       "weight": 1.0
     },
     {
@@ -7770,7 +7804,19 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L98",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap_scattered",
+      "target": "src_world_layout_randomfrom",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L99",
       "weight": 1.0
     },
     {
@@ -7782,7 +7828,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L35",
+      "source_location": "L39",
       "weight": 1.0
     },
     {
@@ -7794,7 +7840,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L42",
+      "source_location": "L46",
       "weight": 1.0
     },
     {
@@ -10830,7 +10876,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L2",
+      "source_location": "L5",
       "weight": 1.0
     },
     {
@@ -10842,7 +10888,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L2",
+      "source_location": "L5",
       "weight": 1.0
     },
     {
@@ -10854,7 +10900,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L3",
+      "source_location": "L6",
       "weight": 1.0
     },
     {
@@ -10866,7 +10912,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L4",
+      "source_location": "L7",
       "weight": 1.0
     },
     {
@@ -10878,7 +10924,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L5",
+      "source_location": "L8",
       "weight": 1.0
     },
     {
@@ -12959,7 +13005,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L2",
+      "source_location": "L5",
       "type_only": true,
       "weight": 1.0
     },
@@ -12972,7 +13018,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L3",
+      "source_location": "L6",
       "type_only": true,
       "weight": 1.0
     },
@@ -12985,7 +13031,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L4",
+      "source_location": "L7",
       "weight": 1.0
     },
     {
@@ -12997,7 +13043,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L5",
+      "source_location": "L8",
       "weight": 1.0
     },
     {
@@ -15400,46 +15446,13 @@
     },
     {
       "source": "src_render_terrainmesh",
-      "target": "src_render_terrainmesh_buildground",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L12",
-      "weight": 1.0
-    },
-    {
-      "source": "src_render_terrainmesh",
-      "target": "src_render_terrainmesh_buildwater",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L67",
-      "weight": 1.0
-    },
-    {
-      "source": "src_render_terrainmesh",
       "target": "src_render_terrainmesh_sand",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L8",
-      "weight": 1.0
-    },
-    {
-      "source": "src_render_terrainmesh",
-      "target": "src_render_terrainmesh_contourpoints",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L86",
+      "source_location": "L10",
       "weight": 1.0
     },
     {
@@ -15450,7 +15463,62 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L9",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "src_render_terrainmesh",
+      "target": "src_render_terrainmesh_neighbours",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "src_render_terrainmesh",
+      "target": "src_render_terrainmesh_softened",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "src_render_terrainmesh",
+      "target": "src_render_terrainmesh_buildground",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "src_render_terrainmesh",
+      "target": "src_render_terrainmesh_buildwater",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L78",
+      "weight": 1.0
+    },
+    {
+      "source": "src_render_terrainmesh",
+      "target": "src_render_terrainmesh_contourpoints",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L97",
       "weight": 1.0
     },
     {
@@ -16280,145 +16348,13 @@
     },
     {
       "source": "src_world_groundmap",
-      "target": "src_world_groundmap_groundtype",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L11",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_ground_colors",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L12",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_point",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L14",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_groundimages",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L15",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_sized",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L17",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_clamp",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L23",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_blend",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L26",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_smooth",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L34",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_waterdistances",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L41",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_nearest",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L55",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_groundfrom",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L61",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
       "target": "src_world_groundmap_pixels",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L7",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap",
-      "target": "src_world_groundmap_dots",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.ts",
-      "source_location": "L84",
+      "source_location": "L10",
       "weight": 1.0
     },
     {
@@ -16429,7 +16365,139 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L9",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_groundtype",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_ground_colors",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_point",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_groundimages",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_sized",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_clamp",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_blend",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_smooth",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_waterdistances",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_nearest",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_groundfrom",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L65",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap",
+      "target": "src_world_groundmap_dots",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.ts",
+      "source_location": "L88",
       "weight": 1.0
     },
     {
@@ -16440,7 +16508,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/world/groundMap.ts",
-      "source_location": "L94",
+      "source_location": "L98",
       "weight": 1.0
     },
     {
@@ -16467,18 +16535,7 @@
     },
     {
       "source": "src_world_groundmap_test",
-      "target": "src_world_groundmap_test_elevation",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "src/world/groundMap.test.ts",
-      "source_location": "L14",
-      "weight": 1.0
-    },
-    {
-      "source": "src_world_groundmap_test",
-      "target": "src_world_groundmap_test_zoning",
+      "target": "src_world_groundmap_test_row",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -16489,13 +16546,35 @@
     },
     {
       "source": "src_world_groundmap_test",
-      "target": "src_world_groundmap_test_ground",
+      "target": "src_world_groundmap_test_elevation",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/world/groundMap.test.ts",
       "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap_test",
+      "target": "src_world_groundmap_test_zoning",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.test.ts",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "src_world_groundmap_test",
+      "target": "src_world_groundmap_test_ground",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/world/groundMap.test.ts",
+      "source_location": "L18",
       "weight": 1.0
     },
     {
@@ -18897,18 +18976,6 @@
       "weight": 1.0
     },
     {
-      "source": "src_render_terrainmesh_buildground",
-      "target": "src_world_map_region_heightat",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "INFERRED",
-      "confidence_score": 0.8,
-      "context": "call",
-      "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L19",
-      "weight": 1.0
-    },
-    {
       "source": "src_render_terrainmesh_buildwater",
       "target": "src_world_map_region_waterlevelat",
       "relation": "calls",
@@ -18917,7 +18984,7 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L75",
+      "source_location": "L86",
       "weight": 1.0
     },
     {
@@ -18929,7 +18996,19 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "src/render/terrainMesh.ts",
-      "source_location": "L91",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "src_render_terrainmesh_softened",
+      "target": "src_world_map_region_heightat",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "context": "call",
+      "source_file": "src/render/terrainMesh.ts",
+      "source_location": "L20",
       "weight": 1.0
     },
     {
@@ -19138,5 +19217,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "7ef1d2dbadaf9cf775cf809c37d95cd6dd777553"
+  "built_at_commit": "a77bf6b2c05a8cd43c487dda964147db77115bd5"
 }

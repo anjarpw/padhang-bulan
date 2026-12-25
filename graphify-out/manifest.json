@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "src/render/terrainMesh.ts": {
-    "mtime": 1798163489.7611759,
-    "seen": 1798163656.3700452,
-    "ast_hash": "92a451f2846521797fa5d941e6fdb806",
+    "mtime": 1798164557.3527315,
+    "seen": 1798164660.4193387,
+    "ast_hash": "182803429f13b4ff7d50bbbe353416cd",
     "semantic_hash": ""
   },
   "src/test-setup.ts": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798164013.5497565,
-    "seen": 1798164184.533303,
-    "ast_hash": "ad8540113c0791fb8fa35f4b1af2151e",
+    "mtime": 1798164466.5730228,
+    "seen": 1798164660.4194088,
+    "ast_hash": "1d23cc6a42312f4235a6a15e5a5ae95f",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-25-village-conversation.md": {
@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "src/world/build.ts": {
-    "mtime": 1798164013.5386922,
-    "seen": 1798164184.533264,
-    "ast_hash": "26226b38a1b8dfeb4b4c4c27febb0936",
+    "mtime": 1798164466.56787,
+    "seen": 1798164660.4193587,
+    "ast_hash": "37d13ffccac7edd9897894a5e5bd6bd8",
     "semantic_hash": ""
   },
   "src/world/gif.test.ts": {
@@ -366,15 +366,15 @@
     "semantic_hash": ""
   },
   "src/world/groundMap.test.ts": {
-    "mtime": 1798163419.9905746,
-    "seen": 1798163656.3700645,
-    "ast_hash": "f438293451adeea874ed5f3f9d4401dd",
+    "mtime": 1798164434.0206764,
+    "seen": 1798164660.419367,
+    "ast_hash": "91a815cb2d7eea32b372618784b7538e",
     "semantic_hash": ""
   },
   "src/world/groundMap.ts": {
-    "mtime": 1798163419.9905746,
-    "seen": 1798163656.370066,
-    "ast_hash": "f373dea3de67b98c8e4307168d5c1a29",
+    "mtime": 1798164466.5618126,
+    "seen": 1798164660.4193687,
+    "ast_hash": "be101f683f6834247157d0ab6f43142e",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-25-gif-area-maps-design.md": {
@@ -384,9 +384,9 @@
     "semantic_hash": ""
   },
   "public/maps/bukit/elevation.gif": {
-    "mtime": 1798163399.595967,
-    "seen": 1798163656.370114,
-    "ast_hash": "f54c51a1bf9f499ab08c9dbc6886a05d",
+    "mtime": 1798164430.4738028,
+    "seen": 1798164660.419419,
+    "ast_hash": "821e2cc76a62260a1d02e018d40496ca",
     "semantic_hash": ""
   },
   "public/maps/bukit/zoning.gif": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "public/maps/desa/elevation.gif": {
-    "mtime": 1798163399.179151,
-    "seen": 1798163656.3701167,
-    "ast_hash": "1549f9ecd787df463f6350deee7ef3b8",
+    "mtime": 1798164430.2660468,
+    "seen": 1798164660.4194221,
+    "ast_hash": "a810fc6966fc53556749401b4f628dee",
     "semantic_hash": ""
   },
   "public/maps/desa/trees.gif": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "public/maps/desa/water-level.gif": {
-    "mtime": 1798163399.1958916,
-    "seen": 1798163656.3701189,
-    "ast_hash": "24f281351a7fbf1945ef0ece1a3fd3cb",
+    "mtime": 1798164430.274156,
+    "seen": 1798164660.4194252,
+    "ast_hash": "80bc088bdaddef069a2e1d6169740746",
     "semantic_hash": ""
   },
   "public/maps/desa/zoning.gif": {
@@ -420,15 +420,15 @@
     "semantic_hash": ""
   },
   "public/maps/gua/elevation.gif": {
-    "mtime": 1798163399.7734227,
-    "seen": 1798163656.3701212,
-    "ast_hash": "2194f81246020e07ee936672750d5707",
+    "mtime": 1798164430.5596502,
+    "seen": 1798164660.4194286,
+    "ast_hash": "c63a936a9f4fc654d185b1c896355f62",
     "semantic_hash": ""
   },
   "public/maps/gua/water-level.gif": {
-    "mtime": 1798163399.7788062,
-    "seen": 1798163656.3701222,
-    "ast_hash": "1a1eecf4c91541c15038a0105726a0b3",
+    "mtime": 1798164430.5640812,
+    "seen": 1798164660.4194303,
+    "ast_hash": "a53053bb67bf7176476627106b60c3bf",
     "semantic_hash": ""
   },
   "public/maps/gua/zoning.gif": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "public/maps/hutan/elevation.gif": {
-    "mtime": 1798163399.337221,
-    "seen": 1798163656.3701248,
-    "ast_hash": "02bb3303eb080d410c5b26190ff71d24",
+    "mtime": 1798164430.3477378,
+    "seen": 1798164660.419433,
+    "ast_hash": "1289f6de2437fdc6676168fffd91b367",
     "semantic_hash": ""
   },
   "public/maps/hutan/random-trees.gif": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "public/maps/hutan/water-level.gif": {
-    "mtime": 1798163399.3449235,
-    "seen": 1798163656.3701284,
-    "ast_hash": "c797e03f01cab3130d1df0e2f602aa2c",
+    "mtime": 1798164430.3559327,
+    "seen": 1798164660.4194384,
+    "ast_hash": "64083747d0bf596f99df2020eb6dcb6c",
     "semantic_hash": ""
   },
   "public/maps/hutan/zoning.gif": {
@@ -468,15 +468,15 @@
     "semantic_hash": ""
   },
   "public/maps/lembah/elevation.gif": {
-    "mtime": 1798163399.450255,
-    "seen": 1798163656.3701308,
-    "ast_hash": "844f841386d7bd8621b1595aec65ae83",
+    "mtime": 1798164430.4137418,
+    "seen": 1798164660.4194417,
+    "ast_hash": "b1c469f2224f5741a9b1de19cc8f2d80",
     "semantic_hash": ""
   },
   "public/maps/lembah/water-level.gif": {
-    "mtime": 1798163399.4623675,
-    "seen": 1798163656.3701317,
-    "ast_hash": "28a2d73f75bb7564056c4a08a1f586eb",
+    "mtime": 1798164430.4152002,
+    "seen": 1798164660.4194434,
+    "ast_hash": "1816b40e66061eb5a1082a94b1a2352c",
     "semantic_hash": ""
   },
   "public/maps/lembah/zoning.gif": {
@@ -486,15 +486,15 @@
     "semantic_hash": ""
   },
   "public/maps/pantai/elevation.gif": {
-    "mtime": 1798163399.7346058,
-    "seen": 1798163656.370134,
-    "ast_hash": "f2d5f0a8e6718379eb4256b6608e51e4",
+    "mtime": 1798164430.5337665,
+    "seen": 1798164660.4194465,
+    "ast_hash": "3cb3cb95803cede335af709fe7cb12a5",
     "semantic_hash": ""
   },
   "public/maps/pantai/water-level.gif": {
-    "mtime": 1798163399.7369306,
-    "seen": 1798163656.3701353,
-    "ast_hash": "02032260ebd3628df2bf6cce5fe9d7c3",
+    "mtime": 1798164430.537011,
+    "seen": 1798164660.4194481,
+    "ast_hash": "a09f03942f842f7bf36475c19dd353eb",
     "semantic_hash": ""
   },
   "public/maps/pantai/zoning.gif": {
@@ -504,9 +504,9 @@
     "semantic_hash": ""
   },
   "public/maps/rumah-bagus/elevation.gif": {
-    "mtime": 1798163399.7863014,
-    "seen": 1798163656.3701377,
-    "ast_hash": "fa1952c39c063d84441ea35548510237",
+    "mtime": 1798164430.5640812,
+    "seen": 1798164660.4194512,
+    "ast_hash": "dd2107c8258ce6c6d16c418458ddbd67",
     "semantic_hash": ""
   },
   "public/maps/rumah-bagus/zoning.gif": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "public/maps/rumah-desi/elevation.gif": {
-    "mtime": 1798163399.7928832,
-    "seen": 1798163656.3701427,
-    "ast_hash": "fa1952c39c063d84441ea35548510237",
+    "mtime": 1798164430.5683446,
+    "seen": 1798164660.419454,
+    "ast_hash": "dd2107c8258ce6c6d16c418458ddbd67",
     "semantic_hash": ""
   },
   "public/maps/rumah-desi/zoning.gif": {
@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "public/maps/rumah-ratna/elevation.gif": {
-    "mtime": 1798163399.8010361,
-    "seen": 1798163656.370145,
-    "ast_hash": "fa1952c39c063d84441ea35548510237",
+    "mtime": 1798164430.5683446,
+    "seen": 1798164660.4194572,
+    "ast_hash": "dd2107c8258ce6c6d16c418458ddbd67",
     "semantic_hash": ""
   },
   "public/maps/rumah-ratna/zoning.gif": {
