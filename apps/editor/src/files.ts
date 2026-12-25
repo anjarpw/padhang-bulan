@@ -1,20 +1,26 @@
 /** Talks to the dev server, which reads and writes the game's map folders. */
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
+import { PIXELS } from '@padhang/terrain/groundMap'
 import { flatHeights, heightsFromImage, heightsToGif, nodeHeights, type Heights } from '@padhang/terrain/heights'
 import { blankMask, maskFromImage, maskToGif, type Mask } from '@padhang/terrain/pathMask'
+import { frameOf, sizeFrom, type Frame, type MapSize } from '@padhang/terrain/size'
 import { vectorize, type Mesh, type VectorizeOptions } from '@padhang/terrain/vectorize'
 import { KINDS, zonesFromImage, zonesFromZoning, zonesToGif } from '@padhang/terrain/zones'
 import type { AreaFiles } from '../server/areaFiles.ts'
-import { explorableOf } from './bounds'
+import { boxOf, frameFor, gamePicture, reframed } from './bounds'
 
 /** The triangles as saved: the settings, pictures and explorable bounds they were made from, and the height of each node. */
 export type Vector = Mesh & VectorizeOptions & { from: string; zonesFrom: string; within?: Rect | null; kinds: readonly string[]; heights: number[] }
 /** `bitmap`, `zonesFile` and `vector` are what is on disk. A missing vector may still leave settings behind. */
 export type Area = {
   zoning: Image
+  /** The walkable box and the ground around it. Null when neither the game nor the map says. */
+  frame: Frame | null
   /** Where white can be walked on, in tiles from the north-west corner. Null is everywhere. */
   within: Rect | null
+  /** Whether the size is saved with the map, and not just the one the game has. */
+  sized: boolean
   mask: Mask
   zones: Mask
   heights: Heights
@@ -40,28 +46,38 @@ export const listAreas = (): Promise<string[]> => ask('/api/areas')
 
 export async function loadArea(name: string): Promise<Area> {
   const files: AreaFiles = await ask(`/api/areas/${name}`)
-  const zoning = image(files.zoning)
+  const size = files.size ? sizeFrom(files.size) : null
+  const game = frameFor(name, null)
+  const wanted = frameFor(name, size)
+  const framed = wanted && gamePicture(image(files.zoning), 0, game, wanted)
+  const frame = framed ? wanted : null
+  const zoning = framed ?? image(files.zoning)
   // a picture made before the area changed size no longer fits
   const path = files.path ? maskFromImage(image(files.path)) : null
   const fits = path !== null && path.width === zoning.width && path.height === zoning.height
   const zones = (files.terrain ? zonesFromImage(image(files.terrain), zoning) : null) ?? zonesFromZoning(zoning)
-  const corners = (file: string | null) => {
-    const found = file ? image(file) : null
-    return found && found.width === zoning.width + 1 && found.height === zoning.height + 1 ? heightsFromImage(found) : null
-  }
-  const heights = corners(files.heights) ?? corners(files.elevation) ?? flatHeights(zoning)
+  const corners = (found: Image | null) =>
+    found && found.width === zoning.width + 1 && found.height === zoning.height + 1 ? heightsFromImage(found) : null
+  const own = files.heights ? corners(image(files.heights)) : null
+  const elevation = files.elevation ? image(files.elevation) : null
+  const heights = own ?? corners(elevation && frame ? gamePicture(elevation, 1, game, frame) : elevation) ?? flatHeights(zoning)
   const vector = files.vector as Partial<Vector> | null
   const { edge, rugged, smooth } = vector ?? {}
+  // triangles made for another size cover other ground
+  const covers = (k: 0 | 1, pixels: number) => vector!.vertices!.reduce((most, v) => Math.max(most, v[k]), 0) === pixels / PIXELS
+  const usable = vector?.triangles && covers(0, zoning.width) && covers(1, zoning.height) ? (vector as Vector) : null
   return {
     zoning,
-    within: explorableOf(name, zoning),
+    frame,
+    within: frame && boxOf(frame),
+    sized: size !== null,
     mask: fits ? path : blankMask(zoning.width, zoning.height),
     zones,
     heights,
     bitmap: fits ? files.path : null,
     zonesFile: base64(zonesToGif(zones)),
-    vector: vector?.triangles
-      ? { ...(vector as Vector), zones: vector.zones ?? vector.triangles.map(() => 0), heights: nodeHeights(vector as Vector, heights) }
+    vector: usable
+      ? { ...usable, zones: usable.zones ?? usable.triangles.map(() => 0), heights: nodeHeights(usable, heights) }
       : null,
     options: { edge, rugged, smooth },
   }
@@ -81,14 +97,30 @@ export async function saveZones(name: string, zones: Mask): Promise<string> {
   return terrain
 }
 
-/** Step 3: makes triangles from the two saved pictures and saves them. */
-export async function saveVector(name: string, bitmap: string, zonesFile: string, options: VectorizeOptions, heights: Heights, within: Rect | null): Promise<Vector> {
+/** Triangles from the two pictures as saved, at their heights. */
+function makeVector(bitmap: string, zonesFile: string, options: VectorizeOptions, heights: Heights, within: Rect | null): Vector {
   const mask = maskFromImage(image(bitmap))
   const mesh = vectorize(mask, options, zonesFromImage(image(zonesFile), mask)!, within)
   const made = { ...mesh, vertices: mesh.vertices.map(([x, z]): [number, number] => [round(x), round(z)]) }
-  const vector: Vector = { ...options, from: bitmap, zonesFrom: zonesFile, within, kinds: KINDS, ...made, heights: nodeHeights(made, heights).map(round) }
+  return { ...options, from: bitmap, zonesFrom: zonesFile, within, kinds: KINDS, ...made, heights: nodeHeights(made, heights).map(round) }
+}
+
+/** Step 3: makes triangles from the two saved pictures and saves them. */
+export async function saveVector(name: string, bitmap: string, zonesFile: string, options: VectorizeOptions, heights: Heights, within: Rect | null): Promise<Vector> {
+  const vector = makeVector(bitmap, zonesFile, options, heights, within)
   await post(`/api/areas/${name}/vector`, vector)
   return vector
+}
+
+/** Makes the map another size, and saves every file that changes with it. */
+export async function resizeArea(name: string, area: Area, size: MapSize, options: VectorizeOptions): Promise<void> {
+  const to = frameOf(size)
+  const { mask, zones, heights } = reframed(area, area.frame!, to)
+  const path = base64(maskToGif(mask))
+  const terrain = base64(zonesToGif(zones))
+  const gif = heightsToGif(heights)
+  const vector = makeVector(path, terrain, options, heightsFromImage(decodeGif(gif)), boxOf(to))
+  await post(`/api/areas/${name}/size`, { size, path, terrain, heights: base64(gif), vector })
 }
 
 /** Step 4: saves the heights, and writes the height of each node into the triangles. */
