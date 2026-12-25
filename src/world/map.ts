@@ -63,16 +63,19 @@ export class Region {
 
   /** The surface at any point, including decks. */
   surfaceAt(x: number, z: number): number {
-    const deck = this.deckAt({ x: Math.floor(x), z: Math.floor(z) })
-    return deck ? deckLevel(deck, x) : this.heightAt(x, z)
+    const t = { x: Math.floor(x), z: Math.floor(z) }
+    const deck = this.deckAt(t)
+    return deck ? deckLevel(deck, x) : (this.floorAt(t) ?? this.heightAt(x, z))
   }
 
   /** The height someone stands on in this tile, or null when nobody can stand here. */
   standingLevel(t: Tile): number | null {
     if (!contains(this.spec.bounds, t)) return null
-    if (this.at(t).some((o) => !o.walkable)) return null
+    if (this.at(t).some((o) => !o.walkable && (!o.solid || o.solid.some((r) => contains(r, t))))) return null
     const deck = this.deckAt(t)
     if (deck) return deckLevel(deck, t.x + 0.5)
+    const floor = this.floorAt(t)
+    if (floor !== null) return floor
     const [x, z] = [t.x + 0.5, t.z + 0.5]
     const level = this.heightAt(x, z)
     const wet = (this.spec.water?.(x, z) ?? -1) > 0 && level < this.waterLevelAt(x, z)
@@ -101,6 +104,12 @@ export class Region {
 
   private at(t: Tile): PlacedObject[] {
     return this.occupied.get(`${t.x},${t.z}`) ?? []
+  }
+
+  /** The floor of something Bagus can step onto, such as a terrace. */
+  private floorAt(t: Tile): number | null {
+    const o = this.at(t).find((o) => o.floor !== undefined)
+    return o ? o.level + o.floor! : null
   }
 
   private deckAt(t: Tile): PlacedObject | undefined {

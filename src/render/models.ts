@@ -78,9 +78,16 @@ function buildDeck(g: THREE.Group, o: PlacedObject) {
   }
 }
 
-/** Placeholder shapes. The origin is the center of the footprint, on the ground. */
-export function buildObject(o: PlacedObject): THREE.Group {
+/** Uses the .glb model when there is one, or a simple shape. The origin is the center of the footprint, on the ground. */
+export function buildObject(o: PlacedObject, model?: THREE.Object3D): THREE.Group {
   const g = new THREE.Group()
+  if (model) g.add(model.clone())
+  else buildSimple(g, o)
+  g.position.set(o.x + o.w / 2, o.level * LEVEL_HEIGHT, o.z + o.d / 2)
+  return g
+}
+
+function buildSimple(g: THREE.Group, o: PlacedObject) {
   const color = o.color ?? 0xffffff
   switch (o.kind) {
     case 'house':
@@ -153,8 +160,25 @@ export function buildObject(o: PlacedObject): THREE.Group {
       part(g, BOX, 0xf0dfb8, [o.w - 0.7, 0.035, o.d - 0.9], [0, 0.022, 0])
       break
   }
-  g.position.set(o.x + o.w / 2, o.level * LEVEL_HEIGHT, o.z + o.d / 2)
-  return g
+}
+
+const ROOF_FADE = 0.16
+const seeThrough = new Map<THREE.Material, THREE.Material>()
+
+/** Turns the roof of a building see-through, or back. Roof parts have "roof" in their name. */
+export function showRoof(building: THREE.Object3D, solid: boolean) {
+  building.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !o.name.includes('roof')) return
+    const full: THREE.Material = (o.userData.full ??= o.material)
+    let faded = seeThrough.get(full)
+    if (!faded) {
+      faded = full.clone()
+      Object.assign(faded, { transparent: true, opacity: ROOF_FADE, depthWrite: false })
+      seeThrough.set(full, faded)
+    }
+    o.material = solid ? full : faded
+    o.castShadow = solid // lets the sun in
+  })
 }
 
 /** Frees the shapes that were made for one object only. */
@@ -176,17 +200,19 @@ export function buildBagus(): THREE.Group {
   return g
 }
 
-/** A flat copy that only shows where something in the world covers the original. */
-export function buildSilhouette(of: THREE.Group): THREE.Group {
-  const flat = new THREE.MeshBasicMaterial({ color: 0xffe08a, depthFunc: THREE.GreaterDepth, depthWrite: false })
-  const copy = of.clone()
-  copy.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.material = flat
-      o.castShadow = o.receiveShadow = false
-      o.renderOrder = 1 // after the world, before Bagus himself
-    }
+const COVERED = new THREE.MeshBasicMaterial({ color: 0xffe08a, depthFunc: THREE.GreaterDepth, depthWrite: false })
+
+/** Makes a character show as a flat shape wherever something in the world covers them. */
+export function addSilhouette(of: THREE.Object3D) {
+  const meshes: THREE.Mesh[] = []
+  of.traverse((o) => {
+    if (o instanceof THREE.Mesh) meshes.push(o)
   })
-  of.traverse((o) => (o.renderOrder = 2))
-  return copy
+  for (const m of meshes) {
+    const flat = m instanceof THREE.SkinnedMesh ? new THREE.SkinnedMesh(m.geometry, COVERED) : new THREE.Mesh(m.geometry, COVERED)
+    if (flat instanceof THREE.SkinnedMesh && m instanceof THREE.SkinnedMesh) flat.bind(m.skeleton, m.bindMatrix)
+    flat.renderOrder = 1 // after the world, before the character
+    m.renderOrder = 2
+    m.add(flat) // moves along with every animated part
+  }
 }
