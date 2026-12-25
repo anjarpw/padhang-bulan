@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "src/render/WorldView.ts": {
-    "mtime": 1798170444.140801,
-    "seen": 1798170691.1774492,
-    "ast_hash": "76e5eba476c6b32f13ca1106adccc52f",
+    "mtime": 1798171897.2817721,
+    "seen": 1798171982.5972633,
+    "ast_hash": "df57f842b953c2665b56cdc1b8a1890e",
     "semantic_hash": ""
   },
   "src/render/assets.ts": {
