@@ -46,16 +46,16 @@ Which images an area uses, and where the houses, bridges and the dermaga stand, 
 
 `npm run dev:editor` opens it at http://localhost:5180. It only works through this dev server, which reads and writes the game's map folders.
 
-So far it paints the path: white is where you can walk, black is the rest. The wheel zooms, the middle button drags the map and the right button paints black.
+It works in four steps, one tab each, all saved in the area's map folder:
 
-It works in steps, one tab each, all saved in the area's map folder:
+1. **Draw** where you can walk, in white on black, and save it to `path.gif`.
+2. **Zoning** paints the kind of ground over that picture: grass, sand, gravel, rock or water. `auto` leaves it to the steepness chart. It starts with the sand and water of `zoning.gif`, and is saved to `terrain.gif`. The bucket fills the piece of path you click, or of the ground around it.
+3. **Vectorize** turns the two saved pictures into triangles, each walkable or not and each with its kind of ground, and writes them to `path.json`. Edges are smoothed first and then made rugged, so they are jagged without following every wobble of the brush. With more smoothing, narrow paths can vanish.
+4. **Elevation** raises and lowers the triangles' nodes with a soft brush, in a tilted 3D view. It starts with the heights of `elevation.gif`, and is saved to `height.gif` and into `path.json`.
 
-1. **Draw** the path as a bitmap, and save it to `path.gif`.
-2. **Vectorize** turns the saved bitmap into triangles, each walkable or not, and writes them to `path.json`. The painting is smoothed first and then made rugged, so the outline is jagged without following every wobble of the brush. With more smoothing, narrow paths can vanish.
-3. **Zoning** paints the kind of ground on the triangles: grass, sand, gravel, rock or water. `auto` leaves a face to the steepness chart, from the heights in `elevation.gif`. It starts with the sand and water of `zoning.gif`. The paint bucket fills the whole connected piece of the path you click, or of the ground around it, over what was there, unless told to stop at other ground. The painting is kept by place in `terrain.gif`, so it survives vectorizing again, and each triangle's kind is written into `path.json`.
-4. **Elevation** is not built yet.
+The wheel zooms, the middle button drags the map and the right button paints the opposite. In the 3D view, Shift with the middle button turns and tilts, as do Q and E.
 
-The game doesn't use any of this yet: it still reads `zoning.gif` and `elevation.gif`.
+The game doesn't use any of this yet: it still reads `zoning.gif` and `elevation.gif`, which the editor leaves alone. A water surface's height is not editable yet.
 
 ## Structure
 

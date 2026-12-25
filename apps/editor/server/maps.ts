@@ -24,6 +24,7 @@ export function readArea(maps: string, area: string): AreaFiles {
     path: read('path.gif')?.toString('base64') ?? null,
     terrain: read('terrain.gif')?.toString('base64') ?? null,
     elevation: read('elevation.gif')?.toString('base64') ?? null,
+    heights: read('height.gif')?.toString('base64') ?? null,
     vector: JSON.parse(read('path.json')?.toString() ?? 'null'),
   }
 }
@@ -43,10 +44,15 @@ export function writeTerrain(maps: string, area: string, terrain: string): void 
   writeFileSync(join(folder(maps, area), 'terrain.gif'), Buffer.from(terrain, 'base64'))
 }
 
-/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap, /vector and /terrain. */
+/** Step 4: the raised ground. It is kept apart from elevation.gif, which the game walks on. */
+export function writeHeights(maps: string, area: string, heights: string): void {
+  writeFileSync(join(folder(maps, area), 'height.gif'), Buffer.from(heights, 'base64'))
+}
+
+/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap, /terrain, /vector and /heights. */
 export function mapsApi(maps: string) {
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
-    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector|terrain))?)?$/.exec(request.url ?? '')
+    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector|terrain|heights))?)?$/.exec(request.url ?? '')
     if (!match) return next()
     const [, area, step] = match
     const reply = (status: number, body: unknown) => {
@@ -67,6 +73,7 @@ export function mapsApi(maps: string) {
       const body = JSON.parse(Buffer.concat(chunks).toString())
       if (step === 'bitmap') writeBitmap(maps, area, body.path)
       else if (step === 'terrain') writeTerrain(maps, area, body.terrain)
+      else if (step === 'heights') writeHeights(maps, area, body.heights)
       else writeVector(maps, area, body)
       reply(200, {})
     } catch (error) {

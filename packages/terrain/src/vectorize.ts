@@ -14,6 +14,8 @@ export type Mesh = {
   triangles: [number, number, number][]
   /** One for each triangle. */
   walkable: boolean[]
+  /** The kind of ground of each triangle, 0 where none was given. */
+  zones: number[]
 }
 export type VectorizeOptions = {
   /** How long a triangle's side is, in tiles. */
@@ -67,6 +69,44 @@ const WARP = 1.25 // tiles the outline can be pushed aside, at full ruggedness
 const BAYS = 3 // tiles from one bulge of the outline to the next
 const TEETH = 1.2 // and from one small tooth to the next
 
+/** How far a place is pushed aside to make edges rugged, along one direction for each seed. */
+function wander(rugged: number, x: number, z: number, seed: number): number {
+  return WARP * rugged * (0.65 * noise(x / BAYS, z / BAYS, seed) + 0.35 * noise(x / TEETH, z / TEETH, seed + 1))
+}
+
+/**
+ * The kind of ground at a place: the one painted most around it, smoothed and pushed aside just as the path
+ * is. Only the paint on the same side of the path counts, so a filled path is filled to its very edge.
+ */
+function kinds(mask: Mask, zones: Mask, smooth: number, rugged: number): (x: number, z: number, walkable: boolean) => number {
+  const { width, height, pixels } = mask
+  const sigma = Math.max(0.7, smooth * PIXELS)
+  const reach = Math.ceil(2 * sigma)
+  return (x, z, walkable) => {
+    const px = (x + wander(rugged, x, z, 1)) * PIXELS - 0.5
+    const pz = (z + wander(rugged, x, z, 3)) * PIXELS - 0.5
+    const side = walkable ? 1 : 0
+    // further out if there is no paint of this side close by
+    for (let far = reach; ; far *= 3) {
+      const weights: number[] = []
+      for (let j = Math.round(pz) - far; j <= Math.round(pz) + far; j++) {
+        for (let i = Math.round(px) - far; i <= Math.round(px) + far; i++) {
+          const at = Math.min(height - 1, Math.max(0, j)) * width + Math.min(width - 1, Math.max(0, i))
+          if (pixels[at] !== side) continue
+          const kind = zones.pixels[at]
+          weights[kind] = (weights[kind] ?? 0) + Math.exp(-((i - px) ** 2 + (j - pz) ** 2) / (2 * sigma * sigma))
+        }
+      }
+      let best = -1
+      weights.forEach((weight, kind) => {
+        if (best < 0 || weight > weights[best]) best = kind
+      })
+      if (best >= 0) return best
+      if (far > Math.max(width, height)) return 0
+    }
+  }
+}
+
 /**
  * How far the painted shape reaches past a point: positive inside white, negative inside black.
  * The painting is smoothed first, which takes out the wobbles of the brush and the steps of the pixels,
@@ -81,8 +121,7 @@ function field(mask: Mask, smooth: number, rugged: number): (x: number, z: numbe
     const [i, j] = [Math.floor(px), Math.floor(pz)]
     return mix(mix(at(i, j), at(i + 1, j), px - i), mix(at(i, j + 1), at(i + 1, j + 1), px - i), pz - j) - 0.5
   }
-  const wander = (x: number, z: number, seed: number) => WARP * rugged * (0.65 * noise(x / BAYS, z / BAYS, seed) + 0.35 * noise(x / TEETH, z / TEETH, seed + 1))
-  return (x, z) => painted(x + wander(x, z, 1), z + wander(x, z, 3))
+  return (x, z) => painted(x + wander(rugged, x, z, 1), z + wander(rugged, x, z, 3))
 }
 
 /** The same place always gets the same numbers. */
@@ -93,7 +132,7 @@ function randomAt(a: number, b: number, c: number): () => number {
   return random
 }
 
-export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions): Mesh {
+export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions, zones?: Mask): Mesh {
   const [wide, deep] = [mask.width / PIXELS, mask.height / PIXELS]
   const [nx, nz] = [Math.max(1, Math.round(wide / edge)), Math.max(1, Math.round(deep / edge))]
   const [sx, sz] = [wide / nx, deep / nz]
@@ -182,10 +221,15 @@ export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions
   }
   const triangles: [number, number, number][] = []
   const walkable: boolean[] = []
+  const ground: number[] = []
+  const kindAt = zones && kinds(mask, zones, smooth, rugged)
   const add = (t: [number, number, number], colour: number) => {
     triangles.push(t)
     const [a, b, c] = t.map((v) => vertices[v])
-    walkable.push(colour ? colour > 0 : value((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3) > 0)
+    const [x, z] = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3]
+    const open = colour ? colour > 0 : value(x, z) > 0
+    walkable.push(open)
+    ground.push(kindAt ? kindAt(x, z, open) : 0)
   }
   for (const t of lattice) {
     const colours = t.map((v) => side[v])
@@ -226,5 +270,5 @@ export function vectorize(mask: Mask, { edge, rugged, smooth }: VectorizeOptions
     const to = shaken(vertices[v], 0.45 * rugged * step, randomAt(p, q, 3))
     if (!move(v, to, final[v])) move(v, along(vertices[v], to, 0.5), final[v])
   }
-  return { vertices, triangles, walkable }
+  return { vertices, triangles, walkable, zones: ground }
 }

@@ -115,3 +115,29 @@ test('the same painting gives the same triangles, and painting elsewhere leaves 
     mesh.triangles.map((t) => t.map((v) => mesh.vertices[v])).filter((t) => t.every(([x, z]) => x > 10 && z > 10)).map((t) => JSON.stringify(t)).sort()
   expect(near(vectorize(more, options))).toEqual(near(vectorize(disc(), options)))
 })
+
+/** Gravel on the whole disc of path, rock on everything around it: what two pours of the bucket give. */
+function zoned(): Mask {
+  const zones = disc()
+  zones.pixels.forEach((walkable, i) => (zones.pixels[i] = walkable ? 3 : 4))
+  return zones
+}
+
+test('each triangle takes the kind of ground painted on its own side of the path', () => {
+  const mesh = vectorize(disc(), { ...options, rugged: 1 }, zoned())
+  expect(mesh.zones).toEqual(mesh.walkable.map((walkable) => (walkable ? 3 : 4)))
+  expect(new Set(vectorize(disc(), options).zones)).toEqual(new Set([0]))
+})
+
+test('the edges between kinds of ground are made rugged like the path', () => {
+  const halves = blankMask(48, 48)
+  halves.pixels.forEach((_, i) => (halves.pixels[i] = i % 48 < 24 ? 2 : 1))
+  const edge = (rugged: number) => {
+    const mesh = vectorize(blankMask(48, 48), { ...options, rugged }, halves)
+    const on = (kind: number) => new Set(mesh.triangles.flatMap((t, n) => (mesh.zones[n] === kind ? t : [])))
+    const east = on(1)
+    return [...on(2)].filter((v) => east.has(v)).map((v) => mesh.vertices[v][0])
+  }
+  expect(spread(edge(0))).toBeLessThan(0.1)
+  expect(spread(edge(1))).toBeGreaterThan(0.4)
+})

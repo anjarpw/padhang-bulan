@@ -1,16 +1,23 @@
 import type { Image } from '@padhang/terrain/gif'
 import { PIXELS } from '@padhang/terrain/groundMap'
-import type { Mask } from '@padhang/terrain/pathMask'
 import type { Mesh } from '@padhang/terrain/vectorize'
 
+type Rgb = [number, number, number]
+
 /** A canvas holding one pixel for each pixel of a map. */
-function picture(width: number, height: number, colour: (i: number) => [number, number, number]): HTMLCanvasElement {
+function picture(width: number, height: number, colour: (i: number) => Rgb): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext('2d')!
   const data = context.createImageData(width, height)
-  for (let i = 0; i < width * height; i++) data.data.set([...colour(i), 255], i * 4)
+  for (let i = 0; i < width * height; i++) {
+    const [r, g, b] = colour(i)
+    data.data[i * 4] = r
+    data.data[i * 4 + 1] = g
+    data.data[i * 4 + 2] = b
+    data.data[i * 4 + 3] = 255
+  }
   context.putImageData(data, 0, 0)
   return canvas
 }
@@ -21,20 +28,21 @@ export type View = { x: number; y: number; scale: number }
 /** The triangles, and the colour of each. */
 export type Faces = { mesh: Mesh; fill: (n: number) => string }
 
+export type Scene = {
+  width: number
+  height: number
+  /** The colour of each map pixel. */
+  pixel: (i: number) => Rgb
+  /** The zoning map, to see where the water and sand are. */
+  ground: Image | null
+  /** Shown in place of the pixels. */
+  faces: Faces | null
+}
+
 /** The canvas takes far longer over one huge shape than over many small ones. */
 const BATCH = 100
 
-/** Sets the canvas up so that lengths are in map pixels. */
-function contextFor(canvas: HTMLCanvasElement, view: View): CanvasRenderingContext2D {
-  const context = canvas.getContext('2d')!
-  context.setTransform(view.scale, 0, 0, view.scale, canvas.width / 2 - view.x * view.scale, canvas.height / 2 - view.y * view.scale)
-  context.imageSmoothingEnabled = false
-  return context
-}
-
-/** Draws the faces with these numbers over what is there, or all that can be seen. */
-export function drawFaces(canvas: HTMLCanvasElement, view: View, { mesh, fill }: Faces, numbers?: number[]): void {
-  const context = contextFor(canvas, view)
+function drawFaces(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement, view: View, { mesh, fill }: Faces): void {
   const [halfWide, halfHigh] = [canvas.width / 2 / view.scale, canvas.height / 2 / view.scale]
   const seen = ([x, z]: [number, number]) => Math.abs(x * PIXELS - view.x) < halfWide + 8 && Math.abs(z * PIXELS - view.y) < halfHigh + 8
   context.lineWidth = 1 / view.scale
@@ -46,8 +54,7 @@ export function drawFaces(canvas: HTMLCanvasElement, view: View, { mesh, fill }:
     if (view.scale >= 4) context.stroke(path)
   }
   const batches = new Map<string, { path: Path2D; size: number }>() // one for each colour
-  for (const n of numbers ?? mesh.triangles.keys()) {
-    const triangle = mesh.triangles[n]
+  for (const [n, triangle] of mesh.triangles.entries()) {
     if (!triangle.some((v) => seen(mesh.vertices[v]))) continue
     const colour = fill(n)
     let batch = batches.get(colour)
@@ -65,21 +72,15 @@ export function drawFaces(canvas: HTMLCanvasElement, view: View, { mesh, fill }:
   for (const [colour, batch] of batches) paint(colour, batch.path)
 }
 
-export type Scene = {
-  mask: Mask
-  /** The zoning map, to see where the water and sand are. */
-  ground: Image | null
-  /** Shown in place of the painting. */
-  faces: Faces | null
-}
-
-export function draw(canvas: HTMLCanvasElement, view: View, { mask, ground, faces }: Scene): void {
+export function draw(canvas: HTMLCanvasElement, view: View, { width, height, pixel, ground, faces }: Scene): void {
   const context = canvas.getContext('2d')!
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.clearRect(0, 0, canvas.width, canvas.height)
-  if (faces) return drawFaces(canvas, view, faces)
-  contextFor(canvas, view)
-  context.drawImage(picture(mask.width, mask.height, (i) => (mask.pixels[i] ? [255, 255, 255] : [0, 0, 0])), 0, 0)
+  // from here on, lengths are in map pixels
+  context.setTransform(view.scale, 0, 0, view.scale, canvas.width / 2 - view.x * view.scale, canvas.height / 2 - view.y * view.scale)
+  context.imageSmoothingEnabled = false
+  if (faces) return drawFaces(context, canvas, view, faces)
+  context.drawImage(picture(width, height, pixel), 0, 0)
   if (ground) {
     context.globalAlpha = 0.4
     context.drawImage(picture(ground.width, ground.height, (i) => [ground.rgb[i * 3], ground.rgb[i * 3 + 1], ground.rgb[i * 3 + 2]]), 0, 0)

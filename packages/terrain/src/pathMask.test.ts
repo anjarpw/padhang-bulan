@@ -43,3 +43,14 @@ test('the bucket fills the connected patch of one colour that it is poured on', 
   floodFill(mask, -1, 40, 1)
   expect(painted(mask)).toBe(0)
 })
+
+test('a bucket can be held back by something else, such as the path under the zoning', () => {
+  const path = blankMask(20, 10)
+  stroke(path, [10, 0], [10, 10], 6, 1) // from column 7 to 12
+  const zones = blankMask(20, 10)
+  zones.pixels[5 * 20 + 9] = 2 // some sand on the path already
+  floodFill(zones, 10, 1, 3, (at, start) => path.pixels[at] === path.pixels[start])
+  expect([at(zones, 7, 0), at(zones, 9, 5), at(zones, 12, 9), at(zones, 6, 5), at(zones, 13, 5)]).toEqual([3, 3, 3, 0, 0])
+  floodFill(zones, 0, 0, 4, (at, start) => path.pixels[at] === path.pixels[start])
+  expect([at(zones, 6, 9), at(zones, 7, 0), at(zones, 19, 0)]).toEqual([4, 3, 0])
+})

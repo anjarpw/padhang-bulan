@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { listAreas, readArea, writeBitmap, writeTerrain, writeVector } from './maps.ts'
+import { listAreas, readArea, writeBitmap, writeHeights, writeTerrain, writeVector } from './maps.ts'
 
 let dir: string
 beforeAll(() => {
@@ -22,7 +22,7 @@ test('an area is a folder with a zoning map', () => {
 })
 
 test('the bitmap is saved first, and the triangles made from it after', () => {
-  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: null, vector: null, terrain: null, elevation: null })
+  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: null, vector: null, terrain: null, elevation: null, heights: null })
   writeBitmap(dir, 'desa', base64('white'))
   expect(readFileSync(join(dir, 'desa', 'path.gif'), 'utf8')).toBe('white')
   expect(readArea(dir, 'desa')).toMatchObject({ path: base64('white'), vector: null })
@@ -37,11 +37,18 @@ test('the zoning is saved, and the heights already there are read', () => {
   expect(readArea(dir, 'desa')).toMatchObject({ terrain: base64('rocks'), elevation: base64('hills') })
 })
 
+test('the raised heights are saved beside the game\'s, not over them', () => {
+  writeHeights(dir, 'desa', base64('mountains'))
+  expect(readFileSync(join(dir, 'desa', 'height.gif'), 'utf8')).toBe('mountains')
+  expect(readArea(dir, 'desa')).toMatchObject({ heights: base64('mountains'), elevation: base64('hills') })
+})
+
 test('nothing can be read or written outside the areas', () => {
   for (const area of ['..', '../desa', 'empty', 'nowhere', '']) {
     expect(() => readArea(dir, area)).toThrow(/area/)
     expect(() => writeBitmap(dir, area, base64('x'))).toThrow(/area/)
     expect(() => writeVector(dir, area, {})).toThrow(/area/)
     expect(() => writeTerrain(dir, area, base64('x'))).toThrow(/area/)
+    expect(() => writeHeights(dir, area, base64('x'))).toThrow(/area/)
   }
 })

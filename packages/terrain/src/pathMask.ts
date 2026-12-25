@@ -35,24 +35,30 @@ export function maskFromImage(image: Image): Mask {
   return mask
 }
 
-/** Fills the patch of one colour around a pixel: everything joined to it side by side. */
-export function floodFill(mask: Mask, x: number, y: number, value: number): void {
+/**
+ * Fills the patch around a pixel: everything joined to it side by side. `joins` says what belongs to the
+ * patch; left out, it is the pixels of the same colour.
+ */
+export function floodFill(mask: Mask, x: number, y: number, value: number, joins?: (at: number, start: number) => boolean): void {
   const { width, height, pixels } = mask
   const [i, j] = [Math.floor(x), Math.floor(y)]
   if (i < 0 || j < 0 || i >= width || j >= height) return
-  const from = pixels[j * width + i]
-  if (from === value) return
-  const next = [j * width + i]
+  const start = j * width + i
+  const belongs = joins ?? ((at: number) => pixels[at] === pixels[start])
+  const seen = new Uint8Array(pixels.length)
+  const patch = [start]
+  seen[start] = 1
   const take = (at: number) => {
-    if (pixels[at] === from) next.push(at)
+    if (seen[at] || !belongs(at, start)) return
+    seen[at] = 1
+    patch.push(at)
   }
-  while (next.length) {
-    const at = next.pop()!
-    if (pixels[at] !== from) continue
-    pixels[at] = value
+  for (const at of patch) {
     if (at % width > 0) take(at - 1)
     if (at % width < width - 1) take(at + 1)
     if (at >= width) take(at - width)
     if (at < width * (height - 1)) take(at + width)
   }
+  // painted only now, so that `joins` can look at the mask itself
+  for (const at of patch) pixels[at] = value
 }
