@@ -365,7 +365,7 @@ export class WorldView {
   private render(camera: THREE.Camera, debug: boolean, x: number, y: number, w: number, h: number) {
     const area = visibleArea(this.center)
     this.overlay.visible = debug
-    this.vertices.visible = this.showVertices && this.mode === 'debug' // in the inset too, where the relief shows
+    this.vertices.visible = this.showVertices // switched in debug mode, and stays on in the game
     const gap = h / (debug ? this.span : this.settings.viewHeight) / DETAIL // pixels between two vertices
     this.vertices.size = gap < 5 ? 1 : 2 // bigger dots would black out a zoomed-out view
     this.scene.background = debug ? OUTSIDE : this.sky
