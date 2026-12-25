@@ -3,7 +3,7 @@
 // usage: node --experimental-strip-types tools/corner-maps.mjs [maps folder]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { decodeGif, encodeGif } from '../src/world/gif.ts'
+import { decodeGif, encodeGif } from '../../../packages/terrain/src/gif.ts'
 
 const maps = process.argv[2] ?? 'public/maps'
 const greys = Array.from({ length: 256 }, (_, i) => [i, i, i])

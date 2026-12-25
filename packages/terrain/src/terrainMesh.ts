@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import type { Rect } from '../world/grid'
-import { PIXELS } from '../world/groundMap'
-import type { Region } from '../world/map'
-import { LEVEL_HEIGHT, smoothstep } from '../world/terrain'
+import type { Rect } from './grid'
+import { PIXELS } from './groundMap'
+import type { Ground } from './ground'
+import { LEVEL_HEIGHT, smoothstep } from './terrain'
 
 export const DETAIL = PIXELS // cells per tile side, one for each step of the elevation image
 const SPAN = 1 // slopes are measured this many corners to each side
@@ -23,8 +23,8 @@ const NEIGHBOURS = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ dx: i / DE
  * The zoning only says which kind of ground is where. A corner is drawn in the average of the colours
  * around it, and a middle in the average of its corners, so that painted edges are not jagged.
  */
-export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
-  const { spec } = region
+export function buildGround(ground: Ground, area: Rect): THREE.BufferGeometry {
+  const { spec } = ground
   const [across, down] = [area.w * DETAIL, area.d * DETAIL] // cells
   const nx = across + 1
   const corners = nx * (down + 1)
@@ -33,7 +33,7 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
   const wide = nx + 2 * margin
   const heights = new Float32Array(wide * (down + 1 + 2 * margin))
   for (let j = 0; j < down + 1 + 2 * margin; j++) {
-    for (let i = 0; i < wide; i++) heights[j * wide + i] = region.heightAt(area.x + (i - margin) / DETAIL, area.z + (j - margin) / DETAIL)
+    for (let i = 0; i < wide; i++) heights[j * wide + i] = ground.heightAt(area.x + (i - margin) / DETAIL, area.z + (j - margin) / DETAIL)
   }
   const heightOf = (i: number, j: number) => heights[(j + margin) * wide + i + margin]
   /** In levels per tile. */
@@ -117,15 +117,15 @@ export function buildGround(region: Region, area: Rect): THREE.BufferGeometry {
 }
 
 /** The water surface over one piece of ground, or null when it has none. Rivers can slope. */
-export function buildWater(region: Region, area: Rect): THREE.BufferGeometry | null {
-  const { water } = region.spec
+export function buildWater(ground: Ground, area: Rect): THREE.BufferGeometry | null {
+  const { water } = ground.spec
   if (!water) return null
   const positions: number[] = []
   for (let x = area.x; x < area.x + area.w; x++) {
     for (let z = area.z; z < area.z + area.d; z++) {
       const corners = [[x, z], [x, z + 1], [x + 1, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]]
       if (!corners.some(([cx, cz]) => water(cx, cz) > -0.5)) continue
-      for (const [cx, cz] of corners) positions.push(cx, region.waterLevelAt(cx, cz) * LEVEL_HEIGHT, cz)
+      for (const [cx, cz] of corners) positions.push(cx, ground.waterLevelAt(cx, cz) * LEVEL_HEIGHT, cz)
     }
   }
   if (positions.length === 0) return null
@@ -136,12 +136,12 @@ export function buildWater(region: Region, area: Rect): THREE.BufferGeometry | n
 }
 
 /** Lines of equal height, one for each whole level, as pairs of points. */
-export function contourPoints(region: Region): number[] {
-  const { bounds: b } = region.spec
+export function contourPoints(ground: Ground): number[] {
+  const { bounds: b } = ground.spec
   const points: number[] = []
   for (let x = b.x; x < b.x + b.w; x++) {
     for (let z = b.z; z < b.z + b.d; z++) {
-      const corners = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([cx, cz]) => ({ x: cx, z: cz, h: region.heightAt(cx, cz) }))
+      const corners = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([cx, cz]) => ({ x: cx, z: cz, h: ground.heightAt(cx, cz) }))
       const heights = corners.map((c) => c.h)
       for (let level = Math.floor(Math.min(...heights)) + 1; level < Math.max(...heights); level++) {
         const crossings = corners.flatMap((a, i) => {

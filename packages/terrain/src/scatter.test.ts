@@ -1,10 +1,10 @@
 // @vitest-environment node
-import type { Region } from '../world/map'
-import { LEVEL_HEIGHT } from '../world/terrain'
+import type { Ground } from './ground'
+import { LEVEL_HEIGHT } from './terrain'
 import { scatterDetail } from './scatter'
 
 /** Ground rising southwards by `rise` units per unit. */
-const slope = (rise: number, spec: object = {}) => ({ heightAt: (_x: number, z: number) => (z * rise) / LEVEL_HEIGHT, spec }) as unknown as Region
+const slope = (rise: number, spec: object = {}) => ({ heightAt: (_x: number, z: number) => (z * rise) / LEVEL_HEIGHT, spec }) as unknown as Ground
 const area = { x: 0, z: 0, w: 20, d: 20 }
 const kinds = (rise: number) => scatterDetail(slope(rise), area).map((item) => item.kind)
 const share = (rise: number, kind: string) => kinds(rise).filter((k) => k === kind).length / kinds(rise).length

@@ -1,14 +1,14 @@
 // @vitest-environment node
 import * as THREE from 'three'
-import type { Region } from '../world/map'
-import { LEVEL_HEIGHT } from '../world/terrain'
+import type { Ground } from './ground'
+import { LEVEL_HEIGHT } from './terrain'
 import { buildGround, SLOPE_SHADES } from './terrainMesh'
 
 const color = 0x808080
 const region = {
   heightAt: (x: number, z: number) => x * 2 + z,
   spec: { colors: { base: color, alt: color, high: color }, paleBetween: [50, 60] },
-} as unknown as Region
+} as unknown as Ground
 
 test('each half unit cell is four triangles from its sides to its middle', () => {
   const g = buildGround(region, { x: 0, z: 0, w: 1, d: 1 })
@@ -28,7 +28,7 @@ test('each half unit cell is four triangles from its sides to its middle', () =>
 })
 
 test('the drawn ground is exactly the ground that is walked on', () => {
-  const step = { ...region, heightAt: (x: number) => (x >= 0.5 ? 1 : 0) } as unknown as Region
+  const step = { ...region, heightAt: (x: number) => (x >= 0.5 ? 1 : 0) } as unknown as Ground
   const position = buildGround(step, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('position')
   const levelAt = (x: number) => position.getY([...Array(position.count).keys()].find((n) => position.getX(n) === x && position.getZ(n) === 0)!) / LEVEL_HEIGHT
   expect([0, 0.5, 1].map(levelAt)).toEqual([0, 1, 1])
@@ -36,7 +36,7 @@ test('the drawn ground is exactly the ground that is walked on', () => {
 
 test('ground colours are averaged with their neighbours, so painted edges are not jagged', () => {
   // flat, one colour, and sand painted hard from x = 0.5 on
-  const painted = { ...region, heightAt: () => 0, spec: { ...region.spec, sand: (x: number) => (x >= 0.5 ? 1 : 0) } } as unknown as Region
+  const painted = { ...region, heightAt: () => 0, spec: { ...region.spec, sand: (x: number) => (x >= 0.5 ? 1 : 0) } } as unknown as Ground
   const g = buildGround(painted, { x: 0, z: 0, w: 1, d: 1 })
   const [position, colors] = [g.getAttribute('position'), g.getAttribute('color')]
   const redAt = (x: number, z: number) => colors.getX([...Array(position.count).keys()].find((n) => position.getX(n) === x && position.getZ(n) === z)!)
@@ -54,7 +54,7 @@ test('the ground is coloured by its steepness, rise over run', () => {
   const balance = (r: number, g: number, b: number) => [r, g, b].map((v) => v / (r + g + b))
   const at = (percent: number) => {
     const slope = percent / 100 / LEVEL_HEIGHT // levels per tile
-    const colors = buildGround({ heightAt: (_x: number, z: number) => z * slope, spec } as unknown as Region, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('color')
+    const colors = buildGround({ heightAt: (_x: number, z: number) => z * slope, spec } as unknown as Ground, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('color')
     return balance(colors.getX(4), colors.getY(4), colors.getZ(4))
   }
   const shade = (hex: number) => balance(...new THREE.Color(hex).toArray() as [number, number, number]).map((v) => expect.closeTo(v, 3))

@@ -1,4 +1,4 @@
-import type { Tile } from './grid'
+import type { Tile } from '@padhang/terrain/grid'
 import plans from './plans.json'
 import type { RegionId } from './layout'
 import { SPECS, loadMaps, regionOf } from './regions'

@@ -4,7 +4,7 @@
  */
 import type { Color, Image } from './gif'
 import type { Rect } from './grid'
-import { randomFrom } from './layout'
+import { randomFrom } from './random'
 import { LEVEL_HEIGHT, mix } from './terrain'
 
 export const PIXELS = 2

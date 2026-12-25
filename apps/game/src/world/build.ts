@@ -1,12 +1,12 @@
 /** Turns a MapConfig and its images into the ground and the objects of an area. */
 import type { MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import { TREES, type Footprint } from './areas'
-import type { Image } from './gif'
-import type { Rect } from './grid'
-import { dots, groundFrom, scattered } from './groundMap'
+import type { Image } from '@padhang/terrain/gif'
+import type { Rect } from '@padhang/terrain/grid'
+import { dots, groundFrom, scattered } from '@padhang/terrain/groundMap'
 import type { MapObject } from './layout'
 import type { RegionSpec } from './map'
-import { LEVEL_HEIGHT, SEA_LEVEL } from './terrain'
+import { LEVEL_HEIGHT, SEA_LEVEL } from '@padhang/terrain/terrain'
 
 /** Everything about an area that doesn't come from its images. */
 export type AreaInfo = Omit<RegionSpec, 'height' | 'water' | 'waterLevel' | 'sand' | 'objects'>

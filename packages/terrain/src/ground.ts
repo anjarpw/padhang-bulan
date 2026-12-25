@@ -1,0 +1,25 @@
+import type { Rect } from './grid'
+
+/** What a piece of ground looks like, apart from its height. */
+export type GroundSpec = {
+  /** The part that matters: contour lines are drawn inside it. */
+  bounds: Rect
+  /** How far a point is inside water, in tiles. Negative on land. */
+  water?: (x: number, z: number) => number
+  /** Height of the water surface. Left out, it is sea level. */
+  waterLevel?: (x: number, z: number) => number
+  /** How much a point belongs to sand, from 0 to 1. */
+  sand?: (x: number, z: number) => number
+  /** Nothing grows here, so only stones lie on the slopes. */
+  bare?: boolean
+  /** Grass gets paler between these two levels. */
+  paleBetween: [number, number]
+  colors: { base: number; alt: number; high: number; slopes?: readonly number[] } // `slopes` replaces the steepness chart
+}
+
+/** Enough of a piece of ground to draw it. */
+export type Ground = {
+  spec: GroundSpec
+  heightAt(x: number, z: number): number
+  waterLevelAt(x: number, z: number): number
+}

@@ -1,7 +1,7 @@
 import plans from '../plans.json'
 import { areaConfigs } from '../areas'
 import { buildSpec, imagesOf, type AreaInfo } from '../build'
-import { decodeGif, type Image } from '../gif'
+import { decodeGif, type Image } from '@padhang/terrain/gif'
 import type { RegionId } from '../layout'
 import { Region, type RegionSpec } from '../map'
 import { bukit } from './bukit'

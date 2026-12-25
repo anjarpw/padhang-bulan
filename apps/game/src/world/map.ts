@@ -1,27 +1,15 @@
-import { contains, type Rect, type Tile } from './grid'
+import type { GroundSpec } from '@padhang/terrain/ground'
+import { contains, type Rect, type Tile } from '@padhang/terrain/grid'
 import { deckLevel, type Exit, type MapObject, type RegionId } from './layout'
-import { SEA_LEVEL } from './terrain'
+import { SEA_LEVEL } from '@padhang/terrain/terrain'
 
-export type RegionSpec = {
+export type RegionSpec = GroundSpec & {
   id: RegionId
   name: string
-  /** Where Bagus can walk. */
-  bounds: Rect
   /** Extra land drawn around it, so the camera never sees the end of the world. */
   margin: number
   start: Tile
   height: (x: number, z: number) => number
-  /** How far a point is inside water, in tiles. Negative on land. */
-  water?: (x: number, z: number) => number
-  /** Height of the water surface. Left out, it is sea level. */
-  waterLevel?: (x: number, z: number) => number
-  /** How much a point belongs to sand, from 0 to 1. */
-  sand?: (x: number, z: number) => number
-  /** Nothing grows here, so only stones lie on the slopes. */
-  bare?: boolean
-  /** Grass gets paler between these two levels. */
-  paleBetween: [number, number]
-  colors: { base: number; alt: number; high: number; slopes?: readonly number[] } // `slopes` replaces the steepness chart
   light: { sky: number; sun: number; ambient: number; lantern?: boolean }
   objects: MapObject[]
   exits: Exit[]

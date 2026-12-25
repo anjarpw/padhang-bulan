@@ -1,4 +1,4 @@
-import type { Rect, Tile } from './grid'
+import type { Rect, Tile } from '@padhang/terrain/grid'
 
 export type Facing = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW'
 export type RegionId = 'desa' | 'hutan' | 'lembah' | 'bukit' | 'pantai' | 'gua' | 'rumah-bagus' | 'rumah-desi' | 'rumah-ratna'
@@ -38,10 +38,4 @@ export function deckLevel(deck: MapObject, x: number): number {
   const level = deck.level ?? 0
   const along = Math.min(1, Math.max(0, (x - deck.x) / deck.w))
   return level + ((deck.top ?? level) - level) * Math.sin(Math.PI * along)
-}
-
-/** Random numbers from 0 to 1 that are the same every time. */
-export function randomFrom(seed: number): () => number {
-  let s = seed
-  return () => (s = (s * 16807) % 2147483647) / 2147483647
 }

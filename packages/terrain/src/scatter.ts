@@ -1,10 +1,10 @@
 /** A layer of small things on the slopes: scrub, brushwood and stones. They are only there to look at. */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import type { Rect } from '../world/grid'
-import { randomFrom } from '../world/layout'
-import type { Region } from '../world/map'
-import { LEVEL_HEIGHT, smoothstep } from '../world/terrain'
+import type { Rect } from './grid'
+import { randomFrom } from './random'
+import type { Ground } from './ground'
+import { LEVEL_HEIGHT, smoothstep } from './terrain'
 
 export type Kind = 'scrub' | 'brush' | 'stone'
 /** `shade` is from 0 to 1, between the two colours of its kind. */
@@ -21,16 +21,16 @@ function randomAt(x: number, z: number): () => number {
   return random
 }
 
-export function scatterDetail(region: Region, area: Rect): Item[] {
-  const { water, sand, bare } = region.spec
+export function scatterDetail(ground: Ground, area: Rect): Item[] {
+  const { water, sand, bare } = ground.spec
   const items: Item[] = []
   for (let tx = area.x; tx < area.x + area.w; tx++) {
     for (let tz = area.z; tz < area.z + area.d; tz++) {
       const random = randomAt(tx, tz)
       for (let n = 0; n < TRIES; n++) {
         const [x, z, chance, pick, size, turn, shade] = [tx + random(), tz + random(), random(), random(), random(), random(), random()]
-        const across = region.heightAt(x + 0.5, z) - region.heightAt(x - 0.5, z)
-        const down = region.heightAt(x, z + 0.5) - region.heightAt(x, z - 0.5)
+        const across = ground.heightAt(x + 0.5, z) - ground.heightAt(x - 0.5, z)
+        const down = ground.heightAt(x, z + 0.5) - ground.heightAt(x, z - 0.5)
         const steepness = Math.hypot(across, down) * LEVEL_HEIGHT // rise over run
         if (chance >= MOST * smoothstep(0.08, 0.5, steepness)) continue
         if ((water?.(x, z) ?? -1) > -0.3) continue
@@ -38,7 +38,7 @@ export function scatterDetail(region: Region, area: Rect): Item[] {
         const brush = (1 - stones) * 0.6 * smoothstep(0.15, 0.6, steepness)
         const kind: Kind = bare || pick < stones ? 'stone' : pick < stones + brush ? 'brush' : 'scrub'
         if (kind !== 'stone' && (sand?.(x, z) ?? 0) > 0.5) continue
-        items.push({ kind, x, y: region.heightAt(x, z) * LEVEL_HEIGHT, z, size: 0.6 + 0.9 * size, turn: turn * Math.PI * 2, shade })
+        items.push({ kind, x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size: 0.6 + 0.9 * size, turn: turn * Math.PI * 2, shade })
       }
     }
   }

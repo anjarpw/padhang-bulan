@@ -4,8 +4,7 @@
 // usage: node --experimental-strip-types tools/fine-maps.mjs [maps folder]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-const { decodeGif, encodeGif } = await import(pathToFileURL(join(process.cwd(), 'src/world/gif.ts')))
+import { decodeGif, encodeGif } from '../../../packages/terrain/src/gif.ts'
 
 const maps = process.argv[2] ?? 'public/maps'
 /** The height, in units, of grey 64 in an area, as in src/world/areas.ts. Zero unless named here. */

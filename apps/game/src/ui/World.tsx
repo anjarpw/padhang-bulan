@@ -3,7 +3,7 @@ import { anglesOf, directionOf, GAME_CAMERA, GAME_DIRECTION, keyQuarters, type C
 import { WorldView, type Mode, type Stats } from '../render/WorldView'
 import { loadCamera, saveCamera } from './cameraStore'
 import NumberField from './NumberField'
-import type { Tile } from '../world/grid'
+import type { Tile } from '@padhang/terrain/grid'
 import type { Exit, RegionId } from '../world/layout'
 import { regionOf, SPECS } from '../world/regions'
 import { walk } from '../world/walk'

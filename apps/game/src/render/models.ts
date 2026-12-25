@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { deckLevel } from '../world/layout'
 import type { PlacedObject } from '../world/map'
-import { LEVEL_HEIGHT } from '../world/terrain'
+import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
 
 const BOX = new THREE.BoxGeometry(1, 1, 1)
 const BALL = new THREE.SphereGeometry(1, 16, 12)

@@ -1,14 +1,14 @@
 import * as THREE from 'three'
-import { CHUNK, contains, overlaps, visibleArea, type Rect, type Tile } from '../world/grid'
+import { CHUNK, contains, overlaps, visibleArea, type Rect, type Tile } from '@padhang/terrain/grid'
 import type { Facing } from '../world/layout'
 import type { PlacedObject, Region } from '../world/map'
-import { LEVEL_HEIGHT } from '../world/terrain'
+import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
 import { cameraDistance, cameraOffset, GAME_CAMERA, type CameraSettings } from './camera'
 import { loadModel, MODELED } from './assets'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
-import { buildDetail, scatterDetail } from './scatter'
-import { buildGround, buildWater, contourPoints, DETAIL } from './terrainMesh'
+import { buildDetail, scatterDetail } from '@padhang/terrain/scatter'
+import { buildGround, buildWater, contourPoints, DETAIL } from '@padhang/terrain/terrainMesh'
 
 export type Mode = 'game' | 'debug'
 export type Stats = { chunks: string; objects: string; cameraFits: boolean }

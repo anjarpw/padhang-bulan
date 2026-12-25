@@ -1,9 +1,9 @@
 /** One MapConfig per area: the images of its ground, and what stands on it. */
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
-import type { Rect } from './grid'
+import type { Rect } from '@padhang/terrain/grid'
 import type { RegionId } from './layout'
 import type plans from './plans.json'
-import { LEVEL_HEIGHT } from './terrain'
+import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
 
 const gif = (path: string): SourceFile => ({ path, type: 'gif' })
 

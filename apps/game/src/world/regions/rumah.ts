@@ -1,4 +1,4 @@
-import type { Tile } from '../grid'
+import type { Tile } from '@padhang/terrain/grid'
 import type { AreaInfo } from '../build'
 import type { RegionId } from '../layout'
 
