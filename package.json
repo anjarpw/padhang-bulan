@@ -11,7 +11,6 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "make:bagus": "node tools/make-bagus.mjs",
-    "make:house": "node tools/make-house.mjs",
     "make:plans": "node tools/make-plans.mjs",
     "make:trees": "node tools/make-trees.mjs"
   },

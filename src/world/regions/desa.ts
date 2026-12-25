@@ -1,10 +1,13 @@
-import { FOOTPRINTS, HOUSES } from '../areas'
+import { HOUSES } from '../areas'
 import type { AreaInfo } from '../build'
+import plans from '../plans.json'
 
-/** The double door is in the middle of the Joglo, which a side room pushes off center. */
-const doors = HOUSES.flatMap(({ model, x, z, wing, to }) =>
-  to ? [{ area: { x: x + FOOTPRINTS[model].w / 2 - (wing ?? 0) - 1, z: z + 4, w: 2, d: 1 }, to, at: { x: 4, z: 7 }, facing: 'N' as const }] : [],
-)
+/** The way in is just behind the double door, which must face south. */
+const doors = HOUSES.flatMap(({ model, x, z, to }) => {
+  const door = plans[model].items.find((i) => i.item === 'double-door')
+  if (!to || !door) return []
+  return [{ area: { x: x + door.at[0] - 1, z: z + door.at[1] - 1, w: 2, d: 1 }, to, at: { x: 4, z: 7 }, facing: 'N' as const }]
+})
 
 export const desa: AreaInfo = {
   id: 'desa',

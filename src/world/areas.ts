@@ -2,6 +2,7 @@
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import type { Rect } from './grid'
 import type { RegionId } from './layout'
+import type plans from './plans.json'
 import { LEVEL_HEIGHT } from './terrain'
 
 const gif = (path: string): SourceFile => ({ path, type: 'gif' })
@@ -12,32 +13,19 @@ const placed = (x: number, level: number, z: number) => [[1, 0, 0, x], [0, 1, 0,
 /** What the walking rules need to know about a house model, in units from its north-west corner. */
 export type Footprint = { w: number; d: number; solid: Rect[] }
 
-/** A Joglo: rooms in the back 5 rows, and a terrace with a chair in each back corner. `wing` is a side room. */
-function joglo(w: number, d: number, wing?: 1 | -1): Footprint {
-  const [west, east] = [wing === -1 ? 2 : 0, w - 1 - (wing === 1 ? 2 : 0)]
-  return { w, d, solid: [{ x: 0, z: 0, w, d: 5 }, { x: west, z: 5, w: 1, d: 1 }, { x: east, z: 5, w: 1, d: 1 }] }
-}
-
-export const FOOTPRINTS: Record<string, Footprint> = {
-  house: joglo(6, 8),
-  'house-kecil': joglo(5, 7),
-  'house-lebar': joglo(8, 8),
-  'house-sayap-kanan': joglo(8, 8, 1),
-  'house-sayap-kiri': joglo(8, 8, -1),
-  'house-serambi': joglo(6, 10),
-  'house-tinggi': joglo(6, 9),
-}
+/** The items too big to walk through. */
+const BLOCKING = ['chair']
 
 /** The level of the ground in the middle of the village. */
 const VILLAGE = 14
-/** Only houses with `to` can be entered. `x` and `z` are the north-west corner. */
-export const HOUSES: { name: string; model: string; x: number; z: number; wing?: 1 | -1; to?: RegionId }[] = [
+/** Each house is built from its plan in plans.json. Only houses with `to` can be entered. `x` and `z` are the north-west corner. */
+export const HOUSES: { name: string; model: keyof typeof plans; x: number; z: number; to?: RegionId }[] = [
   { name: 'Rumah Bagus', model: 'house', x: 40, z: 38, to: 'rumah-bagus' },
-  { name: 'Rumah Desi', model: 'house-sayap-kanan', x: 26, z: 52, wing: 1, to: 'rumah-desi' },
+  { name: 'Rumah Desi', model: 'house-sayap-kanan', x: 26, z: 52, to: 'rumah-desi' },
   { name: 'Rumah Ratna', model: 'house-serambi', x: 16, z: 36, to: 'rumah-ratna' },
   { name: 'Rumah Kecil', model: 'house-kecil', x: 26, z: 39 },
   { name: 'Rumah Lebar', model: 'house-lebar', x: 14, z: 53 },
-  { name: 'Rumah Sayap', model: 'house-sayap-kiri', x: 25, z: 66, wing: -1 },
+  { name: 'Rumah Sayap', model: 'house-sayap-kiri', x: 25, z: 66 },
   { name: 'Rumah Tinggi', model: 'house-tinggi', x: 25, z: 24 },
   { name: 'Rumah Serambi', model: 'house-plan-veranda', x: 5, z: 36 },
   { name: 'Rumah Silang', model: 'house-plan-cross', x: 3, z: 53 },
@@ -63,11 +51,17 @@ const ground = (id: RegionId, water = false): MapConfig => ({
   Objects: [],
 })
 
-/** Plan houses have their footprint in plans.json. */
-export function areaConfigs(plans: Record<string, { foundation: number[]; rooms: number[][] }>) {
-  const footprints: Record<string, Footprint> = { ...FOOTPRINTS }
-  for (const [model, { foundation: [w, d], rooms }] of Object.entries(plans)) {
-    footprints[model] = { w, d, solid: rooms.map(([x1, z1, x2, z2]) => ({ x: x1, z: z1, w: x2 - x1 + 1, d: z2 - z1 + 1 })) }
+type Plan = { foundation: number[]; rooms: number[][]; items: { item: string; at: number[] }[] }
+
+/** A house's footprint comes from its plan: the rooms and the chairs block. */
+export function areaConfigs(plans: Record<string, Plan>) {
+  const footprints: Record<string, Footprint> = {}
+  for (const [model, { foundation: [w, d], rooms, items }] of Object.entries(plans)) {
+    const solid = [
+      ...rooms.map(([x1, z1, x2, z2]) => ({ x: x1, z: z1, w: x2 - x1 + 1, d: z2 - z1 + 1 })),
+      ...items.filter((i) => BLOCKING.includes(i.item)).map(({ at }) => ({ x: Math.floor(at[0]), z: Math.floor(at[1]), w: 1, d: 1 })),
+    ]
+    footprints[model] = { w, d, solid }
   }
 
   const village: ObjectDescription[] = [

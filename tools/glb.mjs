@@ -75,6 +75,11 @@ export class Parts {
     return new Map([...this.shapes].map(([m, shapes]) => [m, shapes.length]))
   }
 
+  /** Turns the shapes added later round the upright axis through the origin. */
+  turn(since, angle) {
+    for (const [m, shapes] of this.shapes) for (const g of shapes.slice(since.get(m) ?? 0)) g.rotateY(angle)
+  }
+
   move(since, x, y, z) {
     for (const [m, shapes] of this.shapes) for (const g of shapes.slice(since.get(m) ?? 0)) g.translate(x, y, z)
   }
