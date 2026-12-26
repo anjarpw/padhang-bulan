@@ -1,5 +1,6 @@
 /** Turns a MapConfig and its images into the ground and the objects of an area. */
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
+import { crossings } from './drawn'
 import { TREES, type Footprint } from './areas'
 import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
@@ -149,7 +150,9 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
       ? scattered(land, image(o.area), o.probabilityOfSeeding, o.sources.length, n + 11).flatMap((p) => plant(fileOf(o.sources[p.source]), p.x, p.z, false))
       : [])),
   ]
-  const decks = (config.decks ?? []).map((d) => deckObject(d, ground.levelAt))
+  // the village's bridges go where its drawing needs them
+  const cut = made && config.bridge ? crossings(info.bounds, made.walkableAt, (x, z) => made.waterDistanceAt(x, z) > 0).map(config.bridge) : []
+  const decks = [...(config.decks ?? []), ...cut].map((d) => deckObject(d, ground.levelAt))
   // the trees were painted for flat ground: none stays where the polygon now has a river
   const dry = made ? trees.filter((t) => made.waterDistanceAt(t.at!.x, t.at!.z) < 0) : trees
   const clear = dry.filter((t) => !decks.some((d) => covers(d, t))) // nor through a bridge

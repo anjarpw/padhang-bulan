@@ -48,6 +48,8 @@ The village's ground is the terrain editor's `maps/desa/path.json`: its triangle
 
 A bridge in `areas.ts` has a `length`, a `width` and a `transform` that places its middle and turns it in steps of 45° (`turned(x, level, z, degrees)`). With `onBanks` each end rests on the ground there, and its arch rises as far as it must to clear it. A small `ramp` keeps the deck level between short climbs at its ends, which clears high banks with a much lower arch than a round one. He gets on and off only past its ends.
 
+The village's bridges aren't listed there: the game builds one wherever water cuts a road of its drawing, along the road, with its ends on the road. A road is ground he can walk on that isn't water, so a road painted through a river gets a bridge too. Each cut needs road on both sides, in line, and water no more than 30 tiles across. Where he starts in the village, and where the other areas' paths bring him in, move to the nearest walkable tile of its largest connected ground if they aren't on it.
+
 ## Terrain editor
 
 `npm run dev:editor` opens it at http://localhost:5180. It only works through this dev server, which reads and writes the game's map folders.

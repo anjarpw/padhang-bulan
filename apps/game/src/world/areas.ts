@@ -1,6 +1,7 @@
 /** One MapConfig per area: the images of its ground, and what stands on it. */
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import type { Rect } from '@padhang/terrain/grid'
+import type { Crossing } from './drawn'
 import type { RegionId } from './layout'
 import type plans from './plans.json'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
@@ -28,12 +29,8 @@ const BLOCKING = ['chair']
  */
 export const HOUSES: { name: string; model: keyof typeof plans; x: number; z: number; to?: RegionId }[] = []
 
-/** An arched bridge over the village river. Its ends rest on the ground, a tile onto the road at each side. */
-const bridge = (x: number, z: number, degrees: number, length: number, width = 2, ramp?: number): Deck => ({
-  length, width, transform: turned(x, 0, z, degrees), onBanks: true, rise: 2, ramp,
-})
-/** From north to south. The road to the beach crosses the middle one. */
-export const BRIDGES = [bridge(58, 27, 0, 26), bridge(63, 43, 135, 27, 6, 0.15), bridge(72, 81, 135, 11)]
+/** An arched bridge over the village river. Its ends rest on the ground. */
+const bridge = ({ x, z, degrees, length }: Crossing): Deck => ({ length, width: 3, transform: turned(x, 0, z, degrees), onBanks: true, rise: 2 })
 /** The pier at the beach, a little above the sand so that its planks stay clear of it. */
 export const DERMAGA: Deck = { length: 15, width: 2, transform: turned(41.5, 1.25, 30, 0) }
 
@@ -77,7 +74,7 @@ export function areaConfigs(plans: Record<string, Plan>) {
   ]
 
   const configs: Record<RegionId, MapConfig> = {
-    desa: { name: 'desa', polygon: { path: 'maps/desa/path.json', type: 'json' }, Objects: village, decks: BRIDGES },
+    desa: { name: 'desa', polygon: { path: 'maps/desa/path.json', type: 'json' }, Objects: village, bridge },
     hutan: { ...ground('hutan', true), Objects: forest },
     lembah: ground('lembah', true),
     bukit: { ...ground('bukit'), base: 12 }, // high enough that its greys start from 12 units

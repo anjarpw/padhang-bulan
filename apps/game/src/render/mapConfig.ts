@@ -1,3 +1,4 @@
+import type { Crossing } from '../world/drawn'
 
 export type SourceFile = {
     path: string
@@ -49,6 +50,7 @@ export type MapConfig = {
     base?: number // the height in units that grey 64 stands for in the height images; left out, 0
     Objects: ObjectDescription[]
     decks?: Deck[]
+    bridge?: (at: Crossing) => Deck // one is built over each place where water cuts a road of the polygon
 }
 
 export type MapConfigTransition = {

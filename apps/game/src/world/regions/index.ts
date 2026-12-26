@@ -1,6 +1,7 @@
 import plans from '../plans.json'
 import { areaConfigs } from '../areas'
 import { buildSpec, imagesOf, type AreaInfo } from '../build'
+import { settler } from '../drawn'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import type { Polygon } from '@padhang/terrain/polygonGround'
 import type { SourceFile } from '../../render/mapConfig'
@@ -38,6 +39,16 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>): Pro
     const saved = polygon && (await load(polygon, (bytes): Polygon => JSON.parse(new TextDecoder().decode(bytes))))
     built.set(id, buildSpec(SPECS[id], configs[id], images, footprints, saved))
   }))
+  ready.clear()
+  // a drawing decides where one can be, so the start there and the ways into it move onto its ground
+  for (const id of Object.keys(SPECS) as RegionId[]) {
+    if (!configs[id].polygon) continue
+    const settle = settler(regionOf(id))
+    SPECS[id].start = built.get(id)!.start = settle(SPECS[id].start)
+    for (const other of Object.values(SPECS)) {
+      for (const exit of other.exits) if (exit.to === id) exit.at = settle(exit.at)
+    }
+  }
   ready.clear()
 }
 
