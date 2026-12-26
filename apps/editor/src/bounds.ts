@@ -3,12 +3,12 @@ import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
 import type { Heights } from '@padhang/terrain/heights'
-import { clipped, type Mask } from '@padhang/terrain/pathMask'
+import { box, intersect, moved, type Region } from '@padhang/terrain/shapes'
 import { frameOf, shifted, type Frame, type MapSize } from '@padhang/terrain/size'
 import type { AreaInfo } from '../../game/src/world/build'
 import { AREAS } from '../../game/src/world/regions'
 
-export type Layers = { mask: Mask; zones: Mask; heights: Heights }
+export type Layers = { zones: Map<number, Region>; explorable: Region; heights: Heights }
 
 /** The size saved with the area, or else the one the game has. Null when there is neither. */
 export function frameFor(area: string, saved: MapSize | null): Frame | null {
@@ -47,16 +47,14 @@ export function gamePicture(found: Image, extra: number, game: Frame | null, fra
   return { ...into, rgb: shifted(found.rgb, found.width, into, shiftOf(game, frame), null, 3) }
 }
 
-/** The painted layers at another size. White outside the old box was ignored, so it is left behind. */
-export function reframed({ mask, zones, heights }: Layers, from: Frame, to: Frame): Layers {
-  const shift = shiftOf(from, to)
-  const into = pixelsOf(to)
-  const corners = { width: into.width + 1, height: into.height + 1 }
-  const old = boxOf(from)
-  const box = { x: old.x * PIXELS, z: old.z * PIXELS, w: old.w * PIXELS, d: old.d * PIXELS }
+/** The map's layers at another size. What was walkable outside the old box is left behind. */
+export function reframed({ zones, explorable, heights }: Layers, from: Frame, to: Frame): Layers {
+  const by = to.margin - from.margin
+  const land = box({ x: 0, z: 0, w: to.w + 2 * to.margin, d: to.d + 2 * to.margin })
+  const corners = { width: pixelsOf(to).width + 1, height: pixelsOf(to).height + 1 }
   return {
-    mask: { ...into, pixels: shifted(clipped(mask, box).pixels, mask.width, into, shift, 0) },
-    zones: { ...into, pixels: shifted(zones.pixels, zones.width, into, shift, null) },
-    heights: { ...corners, units: shifted(heights.units, heights.width, corners, shift, null) },
+    zones: new Map([...zones].map(([kind, region]) => [kind, intersect(moved(region, by), land)])),
+    explorable: intersect(intersect(moved(explorable, by), moved(box(boxOf(from)), by)), box(boxOf(to))),
+    heights: { ...corners, units: shifted(heights.units, heights.width, corners, shiftOf(from, to), null) },
   }
 }

@@ -3,7 +3,7 @@ import { areaConfigs } from '../areas'
 import { buildSpec, imagesOf, type AreaInfo } from '../build'
 import { mainGround, settler, wayOut } from '../drawn'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
-import type { Polygon } from '@padhang/terrain/polygonGround'
+import { polygonFromSvg } from '@padhang/terrain/loadSvg'
 import type { SourceFile } from '../../render/mapConfig'
 import type { RegionId } from '../layout'
 import type { Tile } from '@padhang/terrain/grid'
@@ -35,7 +35,7 @@ const { configs, footprints } = areaConfigs(plans)
 const built = new Map<RegionId, RegionSpec>()
 const ready = new Map<RegionId, Region>()
 
-/** Reads every area's images and polygons. `read` gets a path under public/, such as maps/gua/zoning.gif. */
+/** Reads every area's images and maps. `read` gets a path under public/, such as maps/gua/zoning.gif. */
 export async function loadMaps(read: (path: string) => Promise<Uint8Array>): Promise<void> {
   await Promise.all((Object.keys(SPECS) as RegionId[]).map(async (id) => {
     const images = new Map<string, Image>()
@@ -48,7 +48,7 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>): Pro
     }
     await Promise.all(imagesOf(configs[id]).map(async (file) => void images.set(file.path, await load(file, decodeGif))))
     const { polygon } = configs[id]
-    const saved = polygon && (await load(polygon, (bytes): Polygon => JSON.parse(new TextDecoder().decode(bytes))))
+    const saved = polygon && (await load(polygon, (bytes) => polygonFromSvg(new TextDecoder().decode(bytes))))
     built.set(id, buildSpec(SPECS[id], configs[id], images, footprints, saved))
   }))
   ready.clear()

@@ -3,6 +3,7 @@ import type { Tile } from '@padhang/terrain/grid'
 import { scatterDetail } from '@padhang/terrain/scatter'
 import { deckProfile, type MapObject, type RegionId } from './layout'
 import { Region } from './map'
+import { polygonFromSvg } from '@padhang/terrain/loadSvg'
 import { AREAS, SPECS, loadMaps, regionOf } from './regions'
 import { walk } from './walk'
 
@@ -98,7 +99,7 @@ test('he walks in 8 directions, slides along walls, and never cuts corners', () 
 const village = Array.from({ length: 120 * 100 }, (_, i) => ({ x: -20 + (i % 120), z: Math.floor(i / 120) }))
 
 test('the village ground is drawn as the triangles the editor saved', async () => {
-  const saved = JSON.parse(await readFile('public/maps/desa/path.json', 'utf8'))
+  const saved = polygonFromSvg(await readFile('public/maps/desa/map.svg', 'utf8'))
   expect(desa.spec.faces).toHaveLength(saved.triangles.length)
 })
 
@@ -187,7 +188,7 @@ test.skipIf(!SPECS.hutan)('trees grow in the forest, block their tile, and are s
 })
 
 test('a missing map names the file', async () => {
-  await expect(loadMaps(() => Promise.reject(new Error('not found')))).rejects.toThrow(/maps\/\w[\w-]*\/\w[\w-]*\.(gif|json)/)
+  await expect(loadMaps(() => Promise.reject(new Error('not found')))).rejects.toThrow(/maps\/\w[\w-]*\/\w[\w-]*\.(gif|json|svg)/)
 })
 
 test('ground drawn as explorable is walked on even where it is water', () => {

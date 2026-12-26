@@ -11,7 +11,7 @@ import { covers, type RegionSpec } from './map'
 import { LEVEL_HEIGHT, SEA_LEVEL } from '@padhang/terrain/terrain'
 
 /** Everything about an area that doesn't come from its images. */
-export type AreaInfo = Omit<RegionSpec, 'height' | 'walkable' | 'water' | 'waterLevel' | 'sand' | 'faces' | 'objects'>
+export type AreaInfo = Omit<RegionSpec, 'height' | 'walkable' | 'water' | 'waterLevel' | 'sand' | 'faces' | 'faceCuts' | 'objects'>
 
 /** The images a config needs. */
 export function imagesOf({ zoning, elevation, waterLevel, Objects }: MapConfig): SourceFile[] {
@@ -162,7 +162,7 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
     ...info,
     height: ground.levelAt,
     sand: ground.sandAt,
-    ...(made && { walkable: made.walkableAt, faces: made.faces }),
+    ...(made && { walkable: made.walkableAt, faces: made.faces, faceCuts: houses.length ? 3 : 1 }), // cut only to follow flattened ground
     ...(ground.hasWater && {
       water: ground.waterDistanceAt,
       waterLevel: (x: number, z: number) => ground.waterLevelAt(x, z) ?? SEA_LEVEL,

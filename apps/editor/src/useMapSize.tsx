@@ -1,12 +1,11 @@
 /** Step 1: choosing how big the map is, with a preview of the ground it gets. */
 import { PIXELS } from '@padhang/terrain/groundMap'
-import { clipped } from '@padhang/terrain/pathMask'
 import { frameOf, PADDING, STEP } from '@padhang/terrain/size'
 import { palette } from '@padhang/terrain/zones'
 import { useCallback, useMemo, useState } from 'react'
-import { boxOf, reframed } from './bounds'
+import { boxOf, pixelsOf, reframed } from './bounds'
 import { BOX_COLOUR } from './colours'
-import { draw, groundColours, slopesOf, type View } from './draw'
+import { draw, type View } from './draw'
 import type { Area } from './files'
 
 const LARGEST = 30 * STEP // tiles across a map, not counting its padding
@@ -35,24 +34,17 @@ export function useMapSize({ area, version }: Props) {
   const preview = useMemo(() => {
     if (!area?.frame) return null
     const to = frameOf({ N: w / STEP, M: d / STEP })
-    const layers = reframed(area, area.frame, to)
+    const layers = reframed({ ...area.map, heights: area.heights }, area.frame, to)
     const within = boxOf(to)
     const box = { x: within.x * PIXELS, z: within.z * PIXELS, w: within.w * PIXELS, d: within.d * PIXELS }
-    return { ...layers, box, slopes: slopesOf(layers.mask, layers.heights) }
+    const map = { frame: to, zones: layers.zones, explorable: layers.explorable, contours: { base: 0, lines: [] } }
+    return { map, box, ...pixelsOf(to) }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the layers are changed in place, so the version says when
   }, [area, w, d, version])
 
   const paint = useCallback(
     (canvas: HTMLCanvasElement, view: View) => {
-      if (!preview) return
-      const { mask, zones, slopes, box } = preview
-      draw(canvas, view, {
-        width: mask.width,
-        height: mask.height,
-        pixel: groundColours(clipped(mask, box).pixels, zones, slopes, palette(area?.own ?? [])),
-        faces: null,
-        box,
-      })
+      if (preview) draw(canvas, view, { ...preview, colors: palette(area?.own ?? []), padding: false })
     },
     [preview, area?.own],
   )
@@ -86,7 +78,7 @@ export function useMapSize({ area, version }: Props) {
     paint,
     load,
     /** Of the previewed ground, in map pixels. */
-    ground: preview && { width: preview.mask.width, height: preview.mask.height },
+    ground: preview && { width: preview.width, height: preview.height },
     chosen: { w, d },
     /** Whether the area already has the chosen size saved with it, and its padding. */
     same: area?.sized === true && area.frame?.w === w && area.frame.d === d && area.frame.margin === PADDING,

@@ -1,4 +1,4 @@
-/** The tools of step 5: the brushes, the selection by kind of ground, and the 3D view they work in. */
+/** The tools of step 4: the brushes, the selection by kind of ground, and the 3D view they work in. */
 import type { Rect } from '@padhang/terrain/grid'
 import { heightAt, reshape, selectionCover, type Change, type Heights } from '@padhang/terrain/heights'
 import { faceAt, type Mesh } from '@padhang/terrain/vectorize'

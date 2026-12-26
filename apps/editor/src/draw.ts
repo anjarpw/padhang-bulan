@@ -1,101 +1,64 @@
 import type { Color } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
-import { steepnessAt, type Heights } from '@padhang/terrain/heights'
-import type { Mask } from '@padhang/terrain/pathMask'
-import type { Mesh } from '@padhang/terrain/vectorize'
+import type { Point, Region } from '@padhang/terrain/shapes'
+import type { VectorMap } from '@padhang/terrain/svgMap'
 import { faceColor } from '@padhang/terrain/zones'
 import { BOX_COLOUR, darker } from './colours'
 import { gridMarks, type GridMark } from './grid'
 
-type Rgb = [number, number, number]
-
-const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb
-
-/** The steepness of the ground at each map pixel, for the colour of unpainted ground. */
-export function slopesOf(map: Mask, heights: Heights): Float32Array {
-  const { width } = map
-  return Float32Array.from(map.pixels, (_, i) => steepnessAt(heights, ((i % width) + 0.5) / PIXELS, (Math.floor(i / width) + 0.5) / PIXELS))
-}
-
-/** The colour of each map pixel by its kind of ground, darker where `path` says one can't walk. */
-export function groundColours(path: Uint8Array, zones: Mask, slopes: Float32Array, colors: Color[]): (i: number) => Rgb {
-  const known = new Map<string, Rgb>()
-  return (i) => {
-    const plain = faceColor(zones.pixels[i], slopes[i], colors)
-    const hex = path[i] ? plain : darker(plain)
-    let found = known.get(hex)
-    if (!found) known.set(hex, (found = rgb(hex)))
-    return found
-  }
-}
-
-/** A canvas holding one pixel for each pixel of a map. */
-function picture(width: number, height: number, colour: (i: number) => Rgb): HTMLCanvasElement {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const context = canvas.getContext('2d')!
-  const data = context.createImageData(width, height)
-  for (let i = 0; i < width * height; i++) {
-    const [r, g, b] = colour(i)
-    data.data[i * 4] = r
-    data.data[i * 4 + 1] = g
-    data.data[i * 4 + 2] = b
-    data.data[i * 4 + 3] = 255
-  }
-  context.putImageData(data, 0, 0)
-  return canvas
-}
-
 /** `x` and `y` are the map pixel in the middle of the canvas, and `scale` is canvas pixels for each map pixel. */
 export type View = { x: number; y: number; scale: number }
-
-/** The triangles, and the colour of each. */
-export type Faces = { mesh: Mesh; fill: (n: number) => string }
 
 export type Scene = {
   width: number
   height: number
-  /** The colour of each map pixel. */
-  pixel: (i: number) => Rgb
-  /** Shown in place of the pixels. */
-  faces: Faces | null
+  /** What is painted, and the contour lines. Places are in tiles. */
+  map: VectorMap
+  /** The colour of each kind of ground. */
+  colors: Color[]
   /** The explorable rectangle, in map pixels, to outline. */
-  box: Rect | null
+  box: Rect
+  /** Whether unpainted ground past the box is shown as padding. */
+  padding: boolean
 }
 
-/** The canvas takes far longer over one huge shape than over many small ones. */
-const BATCH = 100
+const VOID_COLOUR = '#000000'
+const PADDING_COLOUR = '#242834'
 
-function drawFaces(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement, view: View, { mesh, fill }: Faces): void {
-  const [halfWide, halfHigh] = [canvas.width / 2 / view.scale, canvas.height / 2 / view.scale]
-  const seen = ([x, z]: [number, number]) => Math.abs(x * PIXELS - view.x) < halfWide + 8 && Math.abs(z * PIXELS - view.y) < halfHigh + 8
-  context.lineWidth = 1 / view.scale
-  context.strokeStyle = 'rgba(80, 100, 120, 0.6)'
+function outlineOf(rings: Region | Point[][], closed = true): Path2D {
+  const path = new Path2D()
+  for (const ring of rings) {
+    ring.forEach(([x, z], n) => (n ? path.lineTo(x * PIXELS, z * PIXELS) : path.moveTo(x * PIXELS, z * PIXELS)))
+    if (closed) path.closePath()
+  }
+  return path
+}
+
+/** The outlines themselves, so that they are as smooth as they are saved at any zoom. */
+function drawMap(context: CanvasRenderingContext2D, view: View, { width, height, map, colors, box, padding }: Scene): void {
+  context.fillStyle = padding ? PADDING_COLOUR : VOID_COLOUR
+  context.fillRect(0, 0, width, height)
+  if (padding) {
+    context.fillStyle = VOID_COLOUR
+    context.fillRect(box.x, box.z, box.w, box.d)
+  }
+  const zones = [...map.zones].map(([kind, region]) => ({ kind, path: outlineOf(region) }))
   const paint = (colour: string, path: Path2D) => {
     context.fillStyle = colour
-    context.fill(path)
-    // edges would only be noise when the triangles are a few canvas pixels wide
-    if (view.scale >= 4) context.stroke(path)
+    context.fill(path, 'evenodd')
   }
-  const batches = new Map<string, { path: Path2D; size: number }>() // one for each colour
-  for (const [n, triangle] of mesh.triangles.entries()) {
-    if (!triangle.some((v) => seen(mesh.vertices[v]))) continue
-    const colour = fill(n)
-    let batch = batches.get(colour)
-    if (!batch) batches.set(colour, (batch = { path: new Path2D(), size: 0 }))
-    const [a, b, c] = triangle.map((v) => mesh.vertices[v])
-    batch.path.moveTo(a[0] * PIXELS, a[1] * PIXELS)
-    batch.path.lineTo(b[0] * PIXELS, b[1] * PIXELS)
-    batch.path.lineTo(c[0] * PIXELS, c[1] * PIXELS)
-    batch.path.closePath()
-    if (++batch.size === BATCH) {
-      paint(colour, batch.path)
-      batches.delete(colour)
-    }
-  }
-  for (const [colour, batch] of batches) paint(colour, batch.path)
+  // ground to look at only is darker
+  for (const { kind, path } of zones) paint(darker(faceColor(kind, 0, colors)), path)
+  const explorable = outlineOf(map.explorable)
+  context.save()
+  context.clip(explorable, 'evenodd')
+  paint(faceColor(0, 0, colors), explorable)
+  for (const { kind, path } of zones) paint(faceColor(kind, 0, colors), path)
+  context.restore()
+  context.lineWidth = 1 / view.scale
+  context.strokeStyle = 'rgba(0, 0, 0, 0.28)'
+  for (const line of map.contours.lines) context.stroke(outlineOf([line.points], line.closed))
 }
 
 const RULER = 16 // canvas pixels across it
@@ -149,21 +112,17 @@ function drawBox(context: CanvasRenderingContext2D, view: View, { x, z, w, d }: 
   context.setLineDash([])
 }
 
-export function draw(canvas: HTMLCanvasElement, view: View, { width, height, pixel, faces, box }: Scene): void {
+export function draw(canvas: HTMLCanvasElement, view: View, scene: Scene): void {
+  const { width, height, box } = scene
   const context = canvas.getContext('2d')!
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.clearRect(0, 0, canvas.width, canvas.height)
   // from here on, lengths are in map pixels
   context.setTransform(view.scale, 0, 0, view.scale, canvas.width / 2 - view.x * view.scale, canvas.height / 2 - view.y * view.scale)
-  context.imageSmoothingEnabled = false
-  if (faces) {
-    drawFaces(context, canvas, view, faces)
-  } else {
-    context.drawImage(picture(width, height, pixel), 0, 0)
-  }
-  const across = gridMarks(width / PIXELS, box ? box.x / PIXELS : 0)
-  const down = gridMarks(height / PIXELS, box ? box.z / PIXELS : 0)
+  drawMap(context, view, scene)
+  const across = gridMarks(width / PIXELS, box.x / PIXELS)
+  const down = gridMarks(height / PIXELS, box.z / PIXELS)
   drawGrid(context, view, width, height, across, down)
-  if (box) drawBox(context, view, box)
+  drawBox(context, view, box)
   drawRuler(context, canvas, view, across, down)
 }

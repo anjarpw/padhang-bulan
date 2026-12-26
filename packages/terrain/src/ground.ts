@@ -13,6 +13,8 @@ export type GroundSpec = {
   sand?: (x: number, z: number) => number
   /** The triangles to draw the ground as. Left out, it is one smooth piece. */
   faces?: Face[]
+  /** How many pieces each side of a face is cut into, to follow ground that was flattened within it. */
+  faceCuts?: number
   /** Nothing grows here, so only stones lie on the slopes. */
   bare?: boolean
   /** No scrub, brushwood or stones lie on it. */

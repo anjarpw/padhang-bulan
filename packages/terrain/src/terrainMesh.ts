@@ -117,7 +117,7 @@ export function buildGround(ground: Ground, area: Rect): THREE.BufferGeometry {
   return g
 }
 
-const CUTS = 3 // each side of a face, so that it can follow ground that was flattened within it
+const CUTS = 3 // each side of a face, unless the ground says otherwise
 
 /**
  * Splits the triangles into blocks of `CHUNK` x `CHUNK` tiles, by where their middles are, and gives back those
@@ -145,39 +145,54 @@ export function facesWithin(faces: Face[]): (area: Rect) => Face[] {
 
 const split = new WeakMap<Face[], ReturnType<typeof facesWithin>>() // each map's triangles are split once
 
-/** The triangles of one piece of ground, each in one colour: those whose middle is in it. */
+function withinOf(faces: Face[]) {
+  let within = split.get(faces)
+  if (!within) split.set(faces, (within = facesWithin(faces)))
+  return within
+}
+
+/** The triangles of one piece of ground, those whose middle is in it: one kind each, shaded smoothly by slope. */
 function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeometry {
   const positions: number[] = []
   const normals: number[] = []
   const colors: number[] = []
   const color = new THREE.Color()
   const normal = new THREE.Vector3()
-  const along = new THREE.Vector3()
-  let within = split.get(faces)
-  if (!within) split.set(faces, (within = facesWithin(faces)))
-  for (const { points, kind, steepness, color: own } of within(area)) {
-    if (KINDS[kind] === 'water') color.copy(RIVERBED)
-    else color.set(own ?? faceColor(kind, steepness))
+  const cuts = ground.spec.faceCuts ?? CUTS
+  const within = withinOf(faces)
+  /** The slope at a corner, in levels per tile. Faces that meet there share it, so the light and shade don't facet. */
+  const slopes = new Map<string, [number, number]>()
+  const slopeAt = (x: number, z: number) => {
+    const key = `${x},${z}`
+    let found = slopes.get(key)
+    if (!found) {
+      found = [ground.heightAt(x + 0.5, z) - ground.heightAt(x - 0.5, z), ground.heightAt(x, z + 0.5) - ground.heightAt(x, z - 0.5)]
+      slopes.set(key, found)
+    }
+    return found
+  }
+  for (const { points, kind, color: own } of within(area)) {
     const [a, b, c] = points
     /** The corner i steps towards b and j towards c, as x, level, z. */
     const at = (i: number, j: number): [number, number, number] => {
-      const [px, pz] = [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i + (c[k] - a[k]) * j) / CUTS)
+      const [px, pz] = [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i + (c[k] - a[k]) * j) / cuts)
       return [px, ground.heightAt(px, pz), pz]
     }
     const add = (...corners: [number, number, number][]) => {
-      const [p, q, r] = corners
-      normal.set(q[0] - p[0], (q[1] - p[1]) * LEVEL_HEIGHT * RELIEF, q[2] - p[2])
-      normal.cross(along.set(r[0] - p[0], (r[1] - p[1]) * LEVEL_HEIGHT * RELIEF, r[2] - p[2])).normalize()
-      for (const [cx, level, cz] of corners) {
-        positions.push(cx, level * LEVEL_HEIGHT, cz)
+      for (const [x, level, z] of corners) {
+        const [dx, dz] = slopeAt(x, z)
+        if (KINDS[kind] === 'water') color.copy(RIVERBED)
+        else color.set(own ?? faceColor(kind, Math.hypot(dx, dz) * LEVEL_HEIGHT))
+        normal.set(-dx * LEVEL_HEIGHT * RELIEF, 1, -dz * LEVEL_HEIGHT * RELIEF).normalize()
+        positions.push(x, level * LEVEL_HEIGHT, z)
         normals.push(normal.x, normal.y, normal.z)
         colors.push(color.r, color.g, color.b)
       }
     }
-    for (let i = 0; i < CUTS; i++) {
-      for (let j = 0; i + j < CUTS; j++) {
+    for (let i = 0; i < cuts; i++) {
+      for (let j = 0; i + j < cuts; j++) {
         add(at(i, j), at(i + 1, j), at(i, j + 1))
-        if (i + j + 1 < CUTS) add(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1))
+        if (i + j + 1 < cuts) add(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1))
       }
     }
   }
@@ -193,7 +208,14 @@ export function buildWater(ground: Ground, area: Rect): THREE.BufferGeometry | n
   const { water } = ground.spec
   if (!water) return null
   const positions: number[] = []
-  for (let x = area.x; x < area.x + area.w; x++) {
+  const { faces } = ground.spec
+  if (faces) {
+    // the water painted in the map, so that its shore is as smooth as it was drawn
+    for (const { points, kind } of withinOf(faces)(area)) {
+      if (KINDS[kind] !== 'water') continue
+      for (const [x, z] of points) positions.push(x, ground.waterLevelAt(x, z) * LEVEL_HEIGHT, z)
+    }
+  } else for (let x = area.x; x < area.x + area.w; x++) {
     for (let z = area.z; z < area.z + area.d; z++) {
       const corners = [[x, z], [x, z + 1], [x + 1, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]]
       if (!corners.some(([cx, cz]) => water(cx, cz) > -0.5)) continue
@@ -203,7 +225,9 @@ export function buildWater(ground: Ground, area: Rect): THREE.BufferGeometry | n
   if (positions.length === 0) return null
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  g.computeVertexNormals()
+  // lit as level water, so that the triangles of a painted pond don't show
+  if (faces) g.setAttribute('normal', new THREE.Float32BufferAttribute(positions.map((_, i) => Number(i % 3 === 1)), 3))
+  else g.computeVertexNormals()
   return g
 }
 

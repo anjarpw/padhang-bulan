@@ -44,7 +44,7 @@ Which images an area uses, and where the houses, bridges and the dermaga stand, 
 
 ### The village
 
-The village's ground is the terrain editor's `maps/desa/path.json`: its triangles are drawn as they are, with their heights and kinds of ground, and Bagus walks only on the walkable ones. No houses or trees stand there now, so nothing else is read, and no scrub or stones are scattered on its slopes (`clean` in `regions/desa.ts`). A house added to `HOUSES` in `areas.ts` has the ground flattened under it, with a longer way back where it is steep.
+The village's ground is the terrain editor's `maps/desa/map.svg`. The game reads it when it starts and makes triangles from it: big ones where the ground is flat, small ones where it bends or an outline runs. Bagus walks only on explorable ground. No houses or trees stand there now, so nothing else is read, and no scrub or stones are scattered on its slopes (`clean` in `regions/desa.ts`). A house added to `HOUSES` in `areas.ts` has the ground flattened under it, with a longer way back where it is steep.
 
 A bridge in `areas.ts` has a `length`, a `width` and a `transform` that places its middle and turns it in steps of 45° (`turned(x, level, z, degrees)`). With `onBanks` each end rests on the ground there, and its arch rises as far as it must to clear it. A small `ramp` keeps the deck level between short climbs at its ends, which clears high banks with a much lower arch than a round one. He gets on and off only past its ends.
 
@@ -54,15 +54,24 @@ The village's bridges aren't listed there: the game builds one wherever water cu
 
 `npm run dev:editor` opens it at http://localhost:5180. It only works through this dev server, which reads and writes the game's map folders.
 
-It is a wizard of five steps, shown one at a time, all saved in the area's map folder. **Next** saves the step you are on and goes to the following one, and the list of steps jumps to any of them.
+It is a wizard of four steps, shown one at a time. **Next** saves the map and goes to the following one, and the list of steps jumps to any of them.
+
+The whole map is one file, `map.svg`, in three layers, with places in tiles from the north-west corner of the walkable box:
+
+| Layer | What it holds |
+|---|---|
+| `zoning` | An outline of each kind of ground, in its colour |
+| `explorable` | White where one can walk, black everywhere else |
+| `contour` | Lines of equal height, 0.2 units apart, each a shade of grey |
+
+A map that has only the old pictures (`zoning.gif` and the rest) is made from them when opened, and is written to `map.svg` when saved.
 
 1. **Set size** of the area you can walk in, in tens of tiles such as 90 x 90, with a preview. The map gets 20 more tiles of padding on every side, so that it is 130 x 130. The size is saved to `size.json` as `{"N": 9, "M": 9}`, the width and depth in tens. The north-west corner of the box stays put, and what is drawn past the new ground is cut off. The game follows the size of the village only.
-2. **Explorable zoning**: paint the kinds of ground you can walk on. Whatever you paint inside the dashed box can be walked on, water too. What you paint past it turns into unexplorable ground. Where one can walk is saved to `path.gif`, and the kind of ground to `terrain.gif`.
+2. **Explorable zoning**: paint the kinds of ground you can walk on. Whatever you paint inside the dashed box can be walked on, water too. What you paint past it turns into unexplorable ground.
 3. **Unexplorable zoning**: paint ground that is only to look at, such as a river you can't cross. It goes anywhere, over paths too.
 
-In both steps the kinds are grass, sand, gravel, rock and water, and `auto`, which leaves the colour to the steepness chart. Darker ground can't be walked on, and black is void, where nothing is painted. **Add** makes a kind of your own from a name and a colour, kept for that area in `zones.json`. **Paint over** holds the brush and bucket to the ground you choose, such as void or water, and leaves the rest as it is. The bucket fills the patch you click, which by default stops where the ground changes. The right button rubs out what the step drew. A map saved before starts with its path as explorable and the rest of its zoning as unexplorable.
-4. **Vectorize** turns the two saved pictures into triangles, each walkable or not and each with its kind of ground, and writes them to `path.json`. Triangles are fitted to the edge of the path and to the edges between kinds of ground. Those edges are smoothed first and then made rugged, so they are jagged without following every wobble of the brush. With more smoothing, narrow paths and patches can vanish.
-5. **Elevation** shapes the ground in a tilted 3D view. It starts with the heights of `elevation.gif`, and is saved to `height.gif` and into `path.json`.
+In both steps the kinds are grass, sand, gravel, rock and water, and `auto`, which leaves the colour to the steepness chart. Darker ground can't be walked on, and black is void, where nothing is painted. **Add** makes a kind of your own from a name and a colour, kept for that area in `zones.json`. **Paint over** holds the brush and bucket to the ground you choose, such as void or water, and leaves the rest as it is. The bucket fills the patch you click, which by default stops where the ground changes. The right button rubs out what the step drew.
+4. **Elevation** shapes the ground in a tilted 3D view. The brushes work on full heights, and saving traces the contour lines again; the ground is then drawn from those lines, so it can shift by less than one step.
    - Brushes: **raise** and **lower** (soft), **flatten** (gradual, or strict with a hard edge) to the height in the middle of the brush where the stroke starts or to a reference height you type or pick off the ground, and **smooth**, which keeps smoothing for as long as the button is held.
    - Selection by zoning: choose one or more kinds of ground, by button or with the colour picker on the ground. Brushes then touch only those, and the whole selection can be raised, lowered, flattened or smoothed at once, with a soft edge of your choosing.
 

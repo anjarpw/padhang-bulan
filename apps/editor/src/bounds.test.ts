@@ -1,3 +1,4 @@
+import { areaOf, box, contains } from '@padhang/terrain/shapes'
 import { expect, test } from 'vitest'
 import { frameFor, gamePicture, madeAt, reframed } from './bounds'
 
@@ -8,35 +9,31 @@ test('an area has the size saved with it, or else the one the game has', () => {
   expect(frameFor('pantai', null)).not.toBeNull() // its map can be edited while the game leaves it out
 })
 
-/** The layers of a map of 10 x 10 tiles to walk in, with `margin` around it. 2 pixels to a tile. */
+/** The layers of a map of 10 x 10 tiles to walk in, with `margin` around it. */
 function layers(margin: number) {
   const side = (10 + 2 * margin) * 2
   return {
-    mask: { width: side, height: side, pixels: new Uint8Array(side * side) },
-    zones: { width: side, height: side, pixels: new Uint8Array(side * side) },
+    zones: new Map([[3, box({ x: margin + 1, z: margin + 1, w: 2, d: 2 })]]),
+    explorable: box({ x: 0, z: 0, w: 10 + 2 * margin, d: 10 + 2 * margin }),
     heights: { width: side + 1, height: side + 1, units: new Float32Array((side + 1) ** 2) },
   }
 }
 
 test('a resized map keeps everything where it was, counted from the north-west corner of the box', () => {
   const old = layers(30)
-  const at = 30 * 2 + 3 // 3 pixels inside the box
-  old.mask.pixels[at * old.mask.width + at] = 1
-  old.zones.pixels[at * old.zones.width + at] = 3
+  const at = 30 * 2 + 3 // 3 corners inside the box
   old.heights.units[at * old.heights.width + at] = 2.5
   const made = reframed(old, { w: 10, d: 10, margin: 30 }, { w: 20, d: 10, margin: 10 })
-  expect([made.mask.width, made.mask.height, made.heights.width]).toEqual([80, 60, 81])
+  expect([made.heights.width, made.heights.height]).toEqual([81, 61])
+  expect(contains(made.zones.get(3)!, 12, 12)).toBe(true)
+  expect(areaOf(made.zones.get(3)!)).toBeCloseTo(4)
   const moved = 10 * 2 + 3
-  expect(made.mask.pixels[moved * 80 + moved]).toBe(1)
-  expect(made.zones.pixels[moved * 80 + moved]).toBe(3)
   expect(made.heights.units[moved * 81 + moved]).toBe(2.5)
 })
 
 test('white that was outside the old box, and so ignored, does not come into a bigger one', () => {
-  const old = layers(30)
-  old.mask.pixels.fill(1)
-  const made = reframed(old, { w: 10, d: 10, margin: 30 }, { w: 20, d: 10, margin: 10 })
-  expect(made.mask.pixels.reduce((a, b) => a + b)).toBe(20 * 20)
+  const made = reframed(layers(30), { w: 10, d: 10, margin: 30 }, { w: 20, d: 10, margin: 10 })
+  expect(areaOf(made.explorable)).toBeCloseTo(100)
 })
 
 test("the game's pictures are moved to a new size, even one with as many pixels as the old", () => {

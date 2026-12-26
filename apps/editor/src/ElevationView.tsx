@@ -1,4 +1,4 @@
-/** Step 5's view: the triangles in a tilted 3D view, shaped with a brush. */
+/** Step 4's view: the triangles in a tilted 3D view, shaped with a brush. */
 import type { Color } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'

@@ -42,10 +42,10 @@ export type ObjectDescription = {
 
 export type MapConfig = {
     name: string
-    // the ground is either a zoning and an elevation image, or the polygon the terrain editor saves
+    // the ground is either a zoning and an elevation image, or the map the terrain editor saves
     zoning?: SourceFile
     elevation?: SourceFile
-    polygon?: SourceFile // json; its heights carry the objects, so the y of their transforms is not used
+    polygon?: SourceFile // svg; its heights carry the objects, so the y of their transforms is not used
     waterLevel?: SourceFile // greys like elevation; left out, water is at sea level
     base?: number // the height in units that grey 64 stands for in the height images; left out, 0
     Objects: ObjectDescription[]
@@ -59,4 +59,4 @@ export type MapConfigTransition = {
     translationShift: {
         x: number, y:  number, z: number
     }
-}
+}
