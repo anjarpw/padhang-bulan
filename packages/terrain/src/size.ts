@@ -4,7 +4,7 @@
 export type MapSize = { N: number; M: number }
 export const STEP = 10
 /** Tiles of ground on every side that are drawn, zoned and shaped, but never walked on. */
-export const PADDING = 10
+export const PADDING = 20
 
 /** In tiles: the walkable box, and how far the ground goes past it on every side. */
 export type Frame = { w: number; d: number; margin: number }

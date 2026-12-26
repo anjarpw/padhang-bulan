@@ -8,7 +8,7 @@ import { frameOf, sizeFrom, type Frame, type MapSize } from '@padhang/terrain/si
 import { vectorize, type Mesh, type VectorizeOptions } from '@padhang/terrain/vectorize'
 import { KINDS, zonesFromImage, zonesFromZoning, zonesToGif } from '@padhang/terrain/zones'
 import type { AreaFiles } from '../server/areaFiles.ts'
-import { boxOf, frameFor, gamePicture, reframed } from './bounds'
+import { boxOf, frameFor, gamePicture, madeAt, reframed } from './bounds'
 
 /** The triangles as saved: the settings, pictures and explorable bounds they were made from, and the height of each node. */
 export type Vector = Mesh & VectorizeOptions & { from: string; zonesFrom: string; within?: Rect | null; kinds: readonly string[]; heights: number[] }
@@ -48,19 +48,21 @@ export async function loadArea(name: string): Promise<Area> {
   const files: AreaFiles = await ask(`/api/areas/${name}`)
   const size = files.size ? sizeFrom(files.size) : null
   const game = frameFor(name, null)
-  const wanted = frameFor(name, size)
+  const own = files.path ? image(files.path) : null
+  // pictures saved with another padding are opened as they were made
+  const wanted = size && own ? (madeAt(own, frameFor(name, size)!) ?? frameFor(name, size)) : frameFor(name, size)
   const framed = wanted && gamePicture(image(files.zoning), 0, game, wanted)
   const frame = framed ? wanted : null
   const zoning = framed ?? image(files.zoning)
   // a picture made before the area changed size no longer fits
-  const path = files.path ? maskFromImage(image(files.path)) : null
+  const path = own ? maskFromImage(own) : null
   const fits = path !== null && path.width === zoning.width && path.height === zoning.height
   const zones = (files.terrain ? zonesFromImage(image(files.terrain), zoning) : null) ?? zonesFromZoning(zoning)
   const corners = (found: Image | null) =>
     found && found.width === zoning.width + 1 && found.height === zoning.height + 1 ? heightsFromImage(found) : null
-  const own = files.heights ? corners(image(files.heights)) : null
+  const raised = files.heights ? corners(image(files.heights)) : null
   const elevation = files.elevation ? image(files.elevation) : null
-  const heights = own ?? corners(elevation && frame ? gamePicture(elevation, 1, game, frame) : elevation) ?? flatHeights(zoning)
+  const heights = raised ?? corners(elevation && frame ? gamePicture(elevation, 1, game, frame) : elevation) ?? flatHeights(zoning)
   const vector = files.vector as Partial<Vector> | null
   const { edge, rugged, smooth } = vector ?? {}
   // triangles made for another size cover other ground

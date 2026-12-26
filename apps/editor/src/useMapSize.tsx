@@ -1,7 +1,7 @@
 /** Step 1: choosing how big the map is, with a preview of the ground it gets. */
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { clipped } from '@padhang/terrain/pathMask'
-import { frameOf, STEP } from '@padhang/terrain/size'
+import { frameOf, PADDING, STEP } from '@padhang/terrain/size'
 import { useCallback, useMemo, useState } from 'react'
 import { boxOf, reframed } from './bounds'
 import { BOX_COLOUR } from './colours'
@@ -88,7 +88,7 @@ export function useMapSize({ area, version }: Props) {
     /** Of the previewed ground, in map pixels. */
     ground: preview && { width: preview.mask.width, height: preview.mask.height },
     chosen: { w, d },
-    /** Whether the area already has the chosen size saved with it. */
-    same: area?.sized === true && area.frame?.w === w && area.frame.d === d,
+    /** Whether the area already has the chosen size saved with it, and its padding. */
+    same: area?.sized === true && area.frame?.w === w && area.frame.d === d && area.frame.margin === PADDING,
   }
 }

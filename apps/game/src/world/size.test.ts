@@ -9,10 +9,10 @@ const sized = (files: Record<string, string>) => async (path: string) => {
   return bytes(files[path])
 }
 
-test('a resized village keeps its north-west corner, has 10 tiles of padding, and its edge exits move with the edges', () => {
+test('a resized village keeps its north-west corner, has 20 tiles of padding, and its edge exits move with the edges', () => {
   const spec = resized(desa, { N: 9, M: 8 })
   expect(spec.bounds).toEqual({ x: -20, z: 0, w: 90, d: 80 })
-  expect(spec.margin).toBe(10)
+  expect(spec.margin).toBe(20)
   const doors = (to: string) => to.startsWith('rumah')
   expect(spec.exits.filter((e) => !doors(e.to)).map((e) => [e.to, e.area.x, e.area.z])).toEqual([
     ['hutan', -20, 48], ['pantai', 69, 48], ['bukit', 35, 0], ['lembah', 35, 79],

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { frameFor, gamePicture, reframed } from './bounds'
+import { frameFor, gamePicture, madeAt, reframed } from './bounds'
 
 test('an area has the size saved with it, or else the one the game has', () => {
   expect(frameFor('desa', null)).toEqual({ w: 120, d: 100, margin: 30 })
-  expect(frameFor('desa', { N: 9, M: 8 })).toEqual({ w: 90, d: 80, margin: 10 })
+  expect(frameFor('desa', { N: 9, M: 8 })).toEqual({ w: 90, d: 80, margin: 20 })
   expect(frameFor('nowhere', null)).toBeNull()
 })
 
@@ -46,4 +46,12 @@ test("the game's pictures are moved to a new size, even one with as many pixels 
   const made = gamePicture({ width: 140, height: 140, rgb }, 0, game, frame)!
   expect(made.rgb[(20 * 140 + 20) * 3]).toBe(200)
   expect(gamePicture({ width: 7, height: 7, rgb: new Uint8Array(147) }, 0, game, frame)).toBeNull()
+})
+
+test('pictures saved with another padding are known by their size', () => {
+  const frame = { w: 90, d: 80, margin: 20 }
+  expect(madeAt({ width: 220, height: 200 }, frame)).toEqual({ w: 90, d: 80, margin: 10 })
+  expect(madeAt({ width: 260, height: 240 }, frame)).toEqual(frame)
+  expect(madeAt({ width: 220, height: 240 }, frame)).toBeNull() // another padding across than down
+  expect(madeAt({ width: 100, height: 80 }, frame)).toBeNull() // smaller than the box itself
 })

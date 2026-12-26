@@ -17,6 +17,16 @@ export function frameFor(area: string, saved: MapSize | null): Frame | null {
   return spec ? { w: spec.bounds.w, d: spec.bounds.d, margin: spec.margin } : null
 }
 
+/**
+ * The frame a saved picture of the walkable path was made at: the box of `frame`, with whatever padding its
+ * size shows. Null when it fits none. A map saved with another padding can so be opened as it is, and resized.
+ */
+export function madeAt(picture: { width: number; height: number }, frame: Frame): Frame | null {
+  const margin = (picture.width / PIXELS - frame.w) / 2
+  const fits = Number.isInteger(margin) && margin >= 0 && picture.height === (frame.d + 2 * margin) * PIXELS
+  return fits ? { ...frame, margin } : null
+}
+
 /** The walkable box, in tiles from the map's north-west corner. */
 export const boxOf = ({ w, d, margin }: Frame): Rect => ({ x: margin, z: margin, w, d })
 

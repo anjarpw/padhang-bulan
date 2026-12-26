@@ -1,7 +1,7 @@
 import { frameOf, shifted, sizeFrom } from './size'
 
-test('a map of N by M has 10N by 10M tiles to walk in, and 10 of padding on every side', () => {
-  expect(frameOf({ N: 9, M: 12 })).toEqual({ w: 90, d: 120, margin: 10 })
+test('a map of N by M has 10N by 10M tiles to walk in, and 20 of padding on every side', () => {
+  expect(frameOf({ N: 9, M: 12 })).toEqual({ w: 90, d: 120, margin: 20 })
 })
 
 test('a size is two whole numbers of at least 1', () => {
