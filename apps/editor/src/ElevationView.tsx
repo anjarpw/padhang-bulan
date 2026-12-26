@@ -7,6 +7,7 @@ import { faceColor } from '@padhang/terrain/zones'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { BOX_COLOUR, darker } from './colours'
+import { gridMarks } from './grid'
 
 type Props = {
   mesh: Mesh
@@ -97,6 +98,17 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
       scene.add(edge)
     }
 
+    // the grid, following the ground: lines every 10 tiles, as pairs of points half a tile apart
+    const gridPoints: [number, number][] = []
+    for (const { at } of gridMarks(wide, within?.x ?? 0)) for (let z = 0; z < deep; z += 0.5) gridPoints.push([at, z], [at, z + 0.5])
+    for (const { at } of gridMarks(deep, within?.z ?? 0)) for (let x = 0; x < wide; x += 0.5) gridPoints.push([x, at], [x + 0.5, at])
+    const gridPositions = new THREE.BufferAttribute(new Float32Array(gridPoints.length * 3), 3)
+    const gridGeometry = new THREE.BufferGeometry().setAttribute('position', gridPositions)
+    const gridMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 })
+    const grid = new THREE.LineSegments(gridGeometry, gridMaterial)
+    grid.frustumCulled = false
+    scene.add(grid)
+
     let frame = 0
     const render = () => {
       frame ||= requestAnimationFrame(() => {
@@ -131,6 +143,8 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
       positions.needsUpdate = colours.needsUpdate = true
       for (const [i, [x, z]] of around.entries()) edgePositions.setXYZ(i, x, heightAt(heights, x, z) + 0.15, z)
       edgePositions.needsUpdate = true
+      for (const [i, [x, z]] of gridPoints.entries()) gridPositions.setXYZ(i, x, heightAt(heights, x, z) + 0.1, z)
+      gridPositions.needsUpdate = true
       render()
     }
 
@@ -304,6 +318,8 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
       ringGeometry.dispose()
       edgeGeometry.dispose()
       edgeMaterial.dispose()
+      gridGeometry.dispose()
+      gridMaterial.dispose()
       material.dispose()
       ringMaterial.dispose()
       renderer.dispose()

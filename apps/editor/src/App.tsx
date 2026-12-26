@@ -6,50 +6,45 @@ import { PADDING, STEP } from '@padhang/terrain/size'
 import { faceColor, KINDS } from '@padhang/terrain/zones'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BOX_COLOUR, darker } from './colours'
-import { draw, type View } from './draw'
+import { draw, groundColours, slopesOf, type View } from './draw'
 import { listAreas, loadArea, resizeArea, saveBitmap, saveHeights, saveVector, saveZones, type Area, type Vector } from './files'
 import { KindSwatch } from './KindSwatch'
 import { MapView, type Spot } from './MapView'
 import { useElevation } from './useElevation'
+import { useMapSize } from './useMapSize'
 
 const UNDOS = 30
-const LARGEST = 30 * STEP // tiles across a map, not counting its padding
-/** The nearest size a map can have. */
-const stepped = (tiles: number) => Math.min(LARGEST, Math.max(STEP, Math.round(tiles / STEP) * STEP))
-const STEPS = ['Draw', 'Zoning', 'Vectorize', 'Elevation']
+const STEPS = ['Set size', 'Explorable area', 'Zoning', 'Vectorize', 'Elevation']
+const [SIZE, DRAW, ZONING, VECTORIZE, ELEVATION] = [1, 2, 3, 4, 5]
 
-/** What is painted: the path in step 1, the kinds of ground in step 2, the heights in step 4. */
+/** What is painted: the path in step 2, the kinds of ground in step 3, the heights in step 5. */
 type Layer = 'mask' | 'zones' | 'heights'
 type Counts = Record<Layer, number>
 const NONE: Counts = { mask: 0, zones: 0, heights: 0 }
-const LAYERS: (Layer | null)[] = ['mask', 'zones', null, 'heights'] // by step
+const LAYERS: (Layer | null)[] = [null, 'mask', 'zones', null, 'heights'] // by step
 
-// step 1 outside the explorable rectangle: the padding, and white painted there before, which is ignored
+// step 2 outside the explorable rectangle: the padding, and white painted there before, which is ignored
 const PADDING_COLOUR: [number, number, number] = [36, 40, 52]
 const IGNORED_COLOUR: [number, number, number] = [110, 112, 118]
-
-const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]
 
 export default function App() {
   const [areas, setAreas] = useState<string[]>([])
   const [name, setName] = useState('')
   const [area, setArea] = useState<Area | null>(null)
-  const [step, setStep] = useState(1)
+  const [step, setStep] = useState(SIZE)
   const [white, setWhite] = useState(true)
   const [kind, setKind] = useState(KINDS.indexOf('gravel'))
   const [diameter, setDiameter] = useState(4) // tiles
   const [tool, setTool] = useState<'brush' | 'bucket'>('brush')
   const [stopAtKinds, setStopAtKinds] = useState(false)
   const [showGround, setShowGround] = useState(false)
-  const [bitmap, setBitmap] = useState<string | null>(null) // step 1, as on disk
-  const [zonesFile, setZonesFile] = useState('') // step 2, as on disk
-  const [vector, setVector] = useState<Vector | null>(null) // step 3, as on disk
+  const [bitmap, setBitmap] = useState<string | null>(null) // step 2, as on disk
+  const [zonesFile, setZonesFile] = useState('') // step 3, as on disk
+  const [vector, setVector] = useState<Vector | null>(null) // step 4, as on disk
   const [edge, setEdge] = useState(1)
   const [rugged, setRugged] = useState(0.7)
   const [smooth, setSmooth] = useState(0.75)
   const [busy, setBusy] = useState(false)
-  const [width, setWidth] = useState(90) // of the map area, in tiles
-  const [depth, setDepth] = useState(90)
   const [changes, setChanges] = useState(NONE) // goes up when a stroke or an undo has changed a layer
   const [saved, setSaved] = useState(NONE) // the count that is on disk
   const [undoCount, setUndoCount] = useState(NONE)
@@ -67,6 +62,8 @@ export default function App() {
     const t = area?.within
     return t ? { x: t.x * PIXELS, z: t.z * PIXELS, w: t.w * PIXELS, d: t.d * PIXELS } : null
   }, [area])
+  const mapSize = useMapSize({ area, version: changes.mask + changes.zones + changes.heights })
+  const loadSize = mapSize.load
 
   const open = useCallback(async (next: string) => {
     try {
@@ -75,10 +72,7 @@ export default function App() {
       savedHeights.current = loaded.heights.units.slice()
       setName(next)
       setArea(loaded)
-      if (loaded.frame) {
-        setWidth(stepped(loaded.frame.w))
-        setDepth(stepped(loaded.frame.d))
-      }
+      loadSize(loaded)
       setBitmap(loaded.bitmap)
       setZonesFile(loaded.zonesFile)
       setVector(loaded.vector)
@@ -92,7 +86,7 @@ export default function App() {
     } catch (error) {
       setStatus(`Could not open ${next}: ${error instanceof Error ? error.message : error}`)
     }
-  }, [])
+  }, [loadSize])
 
   useEffect(() => {
     listAreas().then((found) => {
@@ -104,8 +98,7 @@ export default function App() {
   /** The steepness of the ground at each map pixel, for the colour of unpainted ground. */
   const slopes = useMemo(() => {
     if (!area) return null
-    const { width } = area.mask
-    return Float32Array.from(area.mask.pixels, (_, i) => steepnessAt(area.heights, ((i % width) + 0.5) / PIXELS, (Math.floor(i / width) + 0.5) / PIXELS))
+    return slopesOf(area.mask, area.heights)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the heights are changed in place, so the count says when
   }, [area, changes.heights])
 
@@ -113,21 +106,13 @@ export default function App() {
   const paint = useCallback(
     (canvas: HTMLCanvasElement, view: View) => {
       if (!area || !slopes) return
-      const colours = new Map<string, [number, number, number]>()
       const path = clipped(area.mask, box).pixels
       const pathPixel = (i: number): [number, number, number] => {
         if (box && !contains(box, { x: i % area.mask.width, z: Math.floor(i / area.mask.width) })) return area.mask.pixels[i] ? IGNORED_COLOUR : PADDING_COLOUR
         return path[i] ? [255, 255, 255] : [0, 0, 0]
       }
-      const zonePixel = (i: number) => {
-        const plain = faceColor(area.zones.pixels[i], slopes[i])
-        const hex = path[i] ? plain : darker(plain)
-        let found = colours.get(hex)
-        if (!found) colours.set(hex, (found = rgb(hex)))
-        return found
-      }
       const faces =
-        step === 3 && vector
+        step === VECTORIZE && vector
           ? {
               mesh: vector,
               fill: (n: number) => {
@@ -140,8 +125,8 @@ export default function App() {
       draw(canvas, view, {
         width: area.mask.width,
         height: area.mask.height,
-        pixel: step === 1 ? pathPixel : zonePixel,
-        ground: step === 1 && showGround ? area.zoning : null,
+        pixel: step === DRAW ? pathPixel : groundColours(path, area.zones, slopes),
+        ground: step === DRAW && showGround ? area.zoning : null,
         faces,
         box,
       })
@@ -193,7 +178,8 @@ export default function App() {
 
   /** Saves what this step painted. */
   const save = useCallback(async () => {
-    if (!area || busy || !layer) return
+    if (!area || busy || !layer) return false
+    let done = false
     setBusy(true)
     setStatus('Saving…')
     try {
@@ -210,10 +196,12 @@ export default function App() {
         setStatus(`Saved ${name}/height.gif${updated ? ' and path.json' : ''}`)
       }
       setSaved((s) => ({ ...s, [layer]: changes[layer] }))
+      done = true
     } catch (error) {
       setStatus(`Not saved: ${error instanceof Error ? error.message : error}`)
     }
     setBusy(false)
+    return done
   }, [area, busy, layer, name, vector, changes])
 
   const vectorizeSaved = async () => {
@@ -232,13 +220,14 @@ export default function App() {
   }
 
   const resize = async () => {
-    if (!area?.frame || busy) return
-    const [w, d] = [stepped(width), stepped(depth)]
+    if (!area?.frame || busy) return false
+    const { w, d } = mapSize.chosen
+    let done = false
     const sure = window.confirm(
       `Set ${name} to ${w} x ${d} tiles, with ${PADDING} tiles of padding on every side?\n\n` +
         'The north-west corner of the box stays put. What is drawn past the new ground is cut off for good. Unsaved changes are saved too, and the triangles made again.',
     )
-    if (!sure) return
+    if (!sure) return false
     setBusy(true)
     setStatus('Resizing…')
     await new Promise((done) => setTimeout(done, 30)) // lets the screen say so first
@@ -246,12 +235,21 @@ export default function App() {
       await resizeArea(name, area, { N: w / STEP, M: d / STEP }, { edge, rugged, smooth })
       await open(name)
       setStatus(`Saved ${name} as ${w} x ${d}`)
+      done = true
     } catch (error) {
       setStatus(`Not resized: ${error instanceof Error ? error.message : error}`)
     }
     setBusy(false)
+    return done
   }
-  const sameSize = area?.sized && area.frame?.w === width && area.frame.d === depth
+
+  const newSize = Boolean(area?.frame) && !mapSize.same
+  const unsavedHere = layer !== null && dirty[layer]
+  /** Keeps what this step made, and goes on to the next one if that worked. */
+  const next = async () => {
+    const kept = step === SIZE && newSize ? await resize() : unsavedHere ? await save() : true
+    if (kept) setStep(step + 1)
+  }
 
   /** Whether the triangles on disk come from the pictures and settings on screen. */
   const current =
@@ -268,7 +266,7 @@ export default function App() {
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       const command = event.ctrlKey || event.metaKey
-      const resize = (by: number) => (step === 4 ? elevation.resize(by) : setDiameter((d) => Math.min(20, Math.max(1, d + by / 2))))
+      const resize = (by: number) => (step === ELEVATION ? elevation.resize(by) : setDiameter((d) => Math.min(20, Math.max(1, d + by / 2))))
       if (command && event.key === 'z') undo()
       else if (command && event.key === 's') save()
       else if (command) return
@@ -304,7 +302,7 @@ export default function App() {
         <button aria-pressed={tool === 'bucket'} onClick={() => setTool('bucket')}>Bucket</button>
       </div>
       {tool === 'brush' && slider(`Brush diameter: ${diameter} tiles`, diameter, setDiameter, 1, 20, 0.5)}
-      {tool === 'bucket' && step === 2 && (
+      {tool === 'bucket' && step === ZONING && (
         <label className="check">
           <input type="checkbox" checked={stopAtKinds} onChange={(e) => setStopAtKinds(e.target.checked)} />
           Stop at other ground
@@ -312,12 +310,6 @@ export default function App() {
       )}
       {undoButton}
     </>
-  )
-  const measure = (label: string, value: number, set: (v: number) => void) => (
-    <label className="number">
-      {label}
-      <input type="number" min={STEP} max={LARGEST} step={STEP} value={value} onChange={(e) => set(Number(e.target.value))} onBlur={(e) => set(stepped(Number(e.target.value)))} />
-    </label>
   )
   const stale = vector && !current && <small>The path, the zoning, the box or the settings have changed: vectorize again. Your heights are kept.</small>
 
@@ -330,7 +322,9 @@ export default function App() {
           <select
             value={name}
             onChange={(event) => {
-              if (!unsaved || window.confirm(`Leave ${name} without saving?`)) open(event.target.value)
+              if (unsaved && !window.confirm(`Leave ${name} without saving?`)) return
+              setStep(SIZE)
+              open(event.target.value)
             }}
           >
             {areas.map((a) => (
@@ -338,20 +332,6 @@ export default function App() {
             ))}
           </select>
         </label>
-
-        {area?.frame && (
-          <>
-            <h2>Map area</h2>
-            {measure('Width in tiles', width, setWidth)}
-            {measure('Depth in tiles', depth, setDepth)}
-            <button onClick={resize} disabled={busy || sameSize}>Set map area</button>
-            <small>
-              {area.sized
-                ? `${area.frame.w} x ${area.frame.d}, with ${area.frame.margin} tiles of padding on every side.`
-                : `Not set yet: this is the game's ${area.frame.w} x ${area.frame.d}, with ${area.frame.margin} tiles of padding.`}
-            </small>
-          </>
-        )}
 
         <nav>
           {STEPS.map((title, i) => (
@@ -362,7 +342,23 @@ export default function App() {
           ))}
         </nav>
 
-        {step === 1 && (
+        <div className="row">
+          <button onClick={() => setStep(step - 1)} disabled={step === SIZE}>
+            Back
+          </button>
+          {step < ELEVATION && (
+            <button className="next" onClick={next} disabled={!area || busy || (step === VECTORIZE && !vector)}>
+              {step === SIZE && newSize ? 'Set size & next' : unsavedHere ? 'Save & next' : 'Next'}
+            </button>
+          )}
+        </div>
+        <h2>
+          Step {step} of {STEPS.length}: {STEPS[step - 1]}
+        </h2>
+
+        {step === SIZE && mapSize.controls}
+
+        {step === DRAW && (
           <>
             <div className="row">
               <button aria-pressed={white} onClick={() => setWhite(true)}>White</button>
@@ -379,7 +375,7 @@ export default function App() {
           </>
         )}
 
-        {step === 2 && (
+        {step === ZONING && (
           <>
             <div className="kinds">
               {KINDS.map((title, i) => (
@@ -396,7 +392,7 @@ export default function App() {
           </>
         )}
 
-        {step === 3 && (
+        {step === VECTORIZE && (
           <>
             {slider(`Smoothing: ${smooth} tiles`, smooth, setSmooth, 0, 2, 0.25)}
             {slider(`Ruggedness: ${Math.round(rugged * 100)}%`, rugged, setRugged, 0, 1, 0.05)}
@@ -404,7 +400,7 @@ export default function App() {
             <button onClick={vectorizeSaved} disabled={!bitmap || dirty.mask || dirty.zones || busy}>Vectorize</button>
             <small>
               {!bitmap || dirty.mask || dirty.zones
-                ? 'Save the bitmap and the zoning first, in steps 1 and 2.'
+                ? 'Save the explorable area and the zoning first, in steps 2 and 3.'
                 : current
                   ? `${vector.triangles.length} triangles, ${vector.walkable.filter(Boolean).length} walkable`
                   : vector
@@ -414,37 +410,51 @@ export default function App() {
           </>
         )}
 
-        {step === 4 && (
+        {step === ELEVATION && (
           <>
             <div className="row">
               {undoButton}
               <button onClick={save} disabled={!area || busy}>Save elevation</button>
             </div>
-            {vector ? elevation.controls : <small>Vectorize first, in step 3.</small>}
+            {vector ? elevation.controls : <small>Vectorize first, in step 4.</small>}
             <small>Wheel zooms, middle button moves, Shift and middle button turns and tilts, as do Q and E. [ and ] change the brush.</small>
             {stale}
           </>
         )}
 
         <small role="status">{status}</small>
-        {step < 4 && <small>Wheel zooms, middle button drags the map. [ and ] change the brush, B and G pick brush or bucket, Ctrl+Z undoes, Ctrl+S saves.</small>}
+        {layer !== null && step < ELEVATION && <small>Wheel zooms, middle button drags the map. [ and ] change the brush, B and G pick brush or bucket, Ctrl+Z undoes, Ctrl+S saves.</small>}
       </aside>
       <main>
-        {area && step < 4 && (
+        {area && step === SIZE && mapSize.ground && (
+          <MapView
+            key={`size ${name} ${mapSize.ground.width} x ${mapSize.ground.height}`}
+            width={mapSize.ground.width}
+            height={mapSize.ground.height}
+            paint={mapSize.paint}
+            version={0}
+            ring={null}
+            paints={false}
+            onDown={down}
+            onDrag={() => {}}
+            onUp={up}
+          />
+        )}
+        {area && step > SIZE && step < ELEVATION && (
           <MapView
             key={`${name} ${area.mask.width} x ${area.mask.height}`}
             width={area.mask.width}
             height={area.mask.height}
             paint={paint}
             version={changes.mask + changes.zones}
-            ring={step !== 3 && tool === 'brush' ? diameter * PIXELS : null}
-            paints={step !== 3}
+            ring={step !== VECTORIZE && tool === 'brush' ? diameter * PIXELS : null}
+            paints={step !== VECTORIZE}
             onDown={down}
             onDrag={(from, to) => tool === 'brush' && brushStroke(from, to)}
             onUp={up}
           />
         )}
-        {area && step === 4 && elevation.view}
+        {area && step === ELEVATION && elevation.view}
       </main>
     </>
   )
