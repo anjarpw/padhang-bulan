@@ -1,11 +1,12 @@
 import plans from '../plans.json'
 import { areaConfigs } from '../areas'
 import { buildSpec, imagesOf, type AreaInfo } from '../build'
-import { settler } from '../drawn'
+import { mainGround, settler, wayOut } from '../drawn'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import type { Polygon } from '@padhang/terrain/polygonGround'
 import type { SourceFile } from '../../render/mapConfig'
 import type { RegionId } from '../layout'
+import type { Tile } from '@padhang/terrain/grid'
 import { Region, type RegionSpec } from '../map'
 import { bukit } from './bukit'
 import { desa } from './desa'
@@ -40,13 +41,23 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>): Pro
     built.set(id, buildSpec(SPECS[id], configs[id], images, footprints, saved))
   }))
   ready.clear()
-  // a drawing decides where one can be, so the start there and the ways into it move onto its ground
+  // a drawing decides where one can be, so its ways out, the start there and the ways into it move onto its ground
   for (const id of Object.keys(SPECS) as RegionId[]) {
     if (!configs[id].polygon) continue
-    const settle = settler(regionOf(id))
+    const region = regionOf(id)
+    const main = mainGround(region)
+    const ground = new Set(main.map((t) => `${t.x},${t.z}`))
+    const inside = new Map<RegionId, Tile>() // by where the way out that moved leads
+    for (const exit of SPECS[id].exits) {
+      const found = wayOut(region.spec.bounds, exit, ground)
+      if (!found) continue
+      exit.area = found.area
+      inside.set(exit.to, found.inside)
+    }
+    const settle = settler(region, main) // once the ways out are in place, so that it keeps off them
     SPECS[id].start = built.get(id)!.start = settle(SPECS[id].start)
     for (const other of Object.values(SPECS)) {
-      for (const exit of other.exits) if (exit.to === id) exit.at = settle(exit.at)
+      for (const exit of other.exits) if (exit.to === id) exit.at = settle(inside.get(other.id) ?? exit.at)
     }
   }
   ready.clear()

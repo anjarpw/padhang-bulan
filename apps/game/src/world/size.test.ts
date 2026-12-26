@@ -1,6 +1,8 @@
-import { SPECS } from './regions'
-import { desa } from './regions/desa'
-import { applySizes, resized } from './size'
+// the areas as they are written: the setup has loaded the maps, which moves ways in and out onto what is drawn
+vi.resetModules()
+const { SPECS } = await import('./regions')
+const { desa } = await import('./regions/desa')
+const { applySizes, resized } = await import('./size')
 
 const bytes = (text: string) => new TextEncoder().encode(text)
 const village = (id: string) => id === 'desa' // the one drawn from a polygon

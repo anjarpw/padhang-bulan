@@ -1,8 +1,9 @@
 /**
- * What is read off a map as the editor drew it, so that it follows the drawing: where the bridges go, and where
- * one can safely be put down.
+ * What is read off a map as the editor drew it, so that it follows the drawing: where the bridges go, where one
+ * can safely be put down, and where the ways out are.
  */
 import { contains, type Rect, type Tile } from '@padhang/terrain/grid'
+import type { Exit } from './layout'
 import type { Region } from './map'
 
 /** A bridge: its middle, its turn in degrees clockwise on the map from running west to east, and its length. */
@@ -12,6 +13,9 @@ const LONGEST = 30 // tiles a bridge may span
 const RUN = 5 // tiles of road that must lead to it, in line, from each side
 const DRY = 4 // tiles of the gap that may be dry
 const NEAR = 3 // tiles; crossings whose middles are this close are over the same cut
+const ROOM = 3 // tiles further that are worth going for room around one
+const REACH = 2 // tiles short of an edge that a road may stop, and still lead out
+const WIDEST = 8 // tiles; a way out is as wide as its road, unless the ground there is wider than this
 
 /** East, south, south east and south west: the ways a bridge is looked for, from one end. */
 const WAYS: [number, number][] = [[1, 0], [0, 1], [1, 1], [-1, 1]]
@@ -97,7 +101,7 @@ function best(group: Found[]): Crossing {
 }
 
 /** The tiles of the largest piece of ground that one can walk about on. */
-function mainGround(region: Region): Tile[] {
+export function mainGround(region: Region): Tile[] {
   const { bounds: b } = region.spec
   const seen = new Set<string>()
   let most: Tile[] = []
@@ -121,15 +125,64 @@ function mainGround(region: Region): Tile[] {
 
 /**
  * Says where to put someone down who is wanted at a tile: there, if it is on the main ground and not a way out,
- * and else the nearest tile of it that has room around it.
+ * and else the nearest tile of it, or one a little further that has room around it.
  */
-export function settler(region: Region): (wanted: Tile) => Tile {
-  const ground = mainGround(region).filter((t) => !region.exitAt(t))
+export function settler(region: Region, main: Tile[] = mainGround(region)): (wanted: Tile) => Tile {
+  const ground = main.filter((t) => !region.exitAt(t))
   const open = new Set(ground.map((t) => `${t.x},${t.z}`))
   const roomy = ground.filter((t) => [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => open.has(`${t.x + i},${t.z + j}`))))
   return (wanted) => {
     if (ground.length === 0 || open.has(`${wanted.x},${wanted.z}`)) return wanted
     const far = (t: Tile) => Math.hypot(t.x - wanted.x, t.z - wanted.z)
-    return (roomy.length ? roomy : ground).reduce((a, b) => (far(b) < far(a) ? b : a))
+    const nearest = (tiles: Tile[]) => tiles.reduce((a, b) => (far(b) < far(a) ? b : a))
+    const [close, wide] = [nearest(ground), roomy.length ? nearest(roomy) : null]
+    return wide && far(wide) <= far(close) + ROOM ? wide : close
   }
+}
+
+/** Unbroken stretches of the numbers from `from` on that pass, each as its first and the one after its last. */
+function stretches(from: number, count: number, passes: (n: number) => boolean): [number, number][] {
+  const found: [number, number][] = []
+  for (let n = from; n < from + count; n++) {
+    if (!passes(n)) continue
+    const last = found.at(-1)
+    if (last && last[1] === n) last[1] = n + 1
+    else found.push([n, n + 1])
+  }
+  return found
+}
+
+/**
+ * Where a way out on an edge of the area goes: where the ground reaches that edge, as near as can be to where it
+ * was, with the tile just inside it to come in by. Null when the way out isn't on an edge, or no ground reaches it.
+ * `ground` holds the tiles one can walk on, as `x,z`.
+ */
+export function wayOut(bounds: Rect, { area, facing }: Pick<Exit, 'area' | 'facing'>, ground: ReadonlySet<string>): { area: Rect; inside: Tile } | null {
+  if (facing !== 'N' && facing !== 'E' && facing !== 'S' && facing !== 'W') return null
+  const upright = facing === 'W' || facing === 'E' // the edge runs north to south
+  const outer = { W: bounds.x, E: bounds.x + bounds.w - 1, N: bounds.z, S: bounds.z + bounds.d - 1 }[facing]
+  const inward = facing === 'W' || facing === 'N' ? 1 : -1
+  if (Math.abs((upright ? area.x : area.z) - outer) > REACH) return null
+  const [from, count] = upright ? [bounds.z, bounds.d] : [bounds.x, bounds.w]
+  const [start, own] = upright ? [area.z, area.d] : [area.x, area.w]
+  const was = start + own / 2
+  const tile = (depth: number, along: number): Tile =>
+    upright ? { x: outer + depth * inward, z: along } : { x: along, z: outer + depth * inward }
+  for (let depth = 0; depth <= REACH; depth++) {
+    const open = stretches(from, count, (n) => {
+      const t = tile(depth, n)
+      return ground.has(`${t.x},${t.z}`)
+    })
+    if (open.length === 0) continue
+    const off = ([a, b]: [number, number]) => Math.max(a - was, was - b, 0)
+    const [a, b] = open.reduce((best, next) => (off(next) < off(best) ? next : best))
+    const width = b - a <= WIDEST ? b - a : own
+    const at = Math.min(b - width, Math.max(a, Math.round(was - width / 2)))
+    const corner = tile(depth, at)
+    return {
+      area: { x: corner.x, z: corner.z, w: upright ? 1 : width, d: upright ? width : 1 },
+      inside: tile(depth + 1, at + Math.floor((width - 1) / 2)),
+    }
+  }
+  return null
 }
