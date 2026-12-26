@@ -67,9 +67,11 @@ export class Region {
     const floor = this.floorAt(t)
     if (floor !== null) return floor
     const [x, z] = [t.x + 0.5, t.z + 0.5]
-    if (this.spec.walkable?.(x, z) === false) return null
+    const drawn = this.spec.walkable?.(x, z)
+    if (drawn === false) return null
     const level = this.heightAt(x, z)
-    const wet = (this.spec.water?.(x, z) ?? -1) > 0 && level < this.waterLevelAt(x, z)
+    // ground drawn as explorable is walked on, water or not
+    const wet = !drawn && (this.spec.water?.(x, z) ?? -1) > 0 && level < this.waterLevelAt(x, z)
     return wet ? null : level
   }
 

@@ -27,4 +27,11 @@ nav button { padding: 4px 8px; text-align: left; }
 button.next { border-color: #e9c46a; }
 .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .kinds button { display: flex; align-items: center; gap: 6px; }
-.kinds i { width: 14px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px #0006; }
+.kinds i { width: 14px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px #0006; flex-shrink: 0; }
+.new-zone { display: flex; gap: 4px; }
+.new-zone input { font: inherit; border: 1px solid #667; border-radius: 6px; background: #1d2029; color: inherit; }
+.new-zone input[type='color'] { width: 34px; height: auto; padding: 2px; cursor: pointer; }
+.new-zone input[type='text'] { flex: 1; min-width: 0; padding: 4px 8px; }
+summary { cursor: pointer; }
+details .kinds { margin: 6px 0; }
+details small { display: block; margin-top: 4px; }

@@ -90,3 +90,9 @@ test('between two flat places at different heights the ground falls evenly', () 
   const ground = polygonFrom(wide, slope, [{ x: 8, z: 2, w: 8, d: 4 }, { x: 23, z: 2, w: 6, d: 4 }])
   for (let x = 16; x < 23; x++) expect([x, Math.abs(ground.levelAt(x + 1, 4) - ground.levelAt(x, 4)) <= 1]).toEqual([x, true])
 })
+
+test('ground of a kind of the map\'s own is drawn in its colour', () => {
+  const lava = { ...square, zones: [6, 5], palette: [...Array(6).fill([0, 0, 0]), [200, 40, 20]] as [number, number, number][] }
+  const [own, pond] = polygonFrom(land, lava).faces
+  expect([own.color, pond.color]).toEqual(['#c82814', undefined])
+})

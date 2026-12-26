@@ -1,6 +1,6 @@
 import { decodeGif, type Image } from './gif'
 import { blankMask, stroke } from './pathMask'
-import { faceColor, KINDS, KIND_COLORS, SLOPE_SHADES, zonesFromImage, zonesFromZoning, zonesToGif } from './zones'
+import { faceColor, KINDS, KIND_COLORS, palette, SLOPE_SHADES, zonesFrom, zonesFromImage, zonesFromZoning, zonesToGif } from './zones'
 
 const image = (width: number, height: number, colour: (x: number) => number[]): Image => ({
   width,
@@ -42,4 +42,23 @@ test('auto ground is coloured by the steepness chart, and painted ground is not'
   expect(flat).toBe(faceColor(KINDS.indexOf('grass'), 3))
   expect([0.2, 0.6, 1, 3].map((s) => faceColor(0, s))).toEqual(SLOPE_SHADES.map(hex))
   expect(faceColor(sand, 3)).toBe(faceColor(sand, 0))
+})
+
+const lava = { name: 'lava', color: [200, 40, 20] as [number, number, number] }
+
+test('a map can have kinds of ground of its own, saved in the zoning with their colours', () => {
+  const colors = palette([lava])
+  expect(colors).toHaveLength(KINDS.length + 1)
+  const zones = blankMask(2, 1)
+  zones.pixels.set([KINDS.length, sand])
+  expect([...zonesFromImage(decodeGif(zonesToGif(zones, colors)), zones, colors)!.pixels]).toEqual([KINDS.length, sand])
+  expect(faceColor(KINDS.length, 2, colors)).toBe('#c82814')
+})
+
+test('a kind of its own needs a name and a colour that no other has', () => {
+  expect(zonesFrom([lava])).toEqual([lava])
+  expect(zonesFrom(null)).toEqual([])
+  const bad = [{ ...lava, name: ' ' }, { ...lava, name: 'Water' }, { ...lava, name: 'void' }, { ...lava, color: [0, 0, 0] }, { ...lava, color: KIND_COLORS[sand] }, { ...lava, color: [300, 0, 0] }]
+  for (const zone of bad) expect(() => zonesFrom([zone])).toThrow(/zone/)
+  expect(() => zonesFrom([lava, { ...lava, name: 'magma' }])).toThrow(/zone/)
 })

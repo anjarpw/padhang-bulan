@@ -1,8 +1,10 @@
-/** The flat view of steps 1 to 3: a canvas that zooms and pans, and passes the brush on. */
+/** The flat view of steps 1 to 4: a canvas that zooms and pans, and passes the brush on. */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
 import type { View } from './draw'
+import { onViewKeys } from './keys'
 
 const MOST_ZOOM = 30
+const STEP = 60 // how far an arrow moves the map, in pixels of the screen
 
 /** A place, in map pixels unless said otherwise. */
 export type Spot = { x: number; y: number }
@@ -44,6 +46,22 @@ export function MapView({ width, height, paint, version, ring, paints, onDown, o
     if (canvas.current && view.scale) paint(canvas.current, view)
   }, [paint, view])
   useEffect(redraw, [redraw, room, version])
+
+  useEffect(
+    () =>
+      onViewKeys((move) => {
+        if ('fit' in move) return setZoomed({ x: 0, y: 0, zoom: 1 })
+        setZoomed((old) => {
+          if ('pan' in move) {
+            const by = STEP / (fit * old.zoom)
+            return { ...old, x: old.x + move.pan[0] * by, y: old.y + move.pan[1] * by }
+          }
+          const zoom = Math.min(MOST_ZOOM, Math.max(1, old.zoom * move.zoom))
+          return zoom === 1 ? { x: 0, y: 0, zoom } : { ...old, zoom }
+        })
+      }),
+    [fit],
+  )
 
   const spot = (event: { clientX: number; clientY: number }): Spot => {
     const box = canvas.current!.getBoundingClientRect()

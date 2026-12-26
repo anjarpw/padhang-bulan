@@ -1,8 +1,8 @@
-/** The tools of step 4: the brushes, the selection by kind of ground, and the 3D view they work in. */
+/** The tools of step 5: the brushes, the selection by kind of ground, and the 3D view they work in. */
 import type { Rect } from '@padhang/terrain/grid'
 import { heightAt, reshape, selectionCover, type Change, type Heights } from '@padhang/terrain/heights'
 import { faceAt, type Mesh } from '@padhang/terrain/vectorize'
-import { KINDS } from '@padhang/terrain/zones'
+import { KINDS, palette, type Zone } from '@padhang/terrain/zones'
 import { useMemo, useState } from 'react'
 import { ElevationView } from './ElevationView'
 import { KindSwatch } from './KindSwatch'
@@ -13,6 +13,8 @@ const EVERY = 100 // milliseconds between the passes while Smooth all is held
 
 type Props = {
   area: string
+  /** The map's own kinds of ground. */
+  own: Zone[] | undefined
   /** The explorable rectangle in tiles, to outline. */
   within: Rect | null
   mesh: Mesh | null
@@ -25,7 +27,7 @@ type Props = {
 
 const tenths = (n: number) => Math.round(n * 10) / 10
 
-export function useElevation({ area, within, mesh, heights, version, onChange }: Props) {
+export function useElevation({ area, own, within, mesh, heights, version, onChange }: Props) {
   const [tool, setTool] = useState<Tool>('raise')
   const [diameter, setDiameter] = useState(10) // tiles
   const [amount, setAmount] = useState(1) // units of height
@@ -38,7 +40,9 @@ export function useElevation({ area, within, mesh, heights, version, onChange }:
   const [fade, setFade] = useState(1) // tiles
   const [passes, setPasses] = useState(0) // goes up while a held button keeps changing the heights
 
-  const present = useMemo(() => [...new Set(mesh?.zones)].sort(), [mesh])
+  const present = useMemo(() => [...new Set(mesh?.zones)].sort((a, b) => a - b), [mesh])
+  const colors = useMemo(() => palette(own ?? []), [own])
+  const titles = [...KINDS, ...(own ?? []).map((zone) => zone.name)]
   const only = useMemo(
     () => (mesh && heights && selected.size ? selectionCover(heights, mesh, selected, fade) : null),
     [mesh, heights, selected, fade],
@@ -156,8 +160,8 @@ export function useElevation({ area, within, mesh, heights, version, onChange }:
       <div className="kinds">
         {present.map((kind) => (
           <button key={kind} aria-pressed={selected.has(kind)} onClick={() => toggle(kind)}>
-            <KindSwatch kind={kind} />
-            {KINDS[kind]}
+            <KindSwatch color={kind ? colors[kind] : null} />
+            {titles[kind]}
           </button>
         ))}
       </div>
@@ -199,6 +203,7 @@ export function useElevation({ area, within, mesh, heights, version, onChange }:
     <ElevationView
       key={`${area} ${heights.width} x ${heights.height}`}
       mesh={mesh}
+      colors={colors}
       heights={heights}
       within={within}
       version={version + passes}

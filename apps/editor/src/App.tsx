@@ -1,45 +1,49 @@
+import type { Color } from '@padhang/terrain/gif'
 import { contains } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { steepnessAt } from '@padhang/terrain/heights'
-import { clipped, floodFill, stroke } from '@padhang/terrain/pathMask'
+import { dab, fill, VOID, type Paint } from '@padhang/terrain/paint'
+import { clipped } from '@padhang/terrain/pathMask'
 import { PADDING, STEP } from '@padhang/terrain/size'
-import { faceColor, KINDS } from '@padhang/terrain/zones'
+import { faceColor, KINDS, palette, zonesFrom } from '@padhang/terrain/zones'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BOX_COLOUR, darker } from './colours'
 import { draw, groundColours, slopesOf, type View } from './draw'
-import { listAreas, loadArea, resizeArea, saveBitmap, saveHeights, saveVector, saveZones, type Area, type Vector } from './files'
+import { listAreas, loadArea, resizeArea, saveBitmap, saveHeights, saveVector, saveZoneList, saveZones, type Area, type Vector } from './files'
+import { takesKeys } from './keys'
 import { KindSwatch } from './KindSwatch'
 import { MapView, type Spot } from './MapView'
 import { useElevation } from './useElevation'
 import { useMapSize } from './useMapSize'
 
 const UNDOS = 30
-const STEPS = ['Set size', 'Explorable area', 'Zoning', 'Vectorize', 'Elevation']
-const [SIZE, DRAW, ZONING, VECTORIZE, ELEVATION] = [1, 2, 3, 4, 5]
+const STEPS = ['Set size', 'Explorable zoning', 'Unexplorable zoning', 'Vectorize', 'Elevation']
+const [SIZE, EXPLORE, DECORATE, VECTORIZE, ELEVATION] = [1, 2, 3, 4, 5]
 
-/** What is painted: the path in step 2, the kinds of ground in step 3, the heights in step 5. */
-type Layer = 'mask' | 'zones' | 'heights'
+/** What is painted: the ground in steps 2 and 3, the heights in step 5. */
+type Layer = 'ground' | 'heights'
 type Counts = Record<Layer, number>
-const NONE: Counts = { mask: 0, zones: 0, heights: 0 }
-const LAYERS: (Layer | null)[] = [null, 'mask', 'zones', null, 'heights'] // by step
+const NONE: Counts = { ground: 0, heights: 0 }
+const LAYERS: (Layer | null)[] = [null, 'ground', 'ground', null, 'heights'] // by step
 
-// step 2 outside the explorable rectangle: the padding, and white painted there before, which is ignored
-const PADDING_COLOUR: [number, number, number] = [36, 40, 52]
-const IGNORED_COLOUR: [number, number, number] = [110, 112, 118]
+const VOID_COLOUR: Color = [0, 0, 0]
+const PADDING_COLOUR: Color = [36, 40, 52] // void in step 2 where it can't be walked on
 
 export default function App() {
   const [areas, setAreas] = useState<string[]>([])
   const [name, setName] = useState('')
   const [area, setArea] = useState<Area | null>(null)
   const [step, setStep] = useState(SIZE)
-  const [white, setWhite] = useState(true)
-  const [kind, setKind] = useState(KINDS.indexOf('gravel'))
+  // what the brush paints, and what it may paint over, in each of the two zoning steps; null rubs out
+  const [kinds, setKinds] = useState<Record<number, number | null>>({ [EXPLORE]: KINDS.indexOf('gravel'), [DECORATE]: KINDS.indexOf('water') })
+  const [onlys, setOnlys] = useState<Record<number, ReadonlySet<number>>>({ [EXPLORE]: new Set(), [DECORATE]: new Set() })
   const [diameter, setDiameter] = useState(4) // tiles
   const [tool, setTool] = useState<'brush' | 'bucket'>('brush')
-  const [stopAtKinds, setStopAtKinds] = useState(false)
-  const [showGround, setShowGround] = useState(false)
-  const [bitmap, setBitmap] = useState<string | null>(null) // step 2, as on disk
-  const [zonesFile, setZonesFile] = useState('') // step 3, as on disk
+  const [stopAtKinds, setStopAtKinds] = useState(true)
+  const [zoneName, setZoneName] = useState('')
+  const [zoneColour, setZoneColour] = useState('#b03a6e')
+  const [bitmap, setBitmap] = useState<string | null>(null) // where one can walk, as on disk
+  const [zonesFile, setZonesFile] = useState('') // the kinds of ground, as on disk
   const [vector, setVector] = useState<Vector | null>(null) // step 4, as on disk
   const [edge, setEdge] = useState(1)
   const [rugged, setRugged] = useState(0.7)
@@ -49,26 +53,28 @@ export default function App() {
   const [saved, setSaved] = useState(NONE) // the count that is on disk
   const [undoCount, setUndoCount] = useState(NONE)
   const [status, setStatus] = useState('')
-  const undos = useRef<Record<Layer, (Uint8Array | Float32Array)[]>>({ mask: [], zones: [], heights: [] })
+  const undos = useRef<Record<Layer, (() => void)[]>>({ ground: [], heights: [] }) // each takes one change back
   const savedHeights = useRef<Float32Array | null>(null)
-  const value = useRef(0) // what the brush or bucket paints
-  const before = useRef<Uint8Array | null>(null)
+  const brush = useRef<Paint | null>(null) // what the stroke under way paints
+  const before = useRef<{ mask: Uint8Array; zones: Uint8Array } | null>(null)
 
-  const dirty = { mask: changes.mask !== saved.mask, zones: changes.zones !== saved.zones, heights: changes.heights !== saved.heights }
-  const unsaved = dirty.mask || dirty.zones || dirty.heights
+  const dirty = { ground: changes.ground !== saved.ground, heights: changes.heights !== saved.heights }
+  const unsaved = dirty.ground || dirty.heights
   const layer = LAYERS[step - 1]
   /** The explorable rectangle in map pixels, or null when everywhere is. */
   const box = useMemo(() => {
     const t = area?.within
     return t ? { x: t.x * PIXELS, z: t.z * PIXELS, w: t.w * PIXELS, d: t.d * PIXELS } : null
   }, [area])
-  const mapSize = useMapSize({ area, version: changes.mask + changes.zones + changes.heights })
+  const colors = useMemo(() => palette(area?.own ?? []), [area?.own])
+  const titles = [...KINDS, ...(area?.own ?? []).map((zone) => zone.name)]
+  const mapSize = useMapSize({ area, version: changes.ground + changes.heights })
   const loadSize = mapSize.load
 
   const open = useCallback(async (next: string) => {
     try {
       const loaded = await loadArea(next)
-      undos.current = { mask: [], zones: [], heights: [] }
+      undos.current = { ground: [], heights: [] }
       savedHeights.current = loaded.heights.units.slice()
       setName(next)
       setArea(loaded)
@@ -107,9 +113,11 @@ export default function App() {
     (canvas: HTMLCanvasElement, view: View) => {
       if (!area || !slopes) return
       const path = clipped(area.mask, box).pixels
-      const pathPixel = (i: number): [number, number, number] => {
-        if (box && !contains(box, { x: i % area.mask.width, z: Math.floor(i / area.mask.width) })) return area.mask.pixels[i] ? IGNORED_COLOUR : PADDING_COLOUR
-        return path[i] ? [255, 255, 255] : [0, 0, 0]
+      const ground = groundColours(path, area.zones, slopes, colors)
+      const pixel = (i: number): Color => {
+        if (path[i] || area.zones.pixels[i]) return ground(i)
+        const padding = step === EXPLORE && box && !contains(box, { x: i % area.mask.width, z: Math.floor(i / area.mask.width) })
+        return padding ? PADDING_COLOUR : VOID_COLOUR
       }
       const faces =
         step === VECTORIZE && vector
@@ -117,7 +125,8 @@ export default function App() {
               mesh: vector,
               fill: (n: number) => {
                 const [a, b, c] = vector.triangles[n].map((v) => vector.vertices[v])
-                const plain = faceColor(vector.zones[n], vector.zones[n] ? 0 : steepnessAt(area.heights, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3))
+                const steepness = vector.zones[n] ? 0 : steepnessAt(area.heights, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3)
+                const plain = faceColor(vector.zones[n], steepness, colors)
                 return vector.walkable[n] ? plain : darker(plain)
               },
             }
@@ -125,56 +134,51 @@ export default function App() {
       draw(canvas, view, {
         width: area.mask.width,
         height: area.mask.height,
-        pixel: step === DRAW ? pathPixel : groundColours(path, area.zones, slopes),
-        ground: step === DRAW && showGround ? area.zoning : null,
+        pixel,
         faces,
         box,
       })
     },
-    [area, slopes, step, vector, showGround, box],
+    [area, slopes, step, vector, box, colors],
   )
 
-  /** Keeps a layer as it was before a change, to go back to. */
-  const remember = useCallback((which: Layer, was: Uint8Array | Float32Array) => {
-    undos.current[which] = [...undos.current[which].slice(1 - UNDOS), was]
+  /** Notes a change to a layer, with the way to take it back. */
+  const remember = useCallback((which: Layer, back: () => void) => {
+    undos.current[which] = [...undos.current[which].slice(1 - UNDOS), back]
     setUndoCount((c) => ({ ...c, [which]: undos.current[which].length }))
     setChanges((c) => ({ ...c, [which]: c[which] + 1 }))
   }, [])
 
-  const changedHeights = useCallback((was: Float32Array) => remember('heights', was), [remember])
-  const elevation = useElevation({ area: name, within: area?.within ?? null, mesh: vector, heights: area?.heights ?? null, version: changes.heights, onChange: changedHeights })
+  const changedHeights = useCallback((was: Float32Array) => remember('heights', () => area?.heights.units.set(was)), [remember, area])
+  const elevation = useElevation({ area: name, own: area?.own, within: area?.within ?? null, mesh: vector, heights: area?.heights ?? null, version: changes.heights, onChange: changedHeights })
 
-  /** White goes only in the explorable rectangle. Black and the kinds of ground go anywhere. */
-  const limit = () => (layer === 'mask' && value.current ? box : null)
-  const brushStroke = (from: Spot, to: Spot) => stroke(area![layer as 'mask' | 'zones'], [from.x, from.y], [to.x, to.y], diameter * PIXELS, value.current, limit())
+  const brushStroke = (from: Spot, to: Spot) => dab(area!, [from.x, from.y], [to.x, to.y], diameter * PIXELS, brush.current!)
 
   const down = (at: Spot, right: boolean) => {
-    const which = layer as 'mask' | 'zones'
-    const target = area![which]
-    before.current = target.pixels.slice()
-    // the right button rubs out: black on the path, auto on the ground
-    value.current = right ? 0 : which === 'mask' ? Number(white) : kind
+    before.current = { mask: area!.mask.pixels.slice(), zones: area!.zones.pixels.slice() }
+    // the right button rubs out what this step drew
+    brush.current = { explorable: step === EXPLORE, kind: right ? null : kinds[step], box, only: onlys[step] }
     if (tool === 'brush') return brushStroke(at, at)
-    if (which === 'mask') return floodFill(target, at.x, at.y, value.current, undefined, limit())
-    // the zoning stays on the side of the path that is clicked
-    const path = clipped(area!.mask, box).pixels
-    floodFill(target, at.x, at.y, value.current, (i, start) => path[i] === path[start] && (!stopAtKinds || target.pixels[i] === target.pixels[start]))
+    fill(area!, at.x, at.y, brush.current, stopAtKinds)
   }
   const up = () => {
-    const which = layer as 'mask' | 'zones'
+    const { mask, zones } = area!
     const was = before.current!
-    if (was.some((pixel, i) => pixel !== area![which].pixels[i])) remember(which, was)
+    if (was.mask.every((pixel, i) => pixel === mask.pixels[i]) && was.zones.every((pixel, i) => pixel === zones.pixels[i])) return
+    remember('ground', () => {
+      mask.pixels.set(was.mask)
+      zones.pixels.set(was.zones)
+    })
   }
 
   const undo = useCallback(() => {
-    if (!area || !layer) return
-    const was = undos.current[layer].pop()
-    if (!was) return
-    if (layer === 'heights') area.heights.units.set(was)
-    else area[layer].pixels.set(was)
+    if (!layer) return
+    const back = undos.current[layer].pop()
+    if (!back) return
+    back()
     setUndoCount((c) => ({ ...c, [layer]: undos.current[layer].length }))
     setChanges((c) => ({ ...c, [layer]: c[layer] + 1 }))
-  }, [area, layer])
+  }, [layer])
 
   /** Saves what this step painted. */
   const save = useCallback(async () => {
@@ -183,12 +187,10 @@ export default function App() {
     setBusy(true)
     setStatus('Saving…')
     try {
-      if (layer === 'mask') {
+      if (layer === 'ground') {
         setBitmap(await saveBitmap(name, area.mask))
-        setStatus(`Saved ${name}/path.gif`)
-      } else if (layer === 'zones') {
-        setZonesFile(await saveZones(name, area.zones))
-        setStatus(`Saved ${name}/terrain.gif`)
+        setZonesFile(await saveZones(name, area.zones, area.own))
+        setStatus(`Saved ${name}/path.gif and terrain.gif`)
       } else {
         const updated = await saveHeights(name, area.heights, vector)
         savedHeights.current = area.heights.units.slice()
@@ -211,7 +213,7 @@ export default function App() {
     await new Promise((done) => setTimeout(done, 30)) // lets the screen say so first
     try {
       const heights = { ...area.heights, units: savedHeights.current! }
-      setVector(await saveVector(name, bitmap, zonesFile, { edge, rugged, smooth }, heights, area.within))
+      setVector(await saveVector(name, bitmap, zonesFile, area.own, { edge, rugged, smooth }, heights, area.within))
       setStatus(`Saved ${name}/path.json`)
     } catch (error) {
       setStatus(`Not vectorized: ${error instanceof Error ? error.message : error}`)
@@ -243,6 +245,21 @@ export default function App() {
     return done
   }
 
+  const addZone = async () => {
+    if (!area) return
+    try {
+      const color = [1, 3, 5].map((i) => parseInt(zoneColour.slice(i, i + 2), 16)) as Color
+      const own = zonesFrom([...area.own, { name: zoneName, color }])
+      await saveZoneList(name, own)
+      setArea({ ...area, own })
+      setKinds((old) => ({ ...old, [step]: KINDS.length + own.length - 1 }))
+      setStatus(`Added the zone ${zoneName.trim()}`)
+      setZoneName('')
+    } catch (error) {
+      setStatus(`Not added: ${error instanceof Error ? error.message : error}`)
+    }
+  }
+
   const newSize = Boolean(area?.frame) && !mapSize.same
   const unsavedHere = layer !== null && dirty[layer]
   /** Keeps what this step made, and goes on to the next one if that worked. */
@@ -254,8 +271,7 @@ export default function App() {
   /** Whether the triangles on disk come from the pictures and settings on screen. */
   const current =
     vector &&
-    !dirty.mask &&
-    !dirty.zones &&
+    !dirty.ground &&
     vector.from === bitmap &&
     vector.zonesFrom === zonesFile &&
     JSON.stringify(vector.within ?? null) === JSON.stringify(area?.within ?? null) &&
@@ -266,6 +282,8 @@ export default function App() {
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       const command = event.ctrlKey || event.metaKey
+      // saving works from anywhere; other keys are left to a box being typed in
+      if (!(command && event.key === 's') && takesKeys(event.target, event.key)) return
       const resize = (by: number) => (step === ELEVATION ? elevation.resize(by) : setDiameter((d) => Math.min(20, Math.max(1, d + by / 2))))
       if (command && event.key === 'z') undo()
       else if (command && event.key === 's') save()
@@ -302,7 +320,7 @@ export default function App() {
         <button aria-pressed={tool === 'bucket'} onClick={() => setTool('bucket')}>Bucket</button>
       </div>
       {tool === 'brush' && slider(`Brush diameter: ${diameter} tiles`, diameter, setDiameter, 1, 20, 0.5)}
-      {tool === 'bucket' && step === ZONING && (
+      {tool === 'bucket' && (
         <label className="check">
           <input type="checkbox" checked={stopAtKinds} onChange={(e) => setStopAtKinds(e.target.checked)} />
           Stop at other ground
@@ -311,7 +329,61 @@ export default function App() {
       {undoButton}
     </>
   )
-  const stale = vector && !current && <small>The path, the zoning, the box or the settings have changed: vectorize again. Your heights are kept.</small>
+  const stale = vector && !current && <small>The zoning, the box or the settings have changed: vectorize again. Your heights are kept.</small>
+
+  const zoning = step === EXPLORE || step === DECORATE
+  const only = onlys[step] ?? new Set<number>()
+  const nameOf = (kind: number) => (kind === VOID ? 'void' : titles[kind])
+  const swatch = (kind: number) => <KindSwatch color={kind === VOID ? VOID_COLOUR : kind ? colors[kind] : null} />
+  const paintOnlyOver = (kind: number) =>
+    setOnlys((old) => {
+      const next = new Set(old[step])
+      if (!next.delete(kind)) next.add(kind)
+      return { ...old, [step]: next }
+    })
+  const palettePicker = zoning && (
+    <>
+      <div className="kinds">
+        {titles.map((title, i) =>
+          // unexplorable ground of the auto kind is the same as void
+          step === DECORATE && i === 0 ? null : (
+            <button key={title} aria-pressed={kinds[step] === i} onClick={() => setKinds((old) => ({ ...old, [step]: i }))}>
+              {swatch(i)}
+              {title}
+            </button>
+          ),
+        )}
+        <button aria-pressed={kinds[step] === null} onClick={() => setKinds((old) => ({ ...old, [step]: null }))}>
+          {swatch(VOID)}
+          rub out
+        </button>
+      </div>
+      <form
+        className="new-zone"
+        onSubmit={(event) => {
+          event.preventDefault()
+          addZone()
+        }}
+      >
+        <input type="color" aria-label="Colour of the new zone" value={zoneColour} onChange={(e) => setZoneColour(e.target.value)} />
+        <input type="text" aria-label="Name of the new zone" placeholder="New zone name" value={zoneName} onChange={(e) => setZoneName(e.target.value)} />
+        <button type="submit" disabled={!area || !zoneName.trim()}>Add</button>
+      </form>
+      <details>
+        <summary>Paint over: {only.size ? [...only].map(nameOf).join(', ') : 'everything'}</summary>
+        <div className="kinds">
+          {[VOID, ...titles.keys()].map((i) => (
+            <button key={i} aria-pressed={only.has(i)} onClick={() => paintOnlyOver(i)}>
+              {swatch(i)}
+              {nameOf(i)}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => setOnlys((old) => ({ ...old, [step]: new Set() }))} disabled={!only.size}>Paint over everything</button>
+        <small>Choose some, and only that ground changes.</small>
+      </details>
+    </>
+  )
 
   return (
     <>
@@ -322,6 +394,7 @@ export default function App() {
           <select
             value={name}
             onChange={(event) => {
+              event.target.blur() // so that the arrows move the map afterwards, not the choice
               if (unsaved && !window.confirm(`Leave ${name} without saving?`)) return
               setStep(SIZE)
               open(event.target.value)
@@ -358,37 +431,19 @@ export default function App() {
 
         {step === SIZE && mapSize.controls}
 
-        {step === DRAW && (
+        {zoning && (
           <>
-            <div className="row">
-              <button aria-pressed={white} onClick={() => setWhite(true)}>White</button>
-              <button aria-pressed={!white} onClick={() => setWhite(false)}>Black</button>
-            </div>
-            {tools}
-            <label className="check">
-              <input type="checkbox" checked={showGround} onChange={(e) => setShowGround(e.target.checked)} />
-              Show water and sand
-            </label>
-            <button onClick={save} disabled={!area || busy}>Save bitmap</button>
-            <small>White is where you can walk. The right button paints black. The bucket fills the patch you click.</small>
-            {box && <small>White goes only inside the <b style={{ color: BOX_COLOUR }}>dashed box</b>. Outside is padding, which you can zone and shape but not explore. Grey there is old white, and is ignored.</small>}
-          </>
-        )}
-
-        {step === ZONING && (
-          <>
-            <div className="kinds">
-              {KINDS.map((title, i) => (
-                <button key={title} aria-pressed={kind === i} onClick={() => setKind(i)}>
-                  <KindSwatch kind={i} />
-                  {title}
-                </button>
-              ))}
-            </div>
+            {palettePicker}
             {tools}
             <button onClick={save} disabled={!area || busy}>Save zoning</button>
-            <small>Darker ground can't be walked on. The bucket fills the piece of path you click, or of the darker ground. Auto is coloured by steepness, and the right button paints it back.</small>
-            {box && <small>Zone anywhere. Only inside the <b style={{ color: BOX_COLOUR }}>dashed box</b> can be explored.</small>}
+            {step === EXPLORE ? (
+              <small>
+                What you paint here can be walked on, water too. The right button rubs it out.
+                {box && <> Past the <b style={{ color: BOX_COLOUR }}>dashed box</b> it turns into unexplorable ground.</>}
+              </small>
+            ) : (
+              <small>Ground to look at only, such as a river you can't cross. Paint anywhere, over paths too. Darker ground can't be walked on. The right button rubs it out.</small>
+            )}
           </>
         )}
 
@@ -397,10 +452,10 @@ export default function App() {
             {slider(`Smoothing: ${smooth} tiles`, smooth, setSmooth, 0, 2, 0.25)}
             {slider(`Ruggedness: ${Math.round(rugged * 100)}%`, rugged, setRugged, 0, 1, 0.05)}
             {slider(`Triangle size: ${edge} tiles`, edge, setEdge, 0.5, 3, 0.25)}
-            <button onClick={vectorizeSaved} disabled={!bitmap || dirty.mask || dirty.zones || busy}>Vectorize</button>
+            <button onClick={vectorizeSaved} disabled={!bitmap || dirty.ground || busy}>Vectorize</button>
             <small>
-              {!bitmap || dirty.mask || dirty.zones
-                ? 'Save the explorable area and the zoning first, in steps 2 and 3.'
+              {!bitmap || dirty.ground
+                ? 'Save the zoning first, in step 2 or 3.'
                 : current
                   ? `${vector.triangles.length} triangles, ${vector.walkable.filter(Boolean).length} walkable`
                   : vector
@@ -417,13 +472,14 @@ export default function App() {
               <button onClick={save} disabled={!area || busy}>Save elevation</button>
             </div>
             {vector ? elevation.controls : <small>Vectorize first, in step 4.</small>}
-            <small>Wheel zooms, middle button moves, Shift and middle button turns and tilts, as do Q and E. [ and ] change the brush.</small>
+            <small>Arrows or WASD move, Z and X zoom, 0 shows all. Wheel zooms, middle button moves, Shift and middle button turns and tilts, as do Q and E. [ and ] change the brush.</small>
             {stale}
           </>
         )}
 
         <small role="status">{status}</small>
-        {layer !== null && step < ELEVATION && <small>Wheel zooms, middle button drags the map. [ and ] change the brush, B and G pick brush or bucket, Ctrl+Z undoes, Ctrl+S saves.</small>}
+        {step < ELEVATION && <small>Arrows or WASD move the map (Shift: faster), Z and X zoom, 0 shows all. So do the wheel and the middle button.</small>}
+        {zoning && <small>[ and ] change the brush, B and G pick brush or bucket, Ctrl+Z undoes, Ctrl+S saves.</small>}
       </aside>
       <main>
         {area && step === SIZE && mapSize.ground && (
@@ -446,7 +502,7 @@ export default function App() {
             width={area.mask.width}
             height={area.mask.height}
             paint={paint}
-            version={changes.mask + changes.zones}
+            version={changes.ground}
             ring={step !== VECTORIZE && tool === 'brush' ? diameter * PIXELS : null}
             paints={step !== VECTORIZE}
             onDown={down}

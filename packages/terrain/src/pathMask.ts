@@ -15,22 +15,23 @@ export function clipped(mask: Mask, within: Rect | null): Mask {
   return { ...mask, pixels: mask.pixels.map((p, i) => (contains(within, { x: i % mask.width, z: Math.floor(i / mask.width) }) ? p : 0)) }
 }
 
-/**
- * Paints with a round brush along a straight line, in pixels. On the path `value` 1 is white and 0 is black.
- * Nothing outside `within`, if given, is touched.
- */
-export function stroke(mask: Mask, [ax, ay]: [number, number], [bx, by]: [number, number], diameter: number, value: number, within?: Rect | null): void {
+/** Calls `visit` for every pixel that a round brush covers along a straight line, in pixels. */
+export function swept(map: { width: number; height: number }, [ax, ay]: [number, number], [bx, by]: [number, number], diameter: number, visit: (at: number) => void): void {
   const radius = diameter / 2
   const [dx, dy] = [bx - ax, by - ay]
   const length = dx * dx + dy * dy
-  for (let y = Math.max(0, Math.floor(Math.min(ay, by) - radius)); y < Math.min(mask.height, Math.max(ay, by) + radius); y++) {
-    for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - radius)); x < Math.min(mask.width, Math.max(ax, bx) + radius); x++) {
+  for (let y = Math.max(0, Math.floor(Math.min(ay, by) - radius)); y < Math.min(map.height, Math.max(ay, by) + radius); y++) {
+    for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - radius)); x < Math.min(map.width, Math.max(ax, bx) + radius); x++) {
       // how far along the line its nearest point to the middle of this pixel is
       const t = length ? Math.min(1, Math.max(0, ((x + 0.5 - ax) * dx + (y + 0.5 - ay) * dy) / length)) : 0
-      if (within && !contains(within, { x, z: y })) continue
-      if (Math.hypot(x + 0.5 - ax - t * dx, y + 0.5 - ay - t * dy) <= radius) mask.pixels[y * mask.width + x] = value
+      if (Math.hypot(x + 0.5 - ax - t * dx, y + 0.5 - ay - t * dy) <= radius) visit(y * map.width + x)
     }
   }
+}
+
+/** Paints with a round brush along a straight line, in pixels. On the path `value` 1 is white and 0 is black. */
+export function stroke(mask: Mask, from: [number, number], to: [number, number], diameter: number, value: number): void {
+  swept(mask, from, to, diameter, (at) => (mask.pixels[at] = value))
 }
 
 export function maskToGif(mask: Mask): Uint8Array {
@@ -46,31 +47,34 @@ export function maskFromImage(image: Image): Mask {
   return mask
 }
 
-/**
- * Fills the patch around a pixel: everything joined to it side by side. `joins` says what belongs to the
- * patch; left out, it is the pixels of the same colour. The patch stays inside `within`, if given.
- */
-export function floodFill(mask: Mask, x: number, y: number, value: number, joins?: (at: number, start: number) => boolean, within?: Rect | null): void {
-  const { width, height, pixels } = mask
+/** The pixels joined side by side to the one at x, y that `joins` lets in. Empty when that is off the map. */
+export function patch({ width, height }: { width: number; height: number }, x: number, y: number, joins: (at: number, start: number) => boolean): number[] {
   const [i, j] = [Math.floor(x), Math.floor(y)]
-  if (i < 0 || j < 0 || i >= width || j >= height) return
-  if (within && !contains(within, { x: i, z: j })) return
+  if (i < 0 || j < 0 || i >= width || j >= height) return []
   const start = j * width + i
-  const belongs = joins ?? ((at: number) => pixels[at] === pixels[start])
-  const seen = new Uint8Array(pixels.length)
-  const patch = [start]
+  const seen = new Uint8Array(width * height)
+  const found = [start]
   seen[start] = 1
   const take = (at: number) => {
-    if (seen[at] || (within && !contains(within, { x: at % width, z: Math.floor(at / width) })) || !belongs(at, start)) return
+    if (seen[at] || !joins(at, start)) return
     seen[at] = 1
-    patch.push(at)
+    found.push(at)
   }
-  for (const at of patch) {
+  for (const at of found) {
     if (at % width > 0) take(at - 1)
     if (at % width < width - 1) take(at + 1)
     if (at >= width) take(at - width)
     if (at < width * (height - 1)) take(at + width)
   }
+  return found
+}
+
+/**
+ * Fills the patch around a pixel: everything joined to it side by side. `joins` says what belongs to the
+ * patch; left out, it is the pixels of the same colour.
+ */
+export function floodFill(mask: Mask, x: number, y: number, value: number, joins?: (at: number, start: number) => boolean): void {
+  const { pixels } = mask
   // painted only now, so that `joins` can look at the mask itself
-  for (const at of patch) pixels[at] = value
+  for (const at of patch(mask, x, y, joins ?? ((at, start) => pixels[at] === pixels[start]))) pixels[at] = value
 }

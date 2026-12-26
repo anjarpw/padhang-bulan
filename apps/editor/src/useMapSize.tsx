@@ -2,6 +2,7 @@
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { clipped } from '@padhang/terrain/pathMask'
 import { frameOf, PADDING, STEP } from '@padhang/terrain/size'
+import { palette } from '@padhang/terrain/zones'
 import { useCallback, useMemo, useState } from 'react'
 import { boxOf, reframed } from './bounds'
 import { BOX_COLOUR } from './colours'
@@ -48,13 +49,12 @@ export function useMapSize({ area, version }: Props) {
       draw(canvas, view, {
         width: mask.width,
         height: mask.height,
-        pixel: groundColours(clipped(mask, box).pixels, zones, slopes),
-        ground: null,
+        pixel: groundColours(clipped(mask, box).pixels, zones, slopes, palette(area?.own ?? [])),
         faces: null,
         box,
       })
     },
-    [preview],
+    [preview, area?.own],
   )
 
   const measure = (label: string, value: number, set: (v: number) => void) => (

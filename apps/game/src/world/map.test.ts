@@ -183,3 +183,12 @@ test('trees grow in the forest, block their tile, and are seeded from the tree m
 test('a missing map names the file', async () => {
   await expect(loadMaps(() => Promise.reject(new Error('not found')))).rejects.toThrow(/maps\/\w[\w-]*\/\w[\w-]*\.(gif|json)/)
 })
+
+test('ground drawn as explorable is walked on even where it is water', () => {
+  const river = { bounds: { x: 0, z: 0, w: 4, d: 4 }, margin: 0, height: () => 0, water: () => 1, waterLevel: () => 2, objects: [], exits: [] }
+  const tile = { x: 1, z: 1 }
+  const region = (walkable?: () => boolean) => new Region({ ...SPECS.desa, ...river, walkable })
+  expect(region().standingLevel(tile)).toBeNull()
+  expect(region(() => true).standingLevel(tile)).toBe(0)
+  expect(region(() => false).standingLevel(tile)).toBeNull()
+})

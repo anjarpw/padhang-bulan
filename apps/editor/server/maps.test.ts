@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { listAreas, readArea, writeBitmap, writeHeights, writeSize, writeTerrain, writeVector } from './maps.ts'
+import { listAreas, readArea, writeBitmap, writeHeights, writeSize, writeTerrain, writeVector, writeZones } from './maps.ts'
 
 let dir: string
 beforeAll(() => {
@@ -22,7 +22,7 @@ test('an area is a folder with a zoning map', () => {
 })
 
 test('the bitmap is saved first, and the triangles made from it after', () => {
-  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: null, vector: null, terrain: null, elevation: null, heights: null, size: null })
+  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: null, vector: null, terrain: null, elevation: null, heights: null, size: null, zones: null })
   writeBitmap(dir, 'desa', base64('white'))
   expect(readFileSync(join(dir, 'desa', 'path.gif'), 'utf8')).toBe('white')
   expect(readArea(dir, 'desa')).toMatchObject({ path: base64('white'), vector: null })
@@ -52,6 +52,14 @@ test('a new size is saved with every file it changes', () => {
   expect(readArea(dir, 'bukit').path).toBe(base64('p'))
 })
 
+test("a map's own kinds of ground are saved, if they are sound", () => {
+  const lava = [{ name: 'lava', color: [200, 40, 20] }]
+  writeZones(dir, 'bukit', lava)
+  expect(readArea(dir, 'bukit').zones).toEqual(lava)
+  expect(() => writeZones(dir, 'bukit', [{ name: '', color: [1, 2, 3] }])).toThrow(/zone/)
+  expect(readArea(dir, 'bukit').zones).toEqual(lava)
+})
+
 test('nothing can be read or written outside the areas', () => {
   for (const area of ['..', '../desa', 'empty', 'nowhere', '']) {
     expect(() => readArea(dir, area)).toThrow(/area/)
@@ -59,6 +67,7 @@ test('nothing can be read or written outside the areas', () => {
     expect(() => writeVector(dir, area, {})).toThrow(/area/)
     expect(() => writeTerrain(dir, area, base64('x'))).toThrow(/area/)
     expect(() => writeHeights(dir, area, base64('x'))).toThrow(/area/)
+    expect(() => writeZones(dir, area, [])).toThrow(/area/)
     expect(() => writeSize(dir, area, { size: { N: 1, M: 1 }, path: '', terrain: '', heights: '', vector: null })).toThrow(/area/)
   }
 })

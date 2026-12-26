@@ -1,4 +1,5 @@
-/** Step 4's view: the triangles in a tilted 3D view, shaped with a brush. */
+/** Step 5's view: the triangles in a tilted 3D view, shaped with a brush. */
+import type { Color } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { brushCover, heightAt, HIGHEST, LOWEST, reshape, steepnessAt, type Change, type Heights } from '@padhang/terrain/heights'
@@ -8,9 +9,12 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { BOX_COLOUR, darker } from './colours'
 import { gridMarks } from './grid'
+import { onViewKeys } from './keys'
 
 type Props = {
   mesh: Mesh
+  /** The colour of each kind of ground. */
+  colors: Color[]
   heights: Heights
   /** The explorable rectangle in tiles, outlined on the ground. */
   within: Rect | null
@@ -35,11 +39,12 @@ type Props = {
 
 const RING = 64
 const EVERY = 40 // milliseconds between the passes of a held smoothing brush
+const STEP = 60 // how far an arrow moves the view, in pixels of the screen
 const LIT = new THREE.Color(0xffe08a)
 /** A colour of the selected ground. */
 const lit = (colour: string) => `#${new THREE.Color(colour).lerp(LIT, 0.3).getHexString()}`
 
-export function ElevationView({ mesh, heights, within, version, ...brush }: Props) {
+export function ElevationView({ mesh, colors, heights, within, version, ...brush }: Props) {
   const { selected } = brush
   const host = useRef<HTMLDivElement>(null)
   const latest = useRef(brush)
@@ -121,7 +126,7 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
     const palette = new Map<string, THREE.Color>()
     const colourOf = (n: number) => {
       const kind = mesh.zones[n]
-      const plain = faceColor(kind, kind ? 0 : steepnessAt(heights, middles[n][0], middles[n][1]))
+      const plain = faceColor(kind, kind ? 0 : steepnessAt(heights, middles[n][0], middles[n][1]), colors)
       const shade = mesh.walkable[n] ? plain : darker(plain)
       const hex = latest.current.selected.has(kind) ? lit(shade) : shade
       let colour = palette.get(hex)
@@ -149,7 +154,16 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
     }
 
     // the camera looks down at a point on the ground, from the south to begin with
-    const eye = { x: wide / 2, z: deep / 2, far: Math.max(wide, deep) * 2, turn: 0, tilt: 0.9 }
+    const whole = { x: wide / 2, z: deep / 2, far: Math.max(wide, deep) * 2, turn: 0, tilt: 0.9 }
+    const eye = { ...whole }
+    const reach = (far: number) => Math.min(Math.max(wide, deep) * 3, Math.max(8, far))
+    /** Moves the point looked at by so many pixels of the screen, to the right and down. */
+    const slide = (right: number, down: number) => {
+      const step = (2 * eye.far * Math.tan((camera.fov * Math.PI) / 360)) / element.clientHeight
+      const [sin, cos] = [Math.sin(eye.turn), Math.cos(eye.turn)]
+      eye.x += (right * cos + down * sin) * step
+      eye.z += (down * cos - right * sin) * step
+    }
     const aim = () => {
       const along = Math.cos(eye.tilt) * eye.far
       camera.position.set(eye.x + Math.sin(eye.turn) * along, Math.sin(eye.tilt) * eye.far, eye.z + Math.cos(eye.turn) * along)
@@ -240,12 +254,7 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
         if (event.shiftKey) {
           eye.turn -= dx * 0.008
           eye.tilt = Math.min(1.5, Math.max(0.3, eye.tilt + dy * 0.008))
-        } else {
-          const step = (2 * eye.far * Math.tan((camera.fov * Math.PI) / 360)) / element.clientHeight
-          const [sin, cos] = [Math.sin(eye.turn), Math.cos(eye.turn)]
-          eye.x += (-dx * cos - dy * sin) * step
-          eye.z += (dx * sin - dy * cos) * step
-        }
+        } else slide(-dx, -dy)
         aim()
         return
       }
@@ -266,7 +275,7 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
     }
     const wheel = (event: WheelEvent) => {
       event.preventDefault()
-      const far = Math.min(Math.max(wide, deep) * 3, Math.max(8, eye.far * (event.deltaY < 0 ? 0.85 : 1.18)))
+      const far = reach(eye.far * (event.deltaY < 0 ? 0.85 : 1.18))
       const at = pick(event)
       // towards what is under the pointer
       if (at) {
@@ -282,6 +291,12 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
       eye.turn += event.key === 'q' ? Math.PI / 12 : -Math.PI / 12
       aim()
     }
+    const stopKeys = onViewKeys((move) => {
+      if ('fit' in move) Object.assign(eye, whole)
+      else if ('zoom' in move) eye.far = reach(eye.far / move.zoom)
+      else slide(move.pan[0] * STEP, move.pan[1] * STEP)
+      aim()
+    })
     const leave = () => showRing(null)
     const menu = (event: Event) => event.preventDefault()
 
@@ -313,6 +328,7 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
       window.removeEventListener('blur', up)
       observer.disconnect()
       window.removeEventListener('keydown', key)
+      stopKeys()
       cancelAnimationFrame(frame)
       geometry.dispose()
       ringGeometry.dispose()
@@ -326,7 +342,7 @@ export function ElevationView({ mesh, heights, within, version, ...brush }: Prop
       renderer.forceContextLoss()
       element.remove()
     }
-  }, [mesh, heights, within])
+  }, [mesh, colors, heights, within])
 
   useEffect(() => refresh.current?.(), [version, selected])
 

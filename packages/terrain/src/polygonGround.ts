@@ -2,16 +2,17 @@
  * An area's ground read from the triangles the editor saves, instead of from images: heights, walkability and
  * kinds of ground. Places are in the game's tiles and heights in levels.
  */
+import type { Color } from './gif'
 import { GROUND_COLORS, PIXELS, shoresOf } from './groundMap'
 import type { Rect } from './grid'
 import { edgeOf, LEVEL_HEIGHT, mix, smoothstep } from './terrain'
 import type { Mesh } from './vectorize'
-import { KINDS } from './zones'
+import { faceColor, KINDS } from './zones'
 
 /** What the game needs of a saved polygon. Vertices are in tiles from the land's north-west corner, and heights in units. */
-export type Polygon = Mesh & { heights: number[] }
-/** One triangle, for drawing. `steepness` is rise over run. */
-export type Face = { points: [number, number][]; kind: number; steepness: number }
+export type Polygon = Mesh & { heights: number[]; palette?: Color[] }
+/** One triangle, for drawing. `steepness` is rise over run, and `color` is given for a kind of the map's own. */
+export type Face = { points: [number, number][]; kind: number; steepness: number; color?: string }
 
 // Around a flat place the ground comes back to its own height over at least EASE tiles, and over RAMP tiles
 // for every level between the two, so that a steep slope can still be walked up
@@ -21,7 +22,7 @@ const LONGEST = 16
 const BELOW = 0.3 // levels the water surface stays under its banks
 const DEPTH = 0.4 // levels of water over the bed, where that is higher than the banks allow
 
-export function polygonFrom(land: Rect, { vertices, triangles, walkable, zones, heights }: Polygon, flat: Rect[] = []) {
+export function polygonFrom(land: Rect, { vertices, triangles, walkable, zones, heights, palette }: Polygon, flat: Rect[] = []) {
   const [wide, deep] = [0, 1].map((k) => vertices.reduce((most, v) => Math.max(most, v[k]), 0))
   if (wide !== land.w || deep !== land.d) throw new Error(`The polygon is ${wide} x ${deep}, expected ${land.w} x ${land.d}`)
 
@@ -116,7 +117,8 @@ export function polygonFrom(land: Rect, { vertices, triangles, walkable, zones, 
     const det = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
     const across = ((bh - ah) * (cz - az) - (ch - ah) * (bz - az)) / det
     const down = ((bx - ax) * (ch - ah) - (cx - ax) * (bh - ah)) / det
-    return { points, kind: zones[n], steepness: Math.hypot(across, down) }
+    const own = zones[n] >= KINDS.length && palette ? { color: faceColor(zones[n], 0, palette) } : {}
+    return { points, kind: zones[n], steepness: Math.hypot(across, down), ...own }
   })
 
   return { ...shores, levelAt, waterLevelAt, walkableAt: (x: number, z: number) => walkable[find(x, z).n], faces }

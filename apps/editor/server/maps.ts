@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 // by path, so that the config's bundler takes it in: node can't load the workspace's TypeScript itself
 import { sizeFrom } from '../../../packages/terrain/src/size.ts'
+import { zonesFrom } from '../../../packages/terrain/src/kinds.ts'
 import type { AreaFiles } from './areaFiles.ts'
 
 
@@ -29,6 +30,7 @@ export function readArea(maps: string, area: string): AreaFiles {
     heights: read('height.gif')?.toString('base64') ?? null,
     vector: JSON.parse(read('path.json')?.toString() ?? 'null'),
     size: JSON.parse(read('size.json')?.toString() ?? 'null'),
+    zones: JSON.parse(read('zones.json')?.toString() ?? 'null'),
   }
 }
 
@@ -52,6 +54,12 @@ export function writeHeights(maps: string, area: string, heights: string): void 
   writeFileSync(join(folder(maps, area), 'height.gif'), Buffer.from(heights, 'base64'))
 }
 
+/** The area's own kinds of ground, beside the built-in ones. */
+export function writeZones(maps: string, area: string, zones: unknown): void {
+  const good = zonesFrom(zones) // before anything is written
+  writeFileSync(join(folder(maps, area), 'zones.json'), JSON.stringify(good))
+}
+
 export type Resize = { size: unknown; path: string; terrain: string; heights: string; vector: unknown }
 
 /** A new size, with every file that is drawn to it. The size is written last, so that it never runs ahead of them. */
@@ -64,10 +72,10 @@ export function writeSize(maps: string, area: string, { size, path, terrain, hei
   writeFileSync(join(folder(maps, area), 'size.json'), JSON.stringify(good))
 }
 
-/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap, /terrain, /vector, /heights and /size. */
+/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap, /terrain, /vector, /heights, /size and /zones. */
 export function mapsApi(maps: string) {
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
-    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector|terrain|heights|size))?)?$/.exec(request.url ?? '')
+    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector|terrain|heights|size|zones))?)?$/.exec(request.url ?? '')
     if (!match) return next()
     const [, area, step] = match
     const reply = (status: number, body: unknown) => {
@@ -90,6 +98,7 @@ export function mapsApi(maps: string) {
       else if (step === 'terrain') writeTerrain(maps, area, body.terrain)
       else if (step === 'heights') writeHeights(maps, area, body.heights)
       else if (step === 'size') writeSize(maps, area, body)
+      else if (step === 'zones') writeZones(maps, area, body.zones)
       else writeVector(maps, area, body)
       reply(200, {})
     } catch (error) {

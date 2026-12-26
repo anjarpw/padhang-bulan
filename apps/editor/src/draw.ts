@@ -1,4 +1,4 @@
-import type { Image } from '@padhang/terrain/gif'
+import type { Color } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
 import { steepnessAt, type Heights } from '@padhang/terrain/heights'
@@ -19,10 +19,10 @@ export function slopesOf(map: Mask, heights: Heights): Float32Array {
 }
 
 /** The colour of each map pixel by its kind of ground, darker where `path` says one can't walk. */
-export function groundColours(path: Uint8Array, zones: Mask, slopes: Float32Array): (i: number) => Rgb {
+export function groundColours(path: Uint8Array, zones: Mask, slopes: Float32Array, colors: Color[]): (i: number) => Rgb {
   const known = new Map<string, Rgb>()
   return (i) => {
-    const plain = faceColor(zones.pixels[i], slopes[i])
+    const plain = faceColor(zones.pixels[i], slopes[i], colors)
     const hex = path[i] ? plain : darker(plain)
     let found = known.get(hex)
     if (!found) known.set(hex, (found = rgb(hex)))
@@ -59,8 +59,6 @@ export type Scene = {
   height: number
   /** The colour of each map pixel. */
   pixel: (i: number) => Rgb
-  /** The zoning map, to see where the water and sand are. */
-  ground: Image | null
   /** Shown in place of the pixels. */
   faces: Faces | null
   /** The explorable rectangle, in map pixels, to outline. */
@@ -151,7 +149,7 @@ function drawBox(context: CanvasRenderingContext2D, view: View, { x, z, w, d }: 
   context.setLineDash([])
 }
 
-export function draw(canvas: HTMLCanvasElement, view: View, { width, height, pixel, ground, faces, box }: Scene): void {
+export function draw(canvas: HTMLCanvasElement, view: View, { width, height, pixel, faces, box }: Scene): void {
   const context = canvas.getContext('2d')!
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.clearRect(0, 0, canvas.width, canvas.height)
@@ -162,11 +160,6 @@ export function draw(canvas: HTMLCanvasElement, view: View, { width, height, pix
     drawFaces(context, canvas, view, faces)
   } else {
     context.drawImage(picture(width, height, pixel), 0, 0)
-    if (ground) {
-      context.globalAlpha = 0.4
-      context.drawImage(picture(ground.width, ground.height, (i) => [ground.rgb[i * 3], ground.rgb[i * 3 + 1], ground.rgb[i * 3 + 2]]), 0, 0)
-      context.globalAlpha = 1
-    }
   }
   const across = gridMarks(width / PIXELS, box ? box.x / PIXELS : 0)
   const down = gridMarks(height / PIXELS, box ? box.z / PIXELS : 0)

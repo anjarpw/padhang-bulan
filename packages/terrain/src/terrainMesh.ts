@@ -127,11 +127,11 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
   const color = new THREE.Color()
   const normal = new THREE.Vector3()
   const along = new THREE.Vector3()
-  for (const { points, kind, steepness } of faces) {
+  for (const { points, kind, steepness, color: own } of faces) {
     const [x, z] = [0, 1].map((k) => (points[0][k] + points[1][k] + points[2][k]) / 3)
     if (x < area.x || x >= area.x + area.w || z < area.z || z >= area.z + area.d) continue
     if (KINDS[kind] === 'water') color.copy(RIVERBED)
-    else color.set(faceColor(kind, steepness))
+    else color.set(own ?? faceColor(kind, steepness))
     const [a, b, c] = points
     /** The corner i steps towards b and j towards c, as x, level, z. */
     const at = (i: number, j: number): [number, number, number] => {
