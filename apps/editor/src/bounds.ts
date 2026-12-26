@@ -6,14 +6,14 @@ import type { Heights } from '@padhang/terrain/heights'
 import { clipped, type Mask } from '@padhang/terrain/pathMask'
 import { frameOf, shifted, type Frame, type MapSize } from '@padhang/terrain/size'
 import type { AreaInfo } from '../../game/src/world/build'
-import { SPECS } from '../../game/src/world/regions'
+import { AREAS } from '../../game/src/world/regions'
 
 export type Layers = { mask: Mask; zones: Mask; heights: Heights }
 
 /** The size saved with the area, or else the one the game has. Null when there is neither. */
 export function frameFor(area: string, saved: MapSize | null): Frame | null {
   if (saved) return frameOf(saved)
-  const spec = (SPECS as Record<string, AreaInfo | undefined>)[area]
+  const spec = (AREAS as Record<string, AreaInfo | undefined>)[area]
   return spec ? { w: spec.bounds.w, d: spec.bounds.d, margin: spec.margin } : null
 }
 

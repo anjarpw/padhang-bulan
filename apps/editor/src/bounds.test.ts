@@ -5,6 +5,7 @@ test('an area has the size saved with it, or else the one the game has', () => {
   expect(frameFor('desa', null)).toEqual({ w: 120, d: 100, margin: 30 })
   expect(frameFor('desa', { N: 9, M: 8 })).toEqual({ w: 90, d: 80, margin: 20 })
   expect(frameFor('nowhere', null)).toBeNull()
+  expect(frameFor('pantai', null)).not.toBeNull() // its map can be edited while the game leaves it out
 })
 
 /** The layers of a map of 10 x 10 tiles to walk in, with `margin` around it. 2 pixels to a tile. */

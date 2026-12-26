@@ -3,7 +3,7 @@ import type { Tile } from '@padhang/terrain/grid'
 import { scatterDetail } from '@padhang/terrain/scatter'
 import { deckProfile, type MapObject, type RegionId } from './layout'
 import { Region } from './map'
-import { SPECS, loadMaps, regionOf } from './regions'
+import { AREAS, SPECS, loadMaps, regionOf } from './regions'
 import { walk } from './walk'
 
 const ids = Object.keys(SPECS) as RegionId[]
@@ -29,9 +29,15 @@ function reachableExits(id: RegionId, from: Tile): Set<RegionId> {
   return found
 }
 
-test('there are at least five outdoor regions, plus the cave and houses', () => {
-  expect(ids.filter((id) => id !== 'gua' && !id.startsWith('rumah'))).toHaveLength(5)
-  expect(ids).toHaveLength(9)
+const CLOSED_FOR_NOW = ['bukit', 'gua', 'hutan', 'lembah', 'pantai']
+
+test('the village and the houses are in the game, and there is no way to a closed area', () => {
+  expect(ids).toEqual(['desa', 'rumah-bagus', 'rumah-desi', 'rumah-ratna'])
+  expect(ids.flatMap((id) => SPECS[id].exits).filter((e) => CLOSED_FOR_NOW.includes(e.to))).toEqual([])
+})
+
+test('every closed area is still written down, ready to be opened again', () => {
+  for (const id of CLOSED_FOR_NOW) expect(AREAS[id as RegionId].id).toBe(id)
 })
 
 test.each(ids)('%s: every exit can be reached on foot', (id) => {
@@ -54,7 +60,7 @@ const levels = (id: RegionId, tiles: Tile[]) => tiles.map((t) => regionOf(id).st
 const line = (x: number, z: number, dx: number, dz: number, n: number) => Array.from({ length: n }, (_, i) => ({ x: x + i * dx, z: z + i * dz }))
 const walkable = (id: RegionId, road: Tile[]) => road.slice(1).every((t, i) => regionOf(id).canStep(road[i], t))
 
-test('the road to the beach goes down all the way to the sand', () => {
+test.skipIf(!SPECS.pantai)('the road to the beach goes down all the way to the sand', () => {
   const onBeach = line(1, 30, 1, 0, 27)
   expect(walkable('pantai', onBeach)).toBe(true)
   const h = levels('pantai', onBeach)
@@ -142,7 +148,7 @@ test('the river runs under every bridge, and the bridge stands clear of it', () 
   }
 })
 
-test('he can walk out along the dermaga into the sea, but not off its sides or end', () => {
+test.skipIf(!SPECS.pantai)('he can walk out along the dermaga into the sea, but not off its sides or end', () => {
   const beach = regionOf('pantai')
   expect(decks('pantai')).toHaveLength(1)
   for (const z of [29, 30]) {
@@ -158,7 +164,7 @@ test('he can walk out along the dermaga into the sea, but not off its sides or e
 
 test('there are no rocks, and bridges and the dermaga are the only decks', () => {
   for (const id of ids) expect(regionOf(id).objects.filter((o) => o.kind === 'rock')).toEqual([])
-  expect(ids.filter((id) => decks(id).length > 0)).toEqual(['desa', 'pantai'])
+  expect(ids.filter((id) => decks(id).length > 0)).toEqual(['desa', 'pantai'].filter((id) => id in SPECS))
 })
 
 test('the village has no trees or houses, only its bridges', () => {
@@ -170,7 +176,7 @@ test('no stones or bushes lie on the village slopes', () => {
   expect(scatterDetail(desa, desa.land)).toEqual([])
 })
 
-test('trees grow in the forest, block their tile, and are seeded from the tree models', () => {
+test.skipIf(!SPECS.hutan)('trees grow in the forest, block their tile, and are seeded from the tree models', () => {
   expect(ids.filter((id) => regionOf(id).objects.some((o) => o.kind === 'tree'))).toEqual(['hutan'])
   const forest = regionOf('hutan')
   expect(forest.objects.length).toBeGreaterThan(150)

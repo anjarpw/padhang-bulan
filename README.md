@@ -23,7 +23,7 @@ npm run dev
 ## Controls
 
 - **Arrow keys:** walk, two together for diagonals. ↑ walks away from the camera, or north in debug
-- **Areas:** follow a path to the edge of the map, or walk into a door or the cave. In debug, pick any area from the list
+- **Areas:** only the village and the three houses are in the game for now. The forest, valley, hill, beach and cave are closed (`CLOSED` in `regions/index.ts`): their maps are kept, and the terrain editor still opens them. In debug, pick any area from the list
 - **F2:** switch between the game camera and the debug camera, which looks straight down
 - **Debug panel:** type or drag the camera values. They are kept after a refresh; Reset brings back the game's own camera
 - **Mouse wheel, in debug:** zoom. Zoom in to see the height of every tile

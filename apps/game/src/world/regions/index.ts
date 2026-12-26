@@ -16,9 +16,20 @@ import { lembah } from './lembah'
 import { pantai } from './pantai'
 import { rumahBagus, rumahDesi, rumahRatna } from './rumah'
 
-export const SPECS: Record<RegionId, AreaInfo> = {
+/** Every area as it is written, in the game or not. The terrain editor edits the maps of all of them. */
+export const AREAS: Record<RegionId, AreaInfo> = {
   desa, hutan, lembah, bukit, pantai, gua, 'rumah-bagus': rumahBagus, 'rumah-desi': rumahDesi, 'rumah-ratna': rumahRatna,
 }
+
+/** Areas that are out of the game for now. Their maps and files are kept: take a name off to bring its area back. */
+const CLOSED: ReadonlySet<RegionId> = new Set<RegionId>(['bukit', 'gua', 'hutan', 'lembah', 'pantai'])
+
+/** The areas of the game, with no way into a closed one, so that nothing asks for one of those. */
+export const SPECS = Object.fromEntries(
+  Object.entries(AREAS)
+    .filter(([id]) => !CLOSED.has(id as RegionId))
+    .map(([id, area]) => [id, { ...area, exits: area.exits.filter((e) => !CLOSED.has(e.to)) }]),
+) as Record<RegionId, AreaInfo>
 
 const { configs, footprints } = areaConfigs(plans)
 const built = new Map<RegionId, RegionSpec>()
