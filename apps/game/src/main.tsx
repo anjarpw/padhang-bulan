@@ -2,7 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './ui/styles.css'
 import App from './ui/App.tsx'
-import { loadMaps } from './world/regions'
+import { loadMaps, SPECS } from './world/regions'
+import { applySizes } from './world/size'
 
 async function read(path: string) {
   const response = await fetch(import.meta.env.BASE_URL + path)
@@ -11,7 +12,7 @@ async function read(path: string) {
 }
 
 const root = createRoot(document.getElementById('root')!)
-loadMaps(read).then(
+applySizes(SPECS, read).then(() => loadMaps(read)).then(
   () => root.render(
     <StrictMode>
       <App />

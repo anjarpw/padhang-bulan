@@ -52,16 +52,17 @@ A bridge in `areas.ts` has a `length`, a `width` and a `transform` that places i
 
 `npm run dev:editor` opens it at http://localhost:5180. It only works through this dev server, which reads and writes the game's map folders.
 
-It works in four steps, one tab each, all saved in the area's map folder:
+It is a wizard of five steps, shown one at a time, all saved in the area's map folder. **Next** saves the step you are on and goes to the following one, and the list of steps jumps to any of them.
 
-1. **Draw** where you can walk, in white on black, and save it to `path.gif`.
-2. **Zoning** paints the kind of ground over that picture: grass, sand, gravel, rock or water. `auto` leaves it to the steepness chart. It starts with the sand and water of `zoning.gif`, and is saved to `terrain.gif`. The bucket fills the piece of path you click, or of the ground around it.
-3. **Vectorize** turns the two saved pictures into triangles, each walkable or not and each with its kind of ground, and writes them to `path.json`. Triangles are fitted to the edge of the path and to the edges between kinds of ground. Those edges are smoothed first and then made rugged, so they are jagged without following every wobble of the brush. With more smoothing, narrow paths and patches can vanish.
-4. **Elevation** shapes the ground in a tilted 3D view. It starts with the heights of `elevation.gif`, and is saved to `height.gif` and into `path.json`.
+1. **Set size** of the area you can walk in, in tens of tiles such as 90 x 90, with a preview. The map gets 10 more tiles of padding on every side, so that it is 110 x 110. The size is saved to `size.json` as `{"N": 9, "M": 9}`, the width and depth in tens. The north-west corner of the box stays put, and what is drawn past the new ground is cut off. The game follows the size of the village only.
+2. **Explorable area**: draw where you can walk, in white on black inside the dashed box, and save it to `path.gif`.
+3. **Zoning** paints the kind of ground over that picture: grass, sand, gravel, rock or water. `auto` leaves it to the steepness chart. It starts with the sand and water of `zoning.gif`, and is saved to `terrain.gif`. The bucket fills the piece of path you click, or of the ground around it.
+4. **Vectorize** turns the two saved pictures into triangles, each walkable or not and each with its kind of ground, and writes them to `path.json`. Triangles are fitted to the edge of the path and to the edges between kinds of ground. Those edges are smoothed first and then made rugged, so they are jagged without following every wobble of the brush. With more smoothing, narrow paths and patches can vanish.
+5. **Elevation** shapes the ground in a tilted 3D view. It starts with the heights of `elevation.gif`, and is saved to `height.gif` and into `path.json`.
    - Brushes: **raise** and **lower** (soft), **flatten** (gradual, or strict with a hard edge) to the height in the middle of the brush where the stroke starts or to a reference height you type or pick off the ground, and **smooth**, which keeps smoothing for as long as the button is held.
    - Selection by zoning: choose one or more kinds of ground, by button or with the colour picker on the ground. Brushes then touch only those, and the whole selection can be raised, lowered, flattened or smoothed at once, with a soft edge of your choosing.
 
-The wheel zooms, the middle button drags the map and the right button paints the opposite. In the 3D view, Shift with the middle button turns and tilts, as do Q and E.
+A grid line runs every 10 tiles, numbered along the top and left from the north-west corner of the dashed box, so the padding has numbers below 0. The wheel zooms, the middle button drags the map and the right button paints the opposite. In the 3D view, Shift with the middle button turns and tilts, as do Q and E.
 
 The game uses this for the village only; the other areas still read `zoning.gif` and `elevation.gif`, which the editor leaves alone. A water surface's height is not editable: in the village it follows the river's banks.
 

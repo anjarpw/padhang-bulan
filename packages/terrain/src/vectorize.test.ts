@@ -189,3 +189,44 @@ test('the face at a place', () => {
   expect(mesh.walkable[faceAt(mesh, 1, 1)]).toBe(false)
   expect(faceAt(mesh, 30, 1)).toBe(-1)
 })
+
+/** The middle 12 x 12 tiles of the 24 x 24. */
+const within = { x: 6, z: 6, w: 12, d: 12 }
+const allWhite = () => {
+  const mask = blankMask(48, 48)
+  mask.pixels.fill(1)
+  return mask
+}
+
+test('nothing is walkable outside the explorable rectangle, however far the white goes', () => {
+  for (const rugged of [0, 1]) {
+    const mesh = vectorize(allWhite(), { ...options, rugged }, undefined, within)
+    mesh.triangles.forEach((t, n) => {
+      if (!mesh.walkable[n]) return
+      for (const k of [0, 1]) {
+        const middle = (mesh.vertices[t[0]][k] + mesh.vertices[t[1]][k] + mesh.vertices[t[2]][k]) / 3
+        expect(middle).toBeGreaterThanOrEqual(6)
+        expect(middle).toBeLessThanOrEqual(18)
+      }
+    })
+    expect(totalArea(mesh)).toBeCloseTo(24 * 24) // the padding still has its triangles
+    expect(totalArea(mesh, true)).toBeGreaterThan(144 * 0.9)
+    expect(totalArea(mesh, true)).toBeLessThan(144 * 1.1)
+  }
+})
+
+test('a road that runs out of the rectangle is walkable right up to its edge', () => {
+  const road = blankMask(48, 48)
+  stroke(road, [0, 24], [48, 24], 8, 1) // from 10 to 14 tiles south
+  const mesh = vectorize(road, { edge: 1, rugged: 0, smooth: 2 }, undefined, within)
+  for (const x of [6.1, 17.9]) {
+    for (const z of [10.5, 12, 13.5]) expect(mesh.walkable[faceAt(mesh, x, z)]).toBe(true)
+  }
+})
+
+test('outside the rectangle, ground painted over old white keeps its kind', () => {
+  const zones = blankMask(48, 48)
+  stroke(zones, [4, 24], [4, 24], 6, 3)
+  const mesh = vectorize(allWhite(), { edge: 1, rugged: 0, smooth: 0.75 }, zones, within)
+  expect(mesh.zones[faceAt(mesh, 2, 12)]).toBe(3)
+})

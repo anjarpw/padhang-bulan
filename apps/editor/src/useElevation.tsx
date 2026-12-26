@@ -1,4 +1,5 @@
 /** The tools of step 4: the brushes, the selection by kind of ground, and the 3D view they work in. */
+import type { Rect } from '@padhang/terrain/grid'
 import { heightAt, reshape, selectionCover, type Change, type Heights } from '@padhang/terrain/heights'
 import { faceAt, type Mesh } from '@padhang/terrain/vectorize'
 import { KINDS } from '@padhang/terrain/zones'
@@ -12,6 +13,8 @@ const EVERY = 100 // milliseconds between the passes while Smooth all is held
 
 type Props = {
   area: string
+  /** The explorable rectangle in tiles, to outline. */
+  within: Rect | null
   mesh: Mesh | null
   heights: Heights | null
   /** Goes up whenever the heights have changed. */
@@ -22,7 +25,7 @@ type Props = {
 
 const tenths = (n: number) => Math.round(n * 10) / 10
 
-export function useElevation({ area, mesh, heights, version, onChange }: Props) {
+export function useElevation({ area, within, mesh, heights, version, onChange }: Props) {
   const [tool, setTool] = useState<Tool>('raise')
   const [diameter, setDiameter] = useState(10) // tiles
   const [amount, setAmount] = useState(1) // units of height
@@ -194,9 +197,10 @@ export function useElevation({ area, mesh, heights, version, onChange }: Props) 
 
   const view = mesh && heights && (
     <ElevationView
-      key={area}
+      key={`${area} ${heights.width} x ${heights.height}`}
       mesh={mesh}
       heights={heights}
+      within={within}
       version={version + passes}
       diameter={picking ? null : diameter}
       hard={tool === 'flatten' && strict}
