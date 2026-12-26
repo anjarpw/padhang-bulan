@@ -66,7 +66,7 @@ In both steps the kinds are grass, sand, gravel, rock and water, and `auto`, whi
 
 A grid line runs every 10 tiles, numbered along the top and left from the north-west corner of the dashed box, so the padding has numbers below 0. The arrows or WASD move the view, further with Shift, **Z** and **X** zoom in and out, and **0** shows the whole map. The wheel zooms too, and the middle button drags the map. In the 3D view, Shift with the middle button turns and tilts, as do Q and E.
 
-The game uses this for the village only; the other areas still read `zoning.gif` and `elevation.gif`, which the editor leaves alone. A water surface's height is not editable: in the village it follows the river's banks.
+The game uses this for the village only; the other areas still read `zoning.gif` and `elevation.gif`, which the editor leaves alone. The game draws the land in blocks of 10 x 10 tiles, only those near Bagus, so a 240 x 240 land is 24 x 24 blocks. The village's triangles are split into those blocks once, when it is first drawn, by where their middles are. A water surface's height is not editable: in the village it follows the river's banks.
 
 ## Structure
 

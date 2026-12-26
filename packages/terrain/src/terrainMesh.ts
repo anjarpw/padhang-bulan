@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Rect } from './grid'
+import { CHUNK, contains, type Rect, type Tile } from './grid'
 import { PIXELS } from './groundMap'
 import type { Ground } from './ground'
 import type { Face } from './polygonGround'
@@ -119,6 +119,32 @@ export function buildGround(ground: Ground, area: Rect): THREE.BufferGeometry {
 
 const CUTS = 3 // each side of a face, so that it can follow ground that was flattened within it
 
+/**
+ * Splits the triangles into blocks of `CHUNK` x `CHUNK` tiles, by where their middles are, and gives back those
+ * of a piece of ground. A block is then built from its own triangles, without a search through the whole map.
+ */
+export function facesWithin(faces: Face[]): (area: Rect) => Face[] {
+  const blocks = new Map<string, { face: Face; middle: Tile }[]>()
+  for (const face of faces) {
+    const [x, z] = [0, 1].map((k) => (face.points[0][k] + face.points[1][k] + face.points[2][k]) / 3)
+    const key = `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`
+    let block = blocks.get(key)
+    if (!block) blocks.set(key, (block = []))
+    block.push({ face, middle: { x, z } })
+  }
+  return (area) => {
+    const found: Face[] = []
+    for (let i = Math.floor(area.x / CHUNK); i * CHUNK < area.x + area.w; i++) {
+      for (let j = Math.floor(area.z / CHUNK); j * CHUNK < area.z + area.d; j++) {
+        for (const { face, middle } of blocks.get(`${i},${j}`) ?? []) if (contains(area, middle)) found.push(face)
+      }
+    }
+    return found
+  }
+}
+
+const split = new WeakMap<Face[], ReturnType<typeof facesWithin>>() // each map's triangles are split once
+
 /** The triangles of one piece of ground, each in one colour: those whose middle is in it. */
 function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeometry {
   const positions: number[] = []
@@ -127,9 +153,9 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
   const color = new THREE.Color()
   const normal = new THREE.Vector3()
   const along = new THREE.Vector3()
-  for (const { points, kind, steepness, color: own } of faces) {
-    const [x, z] = [0, 1].map((k) => (points[0][k] + points[1][k] + points[2][k]) / 3)
-    if (x < area.x || x >= area.x + area.w || z < area.z || z >= area.z + area.d) continue
+  let within = split.get(faces)
+  if (!within) split.set(faces, (within = facesWithin(faces)))
+  for (const { points, kind, steepness, color: own } of within(area)) {
     if (KINDS[kind] === 'water') color.copy(RIVERBED)
     else color.set(own ?? faceColor(kind, steepness))
     const [a, b, c] = points

@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Ground } from './ground'
 import { LEVEL_HEIGHT } from './terrain'
-import { buildGround, SLOPE_SHADES } from './terrainMesh'
+import { buildGround, facesWithin, SLOPE_SHADES } from './terrainMesh'
 
 const color = 0x808080
 const region = {
@@ -87,6 +87,16 @@ test('ground with triangles of its own is drawn as them, each in one colour of i
   const colorOf = (n: number) => new THREE.Color(colors.getX(n), colors.getY(n), colors.getZ(n)).getHex()
   expect(new Set(Array.from({ length: 27 }, (_, n) => colorOf(n)))).toEqual(new Set([0xe5cf98])) // sand
   expect(colorOf(27)).toBe(0x8d8d92) // rock
+})
+
+test('the triangles are split into blocks of 10 x 10 tiles, by where their middles are', () => {
+  const face = (x: number, z: number) => ({ points: [[x - 1, z - 1], [x - 1, z + 2], [x + 2, z - 1]] as [number, number][], kind: 0, steepness: 0 })
+  const faces = [face(-5, -5), face(3, 3), face(9.5, 3), face(10, 3), face(25, 14)]
+  const within = facesWithin(faces)
+  const at = (x: number, z: number, w = 10, d = 10) => within({ x, z, w, d }).map((f) => faces.indexOf(f))
+  expect([at(0, 0), at(10, 0), at(-10, -10), at(20, 10), at(30, 30)]).toEqual([[1, 2], [3], [0], [4], []])
+  // any piece of ground, on the lines between blocks or not
+  expect([at(5, 0, 6, 10), at(-10, -10, 40, 30).length]).toEqual([[2, 3], 5])
 })
 
 test('a triangle belongs to the piece of ground its middle is in', () => {
