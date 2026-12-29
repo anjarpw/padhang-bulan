@@ -245,18 +245,26 @@ export class WorldView {
   }
 
   /** The virtualization rule: draw whatever has at least one tile in the visible area. */
-  /** Grass, pebbles and scrub, too small to show on the far land, are kept only for the ground that is near. */
-  private dress(c: Chunk, near: boolean) {
-    if (near && !c.detail) {
+  /**
+   * Grass, pebbles and scrub, too small to show on the far land, are kept only for the ground that is near.
+   * They are added a few pieces at a time to stay smooth, the closest first.
+   */
+  private dress() {
+    const area = visibleArea(this.center)
+    const away = (c: Chunk) => Math.hypot(c.area.x + c.area.w / 2 - this.center.x, c.area.z + c.area.d / 2 - this.center.z)
+    const bare = this.chunks.filter((c) => !c.detail && overlaps(c.area, area)).sort((a, b) => away(a) - away(b))
+    for (const c of bare.slice(0, 2)) {
       c.detail = buildDetail(scatterDetail(this.region, c.area))
       for (const mesh of c.detail) this.world.add(mesh)
-    } else if (!near && c.detail) {
-      for (const mesh of c.detail) {
-        this.world.remove(mesh)
-        mesh.dispose()
-      }
-      c.detail = null
     }
+  }
+
+  private undress(c: Chunk) {
+    for (const mesh of c.detail ?? []) {
+      this.world.remove(mesh)
+      mesh.dispose()
+    }
+    c.detail = null
   }
 
   private updateVisible() {
@@ -264,7 +272,7 @@ export class WorldView {
     for (const c of this.chunks) {
       const near = overlaps(c.area, area)
       if (near && !c.ground) this.build(c)
-      this.dress(c, near)
+      if (!near) this.undress(c)
     }
     for (const i of this.items) {
       i.visible = overlaps(i.data, area)
@@ -350,6 +358,7 @@ export class WorldView {
     this.sun.target.position.set(x, y, z)
     this.sun.position.set(x - 18, y + 32, z + 12)
     this.placeGameCamera(this.shown)
+    this.dress()
     this.labels.clearRect(0, 0, w, h)
     if (this.mode === 'game') return this.render(this.gameCamera, false, 0, 0, w, h)
 

@@ -54,13 +54,18 @@ function holds({ points }: Face, x: number, z: number): boolean {
 // places tried in each tile, across and down, so that they are spread evenly
 const COVER = { pebble: [5, 5], tuft: [4, 3] } as const
 
-/** The colour of a triangle if this grows or lies on it: gravel by its kind, grass wherever the ground is green. */
-function colorFor(kind: keyof typeof COVER, face: Face): string | null {
-  if (KINDS[face.kind] === 'water') return null
-  const color = face.color ?? faceColor(face.kind, face.steepness)
-  if (KINDS[face.kind] === 'gravel') return kind === 'pebble' ? color : null
-  const { r, g, b } = new THREE.Color(color)
-  return kind === 'tuft' && g > r && g > b ? color : null
+const bearing = new WeakMap<Face, { kind: keyof typeof COVER | null; color: string }>() // asked for again and again
+
+/** What grows or lies on a triangle, if anything: pebbles on gravel by its kind, grass wherever the ground is green. */
+function bears(face: Face) {
+  let found = bearing.get(face)
+  if (!found) {
+    const color = face.color ?? faceColor(face.kind, face.steepness)
+    const { r, g, b } = new THREE.Color(color)
+    const kind = KINDS[face.kind] === 'water' ? null : KINDS[face.kind] === 'gravel' ? 'pebble' : g > r && g > b ? 'tuft' : null
+    bearing.set(face, (found = { kind, color }))
+  }
+  return found
 }
 
 /** Grass and pebbles over the painted ground of one piece. */
@@ -78,9 +83,9 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
           const [x, z] = [tx + ((n % across) + random()) / across, tz + (Math.floor(n / across) + random()) / down]
           const [size, turn, shade] = [random(), random(), random()]
           const face = near.find((f) => holds(f, x, z))
-          const color = face && colorFor(kind, face)
-          if (!color) continue
-          items.push({ kind, x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size: (kind === 'tuft' ? 0.8 : 0.6) + (kind === 'tuft' ? 0.45 : 0.9) * size, turn: turn * Math.PI * 2, shade, color })
+          if (!face || bears(face).kind !== kind) continue
+          const [least, more] = kind === 'tuft' ? [0.8, 0.45] : [0.6, 0.9]
+          items.push({ kind, x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size: least + more * size, turn: turn * Math.PI * 2, shade, color: bears(face).color })
         }
       }
     }
