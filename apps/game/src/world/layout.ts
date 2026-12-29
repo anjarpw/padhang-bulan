@@ -39,6 +39,9 @@ export type MapObject = Rect & {
 /** Walking onto this area leads to another region. Doors sit on tiles that otherwise block. */
 export type Exit = { area: Rect; to: RegionId; at: Tile; facing: Facing }
 
+/** Someone of the village, drawn with public/models/<model>.glb. */
+export type Person = { model: string; name: string; at: Tile; facing: Facing }
+
 /** Where a place is on a deck, turned as it is: how far along from its middle, and how far to one side. */
 export function deckPlace({ at, transform }: MapObject, x: number, z: number): [number, number] {
   const [cos, sin] = [transform![0][0], transform![2][0]]

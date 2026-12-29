@@ -4,7 +4,7 @@ export const STAGES = [
   { id: 'ground', title: 'Membentuk tanah desa', about: 'Jalan, pekarangan, hutan, dan bukit batu dari garis kontur' },
   { id: 'village', title: 'Menata desa', about: 'Rumah, pagar, dan pohon di tempatnya' },
   { id: 'paths', title: 'Mencari jalan', about: 'Jalan keluar desa dan tempat Bagus mulai' },
-  { id: 'models', title: 'Memuat bentuk 3D', about: 'Rumah, pohon, pagar, dan Bagus' },
+  { id: 'models', title: 'Memuat bentuk 3D', about: 'Rumah, pohon, pagar, dan warga desa' },
 ] as const
 
 export type Stage = (typeof STAGES)[number]['id']

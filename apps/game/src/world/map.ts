@@ -1,6 +1,6 @@
 import type { GroundSpec } from '@padhang/terrain/ground'
 import { contains, type Rect, type Tile } from '@padhang/terrain/grid'
-import { deckLevel, deckPlace, type Exit, type MapObject, type RegionId } from './layout'
+import { deckLevel, deckPlace, type Exit, type MapObject, type Person, type RegionId } from './layout'
 import { SEA_LEVEL } from '@padhang/terrain/terrain'
 
 export type RegionSpec = Omit<GroundSpec, 'objects'> & {
@@ -15,6 +15,8 @@ export type RegionSpec = Omit<GroundSpec, 'objects'> & {
   light: { sky: number; sun: number; ambient: number; lantern?: boolean }
   objects: MapObject[]
   exits: Exit[]
+  /** Who stands there. Bagus walks around them. */
+  people?: Person[]
 }
 
 export type PlacedObject = MapObject & { level: number }
@@ -61,6 +63,7 @@ export class Region {
   /** The height someone stands on in this tile, or null when nobody can stand here. */
   standingLevel(t: Tile): number | null {
     if (!contains(this.spec.bounds, t)) return null
+    if (this.spec.people?.some(({ at }) => at.x === t.x && at.z === t.z)) return null
     if (this.at(t).some((o) => !o.walkable && (!o.solid || o.solid.some((r) => contains(r, t))))) return null
     const deck = this.deckAt(t)
     if (deck) return deckLevel(deck, t.x + 0.5, t.z + 0.5)

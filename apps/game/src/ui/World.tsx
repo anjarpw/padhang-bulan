@@ -5,7 +5,8 @@ import { loadCamera, saveCamera } from './cameraStore'
 import MiniMap from './MiniMap'
 import NumberField from './NumberField'
 import type { Tile } from '@padhang/terrain/grid'
-import type { Exit, RegionId } from '../world/layout'
+import type { Exit, Person, RegionId } from '../world/layout'
+import { personNear } from '../world/people'
 import { regionOf, SPECS } from '../world/regions'
 import { walk } from '../world/walk'
 
@@ -26,7 +27,9 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const AXES = ['x', 'y', 'z'] as const
 const round = (n: number) => Math.round(n * 10) / 10 + 0 // + 0 turns -0 into 0
 
-export default function World() {
+type Props = { /** Told who Bagus can talk with, each time that changes. */ onNear?: (person: Person | null) => void }
+
+export default function World({ onNear }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<WorldView | null>(null)
   const [failed, setFailed] = useState(false)
@@ -128,6 +131,9 @@ export default function World() {
     view.current?.setSettings(camera)
     saveCamera(camera)
   }, [camera])
+
+  const near = mode === 'game' && !dark ? personNear(SPECS[region].people, bagus) : null
+  useEffect(() => onNear?.(near), [near, onNear])
 
   const zoom = useCallback((e: React.WheelEvent) => {
     const v = view.current

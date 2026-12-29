@@ -5,6 +5,7 @@ Put `.glb` files here, named after the object they replace:
 | File | Object | Size in tiles (west-east x north-south) |
 |---|---|---|
 | `bagus.glb` | Bagus, about 1.2 tall, with animations `Idle` and `Walk` | 1x1 |
+| `ajeng.glb`, `darto.glb` | Ajeng and Pak Darto, made like Bagus by `npm run make:ajeng` and `make:darto`. A joint named `Head` is where a talk puts the mouth | 1x1 |
 | `house.glb` | House facing south: rooms in the back 5 rows, terrace in the front 3, a double door in the middle of the front wall. Name roof meshes with "roof" so they can fade | 6x8 |
 | `tree.glb` | Tree, about 2.5 tall | 1x1 |
 | `palm.glb` | Palm tree, about 3.5 tall | 1x1 |

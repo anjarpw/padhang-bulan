@@ -88,6 +88,7 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>, repo
     }
     const settle = settler(region, main) // once the ways out are in place, so that it keeps off them
     SPECS[id].start = built.get(id)!.start = settle(SPECS[id].start)
+    for (const person of SPECS[id].people ?? []) person.at = settle(person.at)
     for (const other of Object.values(SPECS)) {
       for (const exit of other.exits) if (exit.to === id) exit.at = settle(inside.get(other.id) ?? exit.at)
     }

@@ -84,3 +84,22 @@ header li { display: flex; justify-content: space-between; }
 .loading li.done::before { content: '✓'; }
 .loading li.now { opacity: 1; }
 .loading li.now::before { content: '●'; }
+
+/* a talk: the two stand before the game, which goes on out of focus */
+.world { transition: filter 0.25s; }
+.talking .world { filter: blur(5px); scale: 1.02; }
+.talking .minimap { display: none; }
+.chat { position: fixed; inset: 0; pointer-events: none; }
+.chat .stage { position: absolute; inset: 0; animation: enter 0.3s both; }
+@keyframes enter { from { opacity: 0; translate: 0 24px; } }
+.chat .speech { position: absolute; bottom: 66px; left: 50%; translate: -50% 0; width: min(760px, calc(100% - 24px)); min-height: 150px; display: flex; flex-direction: column; gap: 8px; padding: 28px 24px 16px; color: #2b2118; background: rgb(255 251 242 / 90%); border-radius: 16px; box-shadow: 0 6px 24px rgb(0 0 0 / 30%); pointer-events: auto; }
+.chat h2 { position: absolute; top: -20px; left: -10px; min-width: 190px; margin: 0; padding: 5px 44px 5px 22px; color: #23190a; background: linear-gradient(90deg, #f2c14e, #e79a3c); border-radius: 20px 0 0 20px; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%); font: 700 1.2rem/1.4 Georgia, serif; }
+.chat p { margin: 0; overflow-wrap: anywhere; font-size: 1.15rem; }
+.chat p[aria-live] { max-height: 5.2em; overflow-y: auto; }
+.chat .waiting { color: #6b5b49; font-size: 0.9rem; }
+.chat .bad { color: #a12d17; font-size: 0.9rem; }
+.chat form { display: flex; gap: 8px; margin-top: auto; }
+.chat input { flex: 1; min-width: 0; padding: 8px 12px; color: inherit; background: #fff; border: 1px solid #cdbfa6; border-radius: 8px; }
+.chat button { padding: 8px 18px; color: #23190a; background: #f2c14e; border: 0; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.chat button:disabled { opacity: 0.5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .world { transition: none; } .chat .stage { animation: none; } }

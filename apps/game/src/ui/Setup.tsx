@@ -1,19 +1,11 @@
 import { useState } from 'react'
 import { createModel } from '../llm/create'
-import { ModelError, type ModelErrorKind } from '../llm/model'
+import { ModelError } from '../llm/model'
 import { DEFAULT_SETTINGS, type ModelSettings } from '../storage/settings'
+import { TROUBLE } from './trouble'
 
 type Props = { initial: ModelSettings | null; create?: typeof createModel; onReady(settings: ModelSettings): void; onClose(): void }
 type Message = { text: string; bad?: boolean }
-
-const TROUBLE: Record<ModelErrorKind, (model: string) => string> = {
-  unreachable: () => 'Ollama tidak ditemukan di alamat ini. Pastikan Ollama sudah berjalan, dan izinkan akses jika browser memintanya.',
-  forbidden: () => `Ollama berjalan, tetapi menolak situs ini. Tambahkan ${window.location.origin} ke OLLAMA_ORIGINS, lalu mulai ulang Ollama.`,
-  model_missing: (model) => `Model ini belum terpasang. Jalankan: ollama pull ${model}`,
-  bad_key: () => 'Kunci API tidak diterima. Periksa lagi kuncinya.',
-  timeout: () => 'Model terlalu lama menjawab. Coba lagi, atau pilih model yang lebih kecil.',
-  bad_response: () => 'Jawaban model tidak bisa dibaca. Coba model lain.',
-}
 
 /** The settings menu: finds the models on this computer, and keeps the one that answers a trial message. */
 export default function Setup({ initial, create = createModel, onReady, onClose }: Props) {

@@ -1,45 +1,9 @@
 // Builds public/models/bagus.glb. Run it again after a change: npm run make:bagus
-import { writeFileSync } from 'node:fs'
 import * as THREE from 'three'
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-
-// The exporter expects a browser. This is the only part of it that it needs.
-globalThis.FileReader ??= class {
-  readAsArrayBuffer(blob) {
-    blob.arrayBuffer().then((b) => {
-      this.result = b
-      this.onloadend?.()
-    })
-  }
-}
+import { ball, joint, limb, materialsOf, move, putter, save, turn } from './figure.mjs'
 
 const COLORS = { skin: 0xc68a5e, hair: 0x241a16, shirt: 0xd9583f, trim: 0xf2d9a6, trousers: 0x38466b, sandal: 0x6d4630, eye: 0x1d1512, cheek: 0xd98a66 }
-const materials = Object.fromEntries(
-  Object.entries(COLORS).map(([name, color]) => [name, new THREE.MeshStandardMaterial({ name, color, roughness: 0.9, metalness: 0 })]),
-)
-const ball = (x, y = x, z = x) => new THREE.SphereGeometry(1, 20, 14).scale(x, y, z)
-/** A rounded limb that hangs down from its joint, thinner at the end. */
-const limb = (length, top, bottom) => {
-  const points = []
-  for (let i = 0; i <= 6; i++) points.push(new THREE.Vector2(Math.cos(((i / 6 - 1) * Math.PI) / 2) * bottom, -length + Math.sin(((i / 6 - 1) * Math.PI) / 2) * bottom))
-  for (let i = 0; i <= 6; i++) points.push(new THREE.Vector2(Math.cos(((i / 6) * Math.PI) / 2) * top, Math.sin(((i / 6) * Math.PI) / 2) * top))
-  points[0].x = points.at(-1).x = 0
-  return new THREE.LatheGeometry(points, 16)
-}
-const joint = (name, parent, x, y, z) => {
-  const o = new THREE.Object3D()
-  o.name = name
-  o.position.set(x, y, z)
-  parent.add(o)
-  return o
-}
-const put = (parent, geometry, material, x = 0, y = 0, z = 0) => {
-  const m = new THREE.Mesh(geometry, materials[material])
-  m.name = `${parent.name}_${material}_${parent.children.length}`
-  m.position.set(x, y, z)
-  parent.add(m)
-  return m
-}
+const put = putter(materialsOf(COLORS))
 
 // The body, facing +z (south in the game), standing on y = 0. Total height is about 1.2.
 const HIP = 0.46
@@ -81,23 +45,6 @@ for (const [name, side] of [['L', 1], ['R', -1]]) {
   put(foot, ball(0.052, 0.034, 0.085), 'skin', 0, -0.012, 0.03)
   put(foot, ball(0.058, 0.02, 0.095), 'sandal', 0, -0.03, 0.03)
   limbs[name] = { arm, forearm, leg, shin, foot }
-}
-
-// Animation: every joint follows a formula, sampled so that the last pose equals the first.
-const SAMPLES = 24
-const turn = (node, seconds, pose) => {
-  const times = []
-  const values = []
-  for (let i = 0; i <= SAMPLES; i++) {
-    times.push((i / SAMPLES) * seconds)
-    values.push(...new THREE.Quaternion().setFromEuler(new THREE.Euler(...pose((i / SAMPLES) * Math.PI * 2))).toArray())
-  }
-  return new THREE.QuaternionKeyframeTrack(`${node.name}.quaternion`, times, values)
-}
-const move = (node, seconds, y) => {
-  const times = Array.from({ length: SAMPLES + 1 }, (_, i) => (i / SAMPLES) * seconds)
-  const values = times.flatMap((t) => [node.position.x, node.position.y + y((t / seconds) * Math.PI * 2), node.position.z])
-  return new THREE.VectorKeyframeTrack(`${node.name}.position`, times, values)
 }
 
 /** Two steps. Negative x swings a hanging limb forward. */
@@ -142,6 +89,4 @@ function idle(seconds) {
   return new THREE.AnimationClip('Idle', seconds, tracks)
 }
 
-const glb = await new GLTFExporter().parseAsync(root, { binary: true, animations: [idle(4), walk(0.8)] })
-writeFileSync(new URL('../public/models/bagus.glb', import.meta.url), Buffer.from(glb))
-console.log(`public/models/bagus.glb: ${Math.round(glb.byteLength / 1024)} KB`)
+await save('bagus', root, [idle(4), walk(0.8)])

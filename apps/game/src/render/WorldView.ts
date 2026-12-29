@@ -8,6 +8,7 @@ import { loadModel, MODELED } from './assets'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
 import { Mirror } from './Mirror'
+import { TALKING } from '../world/people'
 import { buildPuddles, puddlesIn } from '@padhang/terrain/puddles'
 import { buildDetail, scatterDetail } from '@padhang/terrain/scatter'
 import { buildGround, buildWater, contourPoints, DETAIL } from '@padhang/terrain/terrainMesh'
@@ -19,6 +20,11 @@ const TILE_SECONDS = 0.18 // to walk one tile
 const STRIDE = 0.42 // seconds for two steps
 const EIGHTH = Math.PI / 4
 const TURN: Record<Facing, number> = { S: 0, SE: EIGHTH, E: 2 * EIGHTH, NE: 3 * EIGHTH, N: 4 * EIGHTH, NW: 5 * EIGHTH, W: 6 * EIGHTH, SW: 7 * EIGHTH }
+/** Turns something towards an angle, the short way round. */
+function turnTo(o: THREE.Object3D, angle: number, part: number) {
+  o.rotation.y += Math.atan2(Math.sin(angle - o.rotation.y), Math.cos(angle - o.rotation.y)) * Math.min(1, part)
+}
+
 const OUTSIDE = new THREE.Color(0x10182c)
 const NAMED = new Set(['house', 'deck', 'cave', 'bed', 'table', 'stove', 'rug'])
 const INSET = { size: 0.3, margin: 16 }
@@ -46,7 +52,8 @@ export class WorldView {
   private models = new Map<string, THREE.Object3D>()
   private closed = false
   private ghostMaterial = overlayMaterial(0x9fb0d8)
-  private hero = new Character('bagus', buildBagus(), STRIDE)
+  private hero = new Character('bagus', buildBagus(), STRIDE, true)
+  private people: { person: Character; at: Tile; rest: number }[] = []
   private bagus = this.hero.object
   private region!: Region
   private chunks: Chunk[] = []
@@ -136,6 +143,7 @@ export class WorldView {
     for (const i of this.items) if (i.model) disposeObject(i.model)
     this.clearLines()
     this.world.clear()
+    for (const { person } of this.people) person.dispose()
 
     this.region = region
     const { land, spec } = region
@@ -146,6 +154,14 @@ export class WorldView {
         this.chunks.push({ area, ground: null, water: null, puddles: null, detail: null })
       }
     }
+    this.people = (spec.people ?? []).map(({ model, at: tile, facing: way }) => {
+      const { x, z } = tile
+      const person = new Character(model, buildBagus(), STRIDE)
+      person.object.position.set(x + 0.5, region.surfaceAt(x + 0.5, z + 0.5) * LEVEL_HEIGHT, z + 0.5)
+      person.object.rotation.y = TURN[way]
+      this.world.add(person.object)
+      return { person, at: tile, rest: TURN[way] }
+    })
     this.items = region.objects.map((data) => ({ data, model: null, ghost: null, visible: false }))
     this.sky.set(spec.light.sky)
     this.sun.intensity = spec.light.sun
@@ -212,6 +228,7 @@ export class WorldView {
     this.observer.disconnect()
     this.closed = true
     this.hero.dispose()
+    for (const { person } of this.people) person.dispose()
     this.mirror.dispose()
     this.renderer.dispose()
     this.host.replaceChildren()
@@ -357,9 +374,13 @@ export class WorldView {
     const part = Math.min(1, step / (Math.hypot(dx, dz) || 1)) // same speed in every direction
     const x = this.shown.x + dx * part
     const z = this.shown.z + dz * part
-    const turn = Math.atan2(Math.sin(this.facing - this.bagus.rotation.y), Math.cos(this.facing - this.bagus.rotation.y)) // the short way round
-    this.bagus.rotation.y += turn * Math.min(1, step * 2.5)
+    turnTo(this.bagus, this.facing, step * 2.5)
     this.hero.update(seconds, Math.hypot(dx, dz) > 0.001)
+    for (const { person, at, rest } of this.people) {
+      const near = Math.hypot(x - at.x, z - at.z) <= TALKING
+      turnTo(person.object, near ? Math.atan2(x - at.x, z - at.z) : rest, step) // they look at who comes to talk
+      person.update(seconds, false)
+    }
     this.shown = { x, y: this.region.surfaceAt(x + 0.5, z + 0.5) * LEVEL_HEIGHT, z }
     this.draw()
     this.frame = requestAnimationFrame(this.tick)

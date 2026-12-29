@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { Ground } from './ground'
 import { LEVEL_HEIGHT } from './terrain'
 import { buildGround, facesWithin, SLOPE_SHADES } from './terrainMesh'
+import { faceColor } from './zones'
 
 const color = 0x808080
 const region = {
@@ -84,9 +85,10 @@ test('ground with triangles of its own is drawn as them, each in one colour of i
     const up = (position.getZ(b) - position.getZ(a)) * (position.getX(c) - position.getX(a)) - (position.getX(b) - position.getX(a)) * (position.getZ(c) - position.getZ(a))
     expect(up).toBeGreaterThan(0)
   }
+  const hexOf = (kind: number) => new THREE.Color(faceColor(kind, Math.hypot(2, 1) * LEVEL_HEIGHT)).getHex()
   const colorOf = (n: number) => new THREE.Color(colors.getX(n), colors.getY(n), colors.getZ(n)).getHex()
-  expect(new Set(Array.from({ length: 27 }, (_, n) => colorOf(n)))).toEqual(new Set([0xe5cf98])) // sand
-  expect(colorOf(27)).toBe(0x8d8d92) // rock
+  expect(new Set(Array.from({ length: 27 }, (_, n) => colorOf(n)))).toEqual(new Set([hexOf(2)])) // sand
+  expect(colorOf(27)).toBe(hexOf(4)) // rock
 })
 
 test('the triangles are split into blocks of 10 x 10 tiles, by where their middles are', () => {

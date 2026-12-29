@@ -5,6 +5,9 @@ import plans from '../world/plans.json'
 /** Objects that have a file in public/models. Add a name here once its .glb is there. */
 export const MODELED = [...Object.keys(plans), 'trees', 'fences']
 
+/** Everyone with a file in public/models. */
+const PEOPLE = ['bagus', 'ajeng', 'darto']
+
 export type Model = { scene: THREE.Group; clips: THREE.AnimationClip[] }
 
 const asked = new Map<string, Promise<Model | null>>()
@@ -18,7 +21,7 @@ export function loadModel(name: string): Promise<Model | null> {
 
 /** Loads every model ahead of the game, and tells how many are there. */
 export async function loadModels(told: (done: number, total: number) => void): Promise<void> {
-  const names = [...MODELED, 'bagus']
+  const names = [...MODELED, ...PEOPLE]
   let done = 0
   told(done, names.length)
   await Promise.all(names.map(async (name) => {

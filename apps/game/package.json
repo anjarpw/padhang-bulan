@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "make:ajeng": "node tools/make-ajeng.mjs",
     "make:bagus": "node tools/make-bagus.mjs",
+    "make:darto": "node tools/make-darto.mjs",
     "make:bevel": "node tools/make-bevel.mjs",
     "make:fences": "node tools/make-fences.mjs",
     "make:houses": "node tools/make-houses.mjs",
@@ -16,9 +18,11 @@
     "make:trees": "node tools/make-trees.mjs"
   },
   "dependencies": {
+    "@anjarpw/agentic-persona": "^0.2.0",
     "@padhang/terrain": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
   }
 }

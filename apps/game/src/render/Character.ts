@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { loadModel } from './assets'
 import { addSilhouette } from './models'
 
@@ -15,15 +16,17 @@ export class Character {
   private still = 1
   private gone = false
 
-  constructor(model: string, simple: THREE.Group, strideSeconds: number) {
-    addSilhouette(simple)
+  /** With `seen`, they show as a flat shape behind whatever covers them. */
+  constructor(model: string, simple: THREE.Group, strideSeconds: number, seen = false) {
+    if (seen) addSilhouette(simple)
     this.object.add(simple)
     loadModel(model).then((loaded) => {
       if (!loaded || this.gone) return
-      addSilhouette(loaded.scene)
+      const scene = clone(loaded.scene) // the loaded one is kept for the next time
+      if (seen) addSilhouette(scene)
       this.object.clear()
-      this.object.add(loaded.scene)
-      this.mixer = new THREE.AnimationMixer(loaded.scene)
+      this.object.add(scene)
+      this.mixer = new THREE.AnimationMixer(scene)
       const action = (name: string) => {
         const clip = THREE.AnimationClip.findByName(loaded.clips, name)
         return clip ? this.mixer!.clipAction(clip).play() : null
