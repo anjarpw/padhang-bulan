@@ -187,9 +187,12 @@ test('no two houses share ground, and none stands in the water or on a bridge', 
   }
 })
 
-test('no stones or bushes lie on the village slopes, only grass and the pebbles of its roads', () => {
+test('no stones or bushes lie on the village slopes: grass, pebbles, and rocks where one cannot walk', () => {
   // the ground around the start, which is what is drawn there
-  expect(new Set(scatterDetail(desa, visibleArea(desa.spec.start)).map((item) => item.kind))).toEqual(new Set(['tuft', 'pebble']))
+  const kinds = scatterDetail(desa, visibleArea(desa.spec.start)).map((item) => item.kind)
+  expect(kinds.filter((k) => !['tuft', 'pebble', 'cobble', 'boulder'].includes(k))).toEqual([])
+  expect(kinds).toContain('tuft')
+  expect(kinds).toContain('pebble')
 })
 
 test.skipIf(!SPECS.hutan)('trees grow in the forest, block their tile, and are seeded from the tree models', () => {

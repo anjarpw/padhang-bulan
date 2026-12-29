@@ -1,14 +1,14 @@
-/** Small things on the ground, only there to look at: scrub and stones on slopes, tufts of grass and pebbles. */
+/** Things on the ground, only there to look at: scrub and stones on slopes, grass, pebbles, and rocks. */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import type { Rect } from './grid'
+import { contains, type Rect } from './grid'
 import { randomFrom } from './random'
 import type { Ground } from './ground'
 import type { Face } from './polygonGround'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
 import { faceColor, KINDS } from './zones'
 
-export type Kind = 'scrub' | 'brush' | 'stone' | 'tuft' | 'pebble'
+export type Kind = 'scrub' | 'brush' | 'stone' | 'tuft' | 'pebble' | 'cobble' | 'boulder'
 /** `shade` is from 0 to 1, between the colours of its kind. A tuft has the `color` of the ground it grows on. */
 export type Item = { kind: Kind; x: number; y: number; z: number; size: number; turn: number; shade: number; color?: string }
 
@@ -52,17 +52,20 @@ function holds({ points }: Face, x: number, z: number): boolean {
 }
 
 // places tried in each tile, across and down, so that they are spread evenly
-const COVER = { pebble: [5, 5], tuft: [4, 3] } as const
+const COVER = { pebble: [5, 5], tuft: [4, 3], cobble: [3, 2] } as const // cobble last, so the others stay put
+/** The smallest of each, and how much bigger the biggest is. A cobble is from a quarter to half a tile across. */
+const SIZES = { pebble: [0.6, 0.9], tuft: [0.8, 0.45], cobble: [1.6, 1.5] } as const
 
 const bearing = new WeakMap<Face, { kind: keyof typeof COVER | null; color: string }>() // asked for again and again
 
-/** What grows or lies on a triangle, if anything: pebbles on gravel by its kind, grass wherever the ground is green. */
+/** What grows or lies on a triangle, if anything: pebbles on gravel, cobbles on rock, grass wherever it is green. */
 function bears(face: Face) {
   let found = bearing.get(face)
   if (!found) {
     const color = face.color ?? faceColor(face.kind, face.steepness)
     const { r, g, b } = new THREE.Color(color)
-    const kind = KINDS[face.kind] === 'water' ? null : KINDS[face.kind] === 'gravel' ? 'pebble' : g > r && g > b ? 'tuft' : null
+    const under = KINDS[face.kind]
+    const kind = under === 'water' ? null : under === 'gravel' ? 'pebble' : under === 'rock' ? 'cobble' : g > r && g > b ? 'tuft' : null
     bearing.set(face, (found = { kind, color }))
   }
   return found
@@ -84,7 +87,7 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
           const [size, turn, shade] = [random(), random(), random()]
           const face = near.find((f) => holds(f, x, z))
           if (!face || bears(face).kind !== kind) continue
-          const [least, more] = kind === 'tuft' ? [0.8, 0.45] : [0.6, 0.9]
+          const [least, more] = SIZES[kind]
           items.push({ kind, x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size: least + more * size, turn: turn * Math.PI * 2, shade, color: bears(face).color })
         }
       }
@@ -93,9 +96,33 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
   return items
 }
 
+const BOULDERS = 0.04 // the chance of a huge rock in a tile
+const AROUND = [[0, 0], ...[1, 0.5].flatMap((far) => Array.from({ length: 8 }, (_, i) => [far * Math.cos((i * Math.PI) / 4), far * Math.sin((i * Math.PI) / 4)]))]
+
+/** Huge rocks where nobody can walk: none of one reaches onto ground that can be walked on, or into what stands. */
+function boulders(ground: Ground, area: Rect): Item[] {
+  const { walkable, bounds, water, objects = [] } = ground.spec
+  if (!walkable) return []
+  const closed = (x: number, z: number) => !contains(bounds, { x: Math.floor(x), z: Math.floor(z) }) || !walkable(x, z)
+  const items: Item[] = []
+  for (let tx = area.x; tx < area.x + area.w; tx++) {
+    for (let tz = area.z; tz < area.z + area.d; tz++) {
+      const random = randomAt(tx - 3571, tz + 9127)
+      if (random() >= BOULDERS) continue
+      const [x, z, size, turn, shade] = [tx + random(), tz + random(), 1 + 2 * random(), random() * Math.PI * 2, random()]
+      const r = size / 2
+      if ((water?.(x, z) ?? -Infinity) > -r) continue
+      if (!AROUND.every(([dx, dz]) => closed(x + dx * r, z + dz * r))) continue
+      if (objects.some((o) => x + r > o.x && x - r < o.x + o.w && z + r > o.z && z - r < o.z + o.d)) continue
+      items.push({ kind: 'boulder', x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size, turn, shade })
+    }
+  }
+  return items
+}
+
 export function scatterDetail(ground: Ground, area: Rect): Item[] {
   const { faces, water, sand, bare, clean } = ground.spec
-  const covered = faces ? cover(ground, faces, area) : []
+  const covered = [...(faces ? cover(ground, faces, area) : []), ...boulders(ground, area)]
   if (clean) return covered
   const items: Item[] = []
   for (let tx = area.x; tx < area.x + area.w; tx++) {
@@ -158,16 +185,37 @@ const clump = (r: number) => new THREE.IcosahedronGeometry(r, 0)
 /** A twig that stands on the ground and leans outwards. */
 const twig = (height: number) => new THREE.ConeGeometry(0.025, height, 4).translate(0, height / 2, 0).toNonIndexed()
 
+/** A lumpy rock one tile across, a little sunk into the ground. */
+function boulder(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(0.5, 1)
+  const at = g.getAttribute('position')
+  const p = new THREE.Vector3()
+  for (let i = 0; i < at.count; i++) {
+    p.fromBufferAttribute(at, i)
+    // by where the corner is, so that it moves the same way for every face that meets there
+    p.multiplyScalar(0.72 + 0.28 * Math.abs(Math.sin(p.x * 12.9 + p.y * 7.8 + p.z * 3.7)))
+    at.setXYZ(i, p.x, p.y * 0.8 + 0.22, p.z)
+  }
+  g.computeBoundingBox()
+  const size = g.boundingBox!.getSize(new THREE.Vector3())
+  return g.scale(1 / Math.max(size.x, size.z), 1, 1 / Math.max(size.x, size.z))
+}
+
 const SHAPES: Record<Kind, THREE.BufferGeometry> = {
   tuft: tuft(),
   pebble: pebble(),
+  cobble: pebble(),
+  boulder: boulder(),
   scrub: mergeGeometries([part(clump(0.17), 0, 0.1, 0), part(clump(0.12), 0.15, 0.07, 0.06), part(clump(0.11), -0.1, 0.06, -0.11)]),
   brush: mergeGeometries([part(twig(0.42), 0, 0, 0), part(twig(0.34), 0.03, 0, 0, 0, -0.6), part(twig(0.36), -0.03, 0, 0, 0, 0.55), part(twig(0.3), 0, 0, 0.03, 0.65), part(twig(0.32), 0, 0, -0.03, -0.6)]),
   stone: clump(0.16).scale(1, 0.6, 0.85).translate(0, 0.04, 0),
 }
 /** Grey, warm grey, tan, brown and pale. */
 const PEBBLES = [0x9d9c9a, 0xb4a998, 0xc2a57c, 0x8d6a4a, 0xd8ccb4].map((c) => new THREE.Color(c))
-const COLOURS: Record<'scrub' | 'brush' | 'stone', [THREE.Color, THREE.Color]> = {
+/** Greys of the rock they lie on. */
+const COBBLES = [0x8b8780, 0x9d9a92, 0x76726b, 0xa9a398].map((c) => new THREE.Color(c))
+const COLOURS: Record<'scrub' | 'brush' | 'stone' | 'boulder', [THREE.Color, THREE.Color]> = {
+  boulder: [new THREE.Color(0x5f5a53), new THREE.Color(0x928c82)],
   scrub: [new THREE.Color(0x2f5a22), new THREE.Color(0x688f36)],
   brush: [new THREE.Color(0x4f3a22), new THREE.Color(0x977640)],
   stone: [new THREE.Color(0x6c665e), new THREE.Color(0xaca69c)],
@@ -190,6 +238,7 @@ SPRITES.onBeforeCompile = (shader) => {
 /** Puts the colour of an item into `color`. */
 function paint({ kind, shade, color: ground }: Item, color: THREE.Color) {
   if (kind === 'pebble') return color.copy(PEBBLES[Math.floor(shade * PEBBLES.length) % PEBBLES.length])
+  if (kind === 'cobble') return color.copy(COBBLES[Math.floor(shade * COBBLES.length) % COBBLES.length])
   if (kind === 'tuft') return color.set(ground!).multiplyScalar(0.88 + 0.3 * shade)
   return color.copy(COLOURS[kind][0]).lerp(COLOURS[kind][1], shade)
 }
@@ -201,7 +250,7 @@ export function buildDetail(items: Item[]): THREE.InstancedMesh[] {
   return (Object.keys(SHAPES) as Kind[]).flatMap((kind) => {
     const these = items.filter((i) => i.kind === kind)
     if (these.length === 0) return []
-    const flat = kind === 'tuft' || kind === 'pebble'
+    const flat = kind === 'tuft' || kind === 'pebble' || kind === 'cobble'
     const mesh = new THREE.InstancedMesh(SHAPES[kind], flat ? SPRITES : MATERIAL, these.length)
     these.forEach((item, n) => {
       spot.position.set(item.x, item.y, item.z)

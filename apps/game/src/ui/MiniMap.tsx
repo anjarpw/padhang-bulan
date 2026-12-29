@@ -22,15 +22,15 @@ export default function MiniMap({ region, at }: { region: Region; at: Tile }) {
     const g = canvas.current!.getContext('2d')
     if (!g) return
     const area = shownArea(region.land, at)
-    g.fillStyle = '#10182c'
+    g.fillStyle = '#9c865a' // past the edge of a small area
     g.fillRect(0, 0, PIXELS, PIXELS)
     g.drawImage(painted, (area.x - region.land.x) * scale, (area.z - region.land.z) * scale, PIXELS, PIXELS, 0, 0, PIXELS, PIXELS)
     g.beginPath()
     g.arc((at.x + 0.5 - area.x) * scale, (at.z + 0.5 - area.z) * scale, 7, 0, Math.PI * 2)
-    g.fillStyle = '#e4715e'
+    g.fillStyle = '#3b2a14'
     g.fill()
     g.lineWidth = 3
-    g.strokeStyle = '#fff'
+    g.strokeStyle = '#fff3d1'
     g.stroke()
   }, [region, at, scale, painted])
 

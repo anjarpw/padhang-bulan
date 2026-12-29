@@ -1,13 +1,16 @@
 /** The overhead map: the land seen from straight above, north up. */
 import type { Rect, Tile } from '@padhang/terrain/grid'
 import type { Face } from '@padhang/terrain/polygonGround'
-import { faceColor } from '@padhang/terrain/zones'
+import { KINDS } from '@padhang/terrain/zones'
 import type { MapObject } from '../world/layout'
 import type { Region } from '../world/map'
 
 const SPAN = 80 // tiles across the map shows
-const FLOOR = '#8a7a5c' // of a room, which has no drawn ground
-const SHOWN: Partial<Record<MapObject['kind'], string>> = { house: '#b4552f', tree: '#2f5a22', fence: '#6b4a2b', deck: '#8d6a4a' }
+// one hue, like ink on parchment: the streets are the bare paper, and whatever stands on the land is darkest
+const FLOOR = '#d9c491' // of a room, which has no drawn ground
+const GROUND: Record<(typeof KINDS)[number], string> = { auto: '#cdb985', grass: '#d9c491', sand: '#e6d3a4', gravel: '#f1e4bd', rock: '#b9a373', water: '#a89266' }
+const WOODS = '#a68c5c' // a kind of the map's own, such as the forest
+const SHOWN: Partial<Record<MapObject['kind'], string>> = { house: '#6b4f2a', tree: '#8a7045', fence: '#8a7045', deck: '#7a5f36' }
 
 /** The square of land on the map: around Bagus, not past the edges of the land, and the whole of a small area. */
 export function shownArea(land: Rect, at: Tile): Rect {
@@ -31,7 +34,7 @@ export function paintLand(g: CanvasRenderingContext2D, region: Region, scale: nu
   // one path for each colour, which is quicker than one for each triangle and leaves no seams between them
   const colored = new Map<string, Face[]>()
   for (const face of spec.faces ?? []) {
-    const color = face.color ?? faceColor(face.kind, face.steepness)
+    const color = face.kind < KINDS.length ? GROUND[KINDS[face.kind]] : WOODS
     if (!colored.has(color)) colored.set(color, [])
     colored.get(color)!.push(face)
   }

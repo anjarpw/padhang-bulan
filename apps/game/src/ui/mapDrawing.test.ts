@@ -27,12 +27,30 @@ test('paints the ground of the village, then its houses and trees', () => {
   const { g, filled } = paper()
   paintLand(g, regionOf('desa'), 4)
   expect(new Set(filled).size).toBeGreaterThan(3)
-  expect(filled).toContain('#b4552f') // roofs
-  expect(filled).toContain('#2f5a22') // trees
+  expect(filled).toContain('#6b4f2a') // roofs
+  expect(filled).toContain('#8a7045') // trees
 })
 
 test('paints a floor for a room, which has no drawn ground', () => {
   const { g, filled } = paper()
   paintLand(g, regionOf('rumah-bagus'), 4)
-  expect(filled[0]).toBe('#8a7a5c')
+  expect(filled[0]).toBe('#d9c491')
+})
+
+/** The hue of a colour written as #rrggbb, in degrees. */
+function hue(color: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+  const [most, least] = [Math.max(r, g, b), Math.min(r, g, b)]
+  if (most === least) return NaN
+  const sixth = most === r ? ((g - b) / (most - least) + 6) % 6 : most === g ? (b - r) / (most - least) + 2 : (r - g) / (most - least) + 4
+  return sixth * 60
+}
+
+test('is drawn in one hue, like ink on parchment', () => {
+  const { g, filled } = paper()
+  for (const id of ['desa', 'rumah-bagus'] as const) paintLand(g, regionOf(id), 4)
+  for (const color of new Set(filled)) {
+    expect(hue(color)).toBeGreaterThanOrEqual(30)
+    expect(hue(color)).toBeLessThanOrEqual(50)
+  }
 })

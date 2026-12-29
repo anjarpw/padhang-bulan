@@ -57,7 +57,7 @@ test('grass stands in tufts on green ground and pebbles lie on gravel, even wher
   const items = scatterDetail(fields, whole)
   const squares = (kind: string) => [0, 1, 2, 3].map((i) => items.filter((t) => t.kind === kind && Math.floor(t.x / 10) === i).length / 100)
   const [tufts, pebbles] = [squares('tuft'), squares('pebble')]
-  expect(items.filter((t) => t.kind !== 'tuft' && t.kind !== 'pebble')).toEqual([])
+  expect(items.filter((t) => !['tuft', 'pebble', 'cobble'].includes(t.kind))).toEqual([])
   for (const i of [0, 3]) expect(tufts[i]).toBeGreaterThanOrEqual(10) // a tile
   expect([tufts[1], tufts[2]]).toEqual([0, 0])
   expect(pebbles[1]).toBeGreaterThanOrEqual(20)
@@ -77,7 +77,7 @@ test('tufts and pebbles are in the same places whichever piece of ground they ar
 })
 
 test('a tuft is blades standing up and a pebble has a body, each drawn many at a time', () => {
-  const meshes = buildDetail(scatterDetail(fields, whole))
+  const meshes = buildDetail(scatterDetail(fields, whole).filter((t) => t.kind !== 'cobble'))
   expect(meshes).toHaveLength(2)
   const sizes = meshes.map((mesh) => {
     mesh.geometry.computeBoundingBox()
@@ -119,4 +119,51 @@ test('grass and pebbles are turned to face the camera, wherever it looks from', 
     expect(shader.vertexShader).not.toContain('#include <project_vertex>')
     expect(shader.vertexShader).toContain('mvPosition.xy +=')
   }
+})
+
+test('big pebbles, up to half a tile across, lie on rocky ground and nowhere else', () => {
+  const cobbles = scatterDetail(fields, whole).filter((t) => t.kind === 'cobble')
+  expect(cobbles.length).toBeGreaterThan(200)
+  expect(cobbles.filter((t) => t.x < 20 || t.x >= 30)).toEqual([]) // the third square is the rock
+  const [{ geometry }] = buildDetail(cobbles)
+  geometry.computeBoundingBox()
+  const wide = cobbles.map((t) => geometry.boundingBox!.getSize(new THREE.Vector3()).x * t.size)
+  expect(Math.min(...wide)).toBeGreaterThanOrEqual(0.25)
+  expect(Math.max(...wide)).toBeLessThanOrEqual(0.5)
+  expect(Math.max(...wide)).toBeGreaterThan(0.45)
+})
+
+/** Level ground that can be walked on west of x = 20, with something standing on x 30 to 34. */
+const drawnMap = {
+  heightAt: () => 2,
+  spec: { clean: true, bounds: { x: 0, z: 0, w: 40, d: 40 }, walkable: (x: number) => x < 20, objects: [{ x: 30, z: 0, w: 4, d: 40 }] },
+} as unknown as Ground
+const boulders = (area: { x: number; z: number; w: number; d: number }) => scatterDetail(drawnMap, area).filter((i) => i.kind === 'boulder')
+
+test('huge rocks, 1 to 3 tiles across, lie only where one cannot walk, clear of what stands there', () => {
+  const found = boulders({ x: 0, z: 0, w: 40, d: 40 })
+  expect(found.length).toBeGreaterThan(10)
+  for (const { x, y, size } of found) {
+    expect(size).toBeGreaterThanOrEqual(1)
+    expect(size).toBeLessThanOrEqual(3)
+    expect(y).toBe(2 * LEVEL_HEIGHT)
+    expect(x - size / 2).toBeGreaterThanOrEqual(20)
+    expect(x + size / 2 <= 30 || x - size / 2 >= 34).toBe(true)
+  }
+  expect(new Set(found.map((i) => Math.round(i.size))).size).toBe(3)
+})
+
+test('the rocks are solid, a tile across at size 1, and cast shadows', () => {
+  const [mesh] = buildDetail(boulders({ x: 0, z: 0, w: 40, d: 40 }))
+  mesh.geometry.computeBoundingBox()
+  const size = mesh.geometry.boundingBox!.getSize(new THREE.Vector3())
+  expect(Math.max(size.x, size.z)).toBeCloseTo(1)
+  expect(size.y).toBeGreaterThan(0.5)
+  expect(mesh.castShadow).toBe(true)
+})
+
+test('the same rocks come with whichever piece of ground they are built', () => {
+  const key = (items: { x: number; z: number }[]) => items.map((i) => `${i.x},${i.z}`).sort()
+  const halves = [0, 20].flatMap((x) => boulders({ x, z: 0, w: 20, d: 40 }))
+  expect(key(halves)).toEqual(key(boulders({ x: 0, z: 0, w: 40, d: 40 })))
 })

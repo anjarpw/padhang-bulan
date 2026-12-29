@@ -19,7 +19,7 @@ header ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.875rem; 
 header li { display: flex; justify-content: space-between; }
 [role='img'] { color: #e4715e; letter-spacing: 1px; }
 
-.minimap { position: fixed; top: 12px; left: 12px; width: 180px; height: 180px; border: 2px solid var(--line); border-radius: 10px; }
+.minimap { position: fixed; top: 12px; left: 12px; width: 180px; height: 180px; border: 3px solid #7a5f36; border-radius: 10px; }
 @media (max-width: 460px) { .minimap { width: 120px; height: 120px; } }
 
 /* the buttons sit side by side at the bottom middle, clear of the map view's game picture at the bottom right */

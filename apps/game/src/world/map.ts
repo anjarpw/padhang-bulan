@@ -3,7 +3,7 @@ import { contains, type Rect, type Tile } from '@padhang/terrain/grid'
 import { deckLevel, deckPlace, type Exit, type MapObject, type RegionId } from './layout'
 import { SEA_LEVEL } from '@padhang/terrain/terrain'
 
-export type RegionSpec = GroundSpec & {
+export type RegionSpec = Omit<GroundSpec, 'objects'> & {
   id: RegionId
   name: string
   /** Extra land drawn around it, so the camera never sees the end of the world. */
