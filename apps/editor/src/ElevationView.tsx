@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { BOX_COLOUR, darker } from './colours'
 import { gridMarks } from './grid'
-import { onViewKeys } from './keys'
+import { litScene, orbitCamera } from './orbit'
 
 type Props = {
   mesh: Mesh
@@ -39,7 +39,6 @@ type Props = {
 
 const RING = 64
 const EVERY = 40 // milliseconds between the passes of a held smoothing brush
-const STEP = 60 // how far an arrow moves the view, in pixels of the screen
 const LIT = new THREE.Color(0xffe08a)
 /** A colour of the selected ground. */
 const lit = (colour: string) => `#${new THREE.Color(colour).lerp(LIT, 0.3).getHexString()}`
@@ -60,13 +59,7 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
     const element = renderer.domElement
     host.current!.append(element)
 
-    const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x2b2f3a)
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.3))
-    const sun = new THREE.DirectionalLight(0xffffff, 2.4)
-    sun.position.set(-1, 0.8, -0.5) // low in the north west, so slopes show
-    scene.add(sun)
-    const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000)
+    const scene = litScene()
 
     const geometry = new THREE.BufferGeometry()
     const positions = new THREE.BufferAttribute(new Float32Array(mesh.triangles.length * 9), 3)
@@ -121,6 +114,8 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
         renderer.render(scene, camera)
       })
     }
+    const view = orbitCamera(wide, deep, () => element.clientHeight, render)
+    const { camera } = view
 
     const middles = mesh.triangles.map((t) => [0, 1].map((k) => (mesh.vertices[t[0]][k] + mesh.vertices[t[1]][k] + mesh.vertices[t[2]][k]) / 3))
     const palette = new Map<string, THREE.Color>()
@@ -150,25 +145,6 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
       edgePositions.needsUpdate = true
       for (const [i, [x, z]] of gridPoints.entries()) gridPositions.setXYZ(i, x, heightAt(heights, x, z) + 0.1, z)
       gridPositions.needsUpdate = true
-      render()
-    }
-
-    // the camera looks down at a point on the ground, from the south to begin with
-    const whole = { x: wide / 2, z: deep / 2, far: Math.max(wide, deep) * 2, turn: 0, tilt: 0.9 }
-    const eye = { ...whole }
-    const reach = (far: number) => Math.min(Math.max(wide, deep) * 3, Math.max(8, far))
-    /** Moves the point looked at by so many pixels of the screen, to the right and down. */
-    const slide = (right: number, down: number) => {
-      const step = (2 * eye.far * Math.tan((camera.fov * Math.PI) / 360)) / element.clientHeight
-      const [sin, cos] = [Math.sin(eye.turn), Math.cos(eye.turn)]
-      eye.x += (right * cos + down * sin) * step
-      eye.z += (down * cos - right * sin) * step
-    }
-    const aim = () => {
-      const along = Math.cos(eye.tilt) * eye.far
-      camera.position.set(eye.x + Math.sin(eye.turn) * along, Math.sin(eye.tilt) * eye.far, eye.z + Math.cos(eye.turn) * along)
-      camera.lookAt(eye.x, 0, eye.z)
-      camera.updateMatrixWorld()
       render()
     }
 
@@ -249,13 +225,8 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
     }
     const moved = (event: PointerEvent) => {
       if (held) {
-        const [dx, dy] = [event.clientX - held.x, event.clientY - held.y]
+        view.drag(event.clientX - held.x, event.clientY - held.y, event.shiftKey)
         held = { x: event.clientX, y: event.clientY }
-        if (event.shiftKey) {
-          eye.turn -= dx * 0.008
-          eye.tilt = Math.min(1.5, Math.max(0.3, eye.tilt + dy * 0.008))
-        } else slide(-dx, -dy)
-        aim()
         return
       }
       const at = pick(event)
@@ -275,28 +246,8 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
     }
     const wheel = (event: WheelEvent) => {
       event.preventDefault()
-      const far = reach(eye.far * (event.deltaY < 0 ? 0.85 : 1.18))
-      const at = pick(event)
-      // towards what is under the pointer
-      if (at) {
-        const share = far / eye.far
-        eye.x = at[0] + (eye.x - at[0]) * share
-        eye.z = at[1] + (eye.z - at[1]) * share
-      }
-      eye.far = far
-      aim()
+      view.zoom(event.deltaY < 0, pick(event))
     }
-    const key = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || (event.key !== 'q' && event.key !== 'e')) return
-      eye.turn += event.key === 'q' ? Math.PI / 12 : -Math.PI / 12
-      aim()
-    }
-    const stopKeys = onViewKeys((move) => {
-      if ('fit' in move) Object.assign(eye, whole)
-      else if ('zoom' in move) eye.far = reach(eye.far / move.zoom)
-      else slide(move.pan[0] * STEP, move.pan[1] * STEP)
-      aim()
-    })
     const leave = () => showRing(null)
     const menu = (event: Event) => event.preventDefault()
 
@@ -309,14 +260,14 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
     element.addEventListener('pointerleave', leave)
     element.addEventListener('wheel', wheel, { passive: false })
     element.addEventListener('contextmenu', menu)
-    window.addEventListener('keydown', key)
+    const stopKeys = view.listen()
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
       if (!width || !height) return
       renderer.setSize(width, height)
       camera.aspect = width / height
       camera.updateProjectionMatrix()
-      aim()
+      view.aim()
     })
     observer.observe(host.current!)
     update()
@@ -327,7 +278,6 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
       window.clearInterval(stroke?.timer)
       window.removeEventListener('blur', up)
       observer.disconnect()
-      window.removeEventListener('keydown', key)
       stopKeys()
       cancelAnimationFrame(frame)
       geometry.dispose()

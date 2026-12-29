@@ -29,8 +29,8 @@ export type VectorizeOptions = {
 
 type Point = [number, number]
 
-/** The mask blurred, as numbers from 0 to 1. `sigma` is in pixels. */
-function blurred({ width, height, pixels }: Mask, sigma: number): Float32Array {
+/** Values kept one to a pixel, such as a mask, blurred. `sigma` is in pixels. */
+export function blurred({ width, height, pixels }: { width: number; height: number; pixels: ArrayLike<number> }, sigma: number): Float32Array {
   const reach = Math.ceil(3 * sigma)
   const weights = Array.from({ length: 2 * reach + 1 }, (_, i) => Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma)))
   const total = weights.reduce((a, b) => a + b)

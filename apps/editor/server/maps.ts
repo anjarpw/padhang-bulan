@@ -1,5 +1,5 @@
 /** Reads and writes the game's map folders, for the editor's dev server. A browser page can't do it itself. */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 // by path, so that the config's bundler takes it in: node can't load the workspace's TypeScript itself
@@ -8,6 +8,7 @@ import type { AreaFiles } from './areaFiles.ts'
 
 
 const BIGGEST = 20e6 // bytes in one save
+const BIGGEST_BLOCKS = 200e6 // the village's blocks alone are 16 million
 
 export function listAreas(maps: string): string[] {
   return readdirSync(maps).filter((area) => ['map.svg', 'zoning.gif'].some((name) => existsSync(join(maps, area, name)))).sort()
@@ -31,6 +32,7 @@ export function readArea(maps: string, area: string): AreaFiles {
     vector: JSON.parse(read('path.json')?.toString() ?? 'null'),
     size: JSON.parse(read('size.json')?.toString() ?? 'null'),
     zones: JSON.parse(read('zones.json')?.toString() ?? 'null'),
+    blocks: JSON.parse(read('blocks/index.json')?.toString() ?? 'null'),
   }
 }
 
@@ -47,10 +49,23 @@ export function writeSize(maps: string, area: string, { size, svg }: { size: unk
   writeFileSync(join(folder(maps, area), 'size.json'), JSON.stringify(good))
 }
 
-/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/map and /size. */
+/** Step 5: the blocks for the game, one file each, in a folder of their own beside an index. */
+export function writeBlocks(maps: string, area: string, { index, blocks }: { index: unknown; blocks: { x: number; z: number }[] }): void {
+  const dir = join(folder(maps, area), 'blocks')
+  mkdirSync(dir, { recursive: true })
+  // blocks of an earlier, larger map would be left over
+  for (const old of readdirSync(dir)) if (/^(index|\d+_\d+)\.json$/.test(old)) rmSync(join(dir, old))
+  for (const block of blocks) {
+    if (!Number.isInteger(block.x) || !Number.isInteger(block.z)) throw new Error('a block has no place')
+    writeFileSync(join(dir, `${block.x}_${block.z}.json`), JSON.stringify(block))
+  }
+  writeFileSync(join(dir, 'index.json'), JSON.stringify(index))
+}
+
+/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/map, /size and /blocks. */
 export function mapsApi(maps: string) {
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
-    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(map|size))?)?$/.exec(request.url ?? '')
+    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(map|size|blocks))?)?$/.exec(request.url ?? '')
     if (!match) return next()
     const [, area, step] = match
     const reply = (status: number, body: unknown) => {
@@ -63,13 +78,15 @@ export function mapsApi(maps: string) {
       if (request.method !== 'POST' || !step || request.headers['content-type'] !== 'application/json') return reply(405, { error: 'not allowed' })
       const chunks: Buffer[] = []
       let size = 0
+      const most = step === 'blocks' ? BIGGEST_BLOCKS : BIGGEST
       for await (const chunk of request) {
         size += chunk.length
-        if (size > BIGGEST) return reply(413, { error: 'too big' })
+        if (size > most) return reply(413, { error: 'too big' })
         chunks.push(chunk)
       }
       const body = JSON.parse(Buffer.concat(chunks).toString())
       if (step === 'size') writeSize(maps, area, body)
+      else if (step === 'blocks') writeBlocks(maps, area, body)
       else writeMap(maps, area, body.svg)
       reply(200, {})
     } catch (error) {

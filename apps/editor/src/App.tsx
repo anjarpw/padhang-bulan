@@ -13,18 +13,19 @@ import { listAreas, loadArea, resizeArea, saveMap, type Area } from './files'
 import { takesKeys } from './keys'
 import { KindSwatch } from './KindSwatch'
 import { MapView, type Spot } from './MapView'
+import { useBlocks } from './useBlocks'
 import { useElevation } from './useElevation'
 import { useMapSize } from './useMapSize'
 
 const UNDOS = 30
-const STEPS = ['Set size', 'Explorable zoning', 'Unexplorable zoning', 'Elevation']
-const [SIZE, EXPLORE, DECORATE, ELEVATION] = [1, 2, 3, 4]
+const STEPS = ['Set size', 'Explorable zoning', 'Unexplorable zoning', 'Elevation', 'Blocks']
+const [SIZE, EXPLORE, DECORATE, ELEVATION, BLOCKS] = [1, 2, 3, 4, 5]
 
 /** What is painted: the ground in steps 2 and 3, the heights in step 4. */
 type Layer = 'ground' | 'heights'
 type Counts = Record<Layer, number>
 const NONE: Counts = { ground: 0, heights: 0 }
-const LAYERS: (Layer | null)[] = [null, 'ground', 'ground', 'heights'] // by step
+const LAYERS: (Layer | null)[] = [null, 'ground', 'ground', 'heights', null] // by step
 
 const VOID_COLOUR: Color = [0, 0, 0]
 
@@ -150,6 +151,9 @@ export default function App() {
     [area, shaping, changes.ground],
   )
   const elevation = useElevation({ area: name, own: area?.own, within: area?.within ?? null, mesh, heights: area?.heights ?? null, version: changes.heights, onChange: changedHeights })
+
+  const version = changes.ground + changes.heights
+  const blocks = useBlocks({ name, area, active: step === BLOCKS, ready: area !== null && !unsaved, version })
 
   const spot = (at: Spot): Point => [at.x / PIXELS, at.y / PIXELS]
   const painting = () => ({ frame: area!.map.frame, zones: area!.map.zones, explorable: area!.map.explorable })
@@ -282,9 +286,11 @@ export default function App() {
 
   const newSize = Boolean(area) && !mapSize.same
   const unsavedHere = layer !== null && dirty[layer]
+  /** The blocks are made from the saved map, so all of it has to be saved before them. */
+  const unsavedNext = step === ELEVATION ? unsaved : unsavedHere
   /** Keeps what this step made, and goes on to the next one if that worked. */
   const next = async () => {
-    const kept = step === SIZE && newSize ? await resize() : unsavedHere ? await save() : true
+    const kept = step === SIZE && newSize ? await resize() : unsavedNext ? await save() : true
     if (kept) goTo(step + 1)
   }
 
@@ -439,9 +445,9 @@ export default function App() {
           <button onClick={() => goTo(step - 1)} disabled={step === SIZE}>
             Back
           </button>
-          {step < ELEVATION && (
+          {step < BLOCKS && (
             <button className="next" onClick={next} disabled={!area || busy}>
-              {step === SIZE && newSize ? 'Set size & next' : unsavedHere ? 'Save & next' : 'Next'}
+              {step === SIZE && newSize ? 'Set size & next' : unsavedNext ? 'Save & next' : 'Next'}
             </button>
           )}
         </div>
@@ -485,6 +491,8 @@ export default function App() {
           </>
         )}
 
+        {step === BLOCKS && blocks.controls}
+
         <small role="status">{status}</small>
         {step < ELEVATION && <small>Arrows or WASD move the map (Shift: faster), Z and X zoom, 0 shows all. So do the wheel and the middle button.</small>}
         {zoning && <small>[ and ] change the brush, B, G and V pick brush, bucket or shape, Ctrl+Z undoes, Ctrl+S saves.</small>}
@@ -519,6 +527,7 @@ export default function App() {
           />
         )}
         {area && step === ELEVATION && elevation.view}
+        {area && step === BLOCKS && blocks.view}
       </main>
     </>
   )

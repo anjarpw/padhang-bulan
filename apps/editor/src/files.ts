@@ -1,4 +1,5 @@
 /** Talks to the dev server, which reads and writes the game's map folders. */
+import type { BlockOptions, Blocks } from '@padhang/terrain/blocks'
 import { heightsFromContours, traceContours } from '@padhang/terrain/contours'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
@@ -26,6 +27,8 @@ export type Area = {
   heights: Heights
   /** Whether the map was made from the old pictures just now, and isn't saved as SVG yet. */
   imported: boolean
+  /** The settings of the blocks on disk, if any. */
+  blockOptions: Partial<BlockOptions>
 }
 
 const image = (base64: string) => decodeGif(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)))
@@ -39,6 +42,8 @@ async function ask(url: string, init?: RequestInit) {
 const post = (url: string, body: unknown) => ask(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 
 export const listAreas = (): Promise<string[]> => ask('/api/areas')
+
+const blockOptionsOf = ({ blocks }: AreaFiles): Partial<BlockOptions> => (blocks ? { smooth: blocks.smooth, separator: blocks.separator } : {})
 
 /** Makes a map out of the pictures an area was saved as before. */
 export function importArea(name: string, files: AreaFiles): Area {
@@ -63,7 +68,7 @@ export function importArea(name: string, files: AreaFiles): Area {
   )
   const within = boxOf(wanted)
   const map = { frame: wanted, ...fromPictures(path, zones, within), contours: traceContours(heights) }
-  return { frame: wanted, within, sized: size !== null, map, own, heights: heightsFromContours(map.contours, heights.width, heights.height), imported: true }
+  return { frame: wanted, within, sized: size !== null, map, own, heights: heightsFromContours(map.contours, heights.width, heights.height), imported: true, blockOptions: blockOptionsOf(files) }
 }
 
 export async function loadArea(name: string): Promise<Area> {
@@ -71,7 +76,7 @@ export async function loadArea(name: string): Promise<Area> {
   if (!files.svg) return importArea(name, files)
   const { map, own } = readSvg(files.svg)
   const { width, height } = gridOf(map.frame)
-  return { frame: map.frame, within: boxOf(map.frame), sized: files.size !== null, map, own, heights: heightsFromContours(map.contours, width, height), imported: false }
+  return { frame: map.frame, within: boxOf(map.frame), sized: files.size !== null, map, own, heights: heightsFromContours(map.contours, width, height), imported: false, blockOptions: blockOptionsOf(files) }
 }
 
 /**
@@ -91,4 +96,9 @@ export async function resizeArea(name: string, area: Area, size: MapSize): Promi
   const { zones, explorable, heights } = reframed({ ...area.map, heights: area.heights }, area.frame, to)
   const map: VectorMap = { frame: to, zones, explorable, contours: traceContours(heights) }
   await post(`/api/areas/${name}/size`, { size, svg: writeSvg(map, area.own) })
+}
+
+/** Step 5: saves the blocks the game is to load. */
+export async function saveBlocks(name: string, blocks: Blocks): Promise<void> {
+  await post(`/api/areas/${name}/blocks`, blocks)
 }

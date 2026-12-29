@@ -58,7 +58,7 @@ The village's bridges aren't listed there: the game builds one wherever water cu
 
 `npm run dev:editor` opens it at http://localhost:5180. It only works through this dev server, which reads and writes the game's map folders.
 
-It is a wizard of four steps, shown one at a time. **Next** saves the map and goes to the following one, and the list of steps jumps to any of them.
+It is a wizard of five steps, shown one at a time. **Next** saves the map and goes to the following one, and the list of steps jumps to any of them.
 
 The whole map is one file, `map.svg`, in three layers, with places in tiles from the north-west corner of the walkable box:
 
@@ -82,10 +82,25 @@ Steps 1 to 3 can lay the next step over the one you are working on: the unexplor
 4. **Elevation** shapes the ground in a tilted 3D view. The brushes work on full heights, and saving traces the contour lines again; the ground is then drawn from those lines, so it can shift by less than one step.
    - Brushes: **raise** and **lower** (soft), **flatten** (gradual, or strict with a hard edge) to the height in the middle of the brush where the stroke starts or to a reference height you type or pick off the ground, and **smooth**, which keeps smoothing for as long as the button is held.
    - Selection by zoning: choose one or more kinds of ground, by button or with the colour picker on the ground. Brushes then touch only those, and the whole selection can be raised, lowered, flattened or smoothed at once, with a soft edge of your choosing.
+5. **Blocks** makes the finished terrain the game is to load from the saved map, previews it, and saves it to `blocks/`. **Next** from step 4 saves the map first.
 
 A grid line runs every 10 tiles, numbered along the top and left from the north-west corner of the dashed box, so the padding has numbers below 0. The arrows or WASD move the view, further with Shift, **Z** and **X** zoom in and out, and **0** shows the whole map. The wheel zooms too, and the middle button drags the map. In the 3D view, Shift with the middle button turns and tilts, as do Q and E.
 
 The game uses this for the village only; the other areas still read `zoning.gif` and `elevation.gif`, which the editor leaves alone. The game draws the land in blocks of 10 x 10 tiles, only those near Bagus, so a 240 x 240 land is 24 x 24 blocks. The village's triangles are split into those blocks once, when it is first drawn, by where their middles are. A water surface's height is not editable: in the village it follows the river's banks.
+
+### Terrain blocks
+
+The blocks are made from the outlines and heights of the saved map, not from the triangles of the 3D view. The whole land, padding included, is cut into squares of 10 × 10 tiles. The game doesn't load them yet: it still makes its own triangles from `map.svg`. Within each, the ground is a grid of half tiles, cut where the blurred paint changes, so outlines are smooth; a kerb of even width runs wherever gravel meets other ground, the zones you added included; the heights are lightly blurred; and `auto` ground shades smoothly with its steepness. All colour is in the data: there are no textures.
+
+`blocks/index.json` gives `size` (tiles to a side), `tiles`, `columns`, `rows` and `kinds`. Each `blocks/<column>_<row>.json` holds:
+
+| Field | What it is |
+|---|---|
+| `positions`, `normals` | x, y, z for each vertex, in tiles from the north-west corner of the land, which is the padding's corner and not the walkable box's (y in height units) |
+| `colors` | `0xRRGGBB` for each vertex |
+| `polygons` | convex polygons as vertex numbers, facing up: draw each as a fan from its first |
+| `kinds` | for each polygon, its place in the index's `kinds` |
+| `walkable` | rows of half tiles, `1` where you can walk |
 
 ## Structure
 
