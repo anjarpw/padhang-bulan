@@ -8,16 +8,17 @@ import { draw, type View } from './draw'
 import { listAreas, loadArea, saveBitmap, saveHeights, saveVector, saveZones, type Area, type Vector } from './files'
 import { KindSwatch } from './KindSwatch'
 import { MapView, type Spot } from './MapView'
+import { useBlocks } from './useBlocks'
 import { useElevation } from './useElevation'
 
 const UNDOS = 30
-const STEPS = ['Draw', 'Zoning', 'Vectorize', 'Elevation']
+const STEPS = ['Draw', 'Zoning', 'Vectorize', 'Elevation', 'Blocks']
 
 /** What is painted: the path in step 1, the kinds of ground in step 2, the heights in step 4. */
 type Layer = 'mask' | 'zones' | 'heights'
 type Counts = Record<Layer, number>
 const NONE: Counts = { mask: 0, zones: 0, heights: 0 }
-const LAYERS: (Layer | null)[] = ['mask', 'zones', null, 'heights'] // by step
+const LAYERS: (Layer | null)[] = ['mask', 'zones', null, 'heights', null] // by step
 
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]
 
@@ -132,6 +133,9 @@ export default function App() {
 
   const changedHeights = useCallback((was: Float32Array) => remember('heights', was), [remember])
   const elevation = useElevation({ area: name, mesh: vector, heights: area?.heights ?? null, version: changes.heights, onChange: changedHeights })
+
+  const version = changes.mask + changes.zones + changes.heights
+  const blocks = useBlocks({ name, area, active: step === 5, ready: bitmap !== null && !unsaved, version })
 
   const brushStroke = (from: Spot, to: Spot) => stroke(area![layer as 'mask' | 'zones'], [from.x, from.y], [to.x, to.y], diameter * PIXELS, value.current)
 
@@ -353,6 +357,8 @@ export default function App() {
           </>
         )}
 
+        {step === 5 && blocks.controls}
+
         <small role="status">{status}</small>
         {step < 4 && <small>Wheel zooms, middle button drags the map. [ and ] change the brush, B and G pick brush or bucket, Ctrl+Z undoes, Ctrl+S saves.</small>}
       </aside>
@@ -372,6 +378,7 @@ export default function App() {
           />
         )}
         {area && step === 4 && elevation.view}
+        {area && step === 5 && blocks.view}
       </main>
     </>
   )

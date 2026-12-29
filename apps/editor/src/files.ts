@@ -1,4 +1,5 @@
 /** Talks to the dev server, which reads and writes the game's map folders. */
+import type { BlockOptions, Blocks } from '@padhang/terrain/blocks'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import { flatHeights, heightsFromImage, heightsToGif, nodeHeights, type Heights } from '@padhang/terrain/heights'
 import { blankMask, maskFromImage, maskToGif, type Mask } from '@padhang/terrain/pathMask'
@@ -18,6 +19,8 @@ export type Area = {
   zonesFile: string
   vector: Vector | null
   options: Partial<VectorizeOptions>
+  /** The settings of the blocks on disk, if any. */
+  blockOptions: Partial<BlockOptions>
 }
 
 const image = (base64: string) => decodeGif(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)))
@@ -59,6 +62,7 @@ export async function loadArea(name: string): Promise<Area> {
       ? { ...(vector as Vector), zones: vector.zones ?? vector.triangles.map(() => 0), heights: nodeHeights(vector as Vector, heights) }
       : null,
     options: { edge, rugged, smooth },
+    blockOptions: files.blocks ? { smooth: files.blocks.smooth, separator: files.blocks.separator } : {},
   }
 }
 
@@ -95,4 +99,9 @@ export async function saveHeights(name: string, heights: Heights, vector: Vector
   const updated: Vector = { ...vector, heights: nodeHeights(vector, heights).map(round) }
   await post(`/api/areas/${name}/vector`, updated)
   return updated
+}
+
+/** Step 5: saves the blocks the game is to load. */
+export async function saveBlocks(name: string, blocks: Blocks): Promise<void> {
+  await post(`/api/areas/${name}/blocks`, blocks)
 }

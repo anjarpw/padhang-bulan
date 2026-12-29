@@ -1,5 +1,5 @@
 /** Reads and writes the game's map folders, for the editor's dev server. A browser page can't do it itself. */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import type { AreaFiles } from './areaFiles.ts'
@@ -26,6 +26,7 @@ export function readArea(maps: string, area: string): AreaFiles {
     elevation: read('elevation.gif')?.toString('base64') ?? null,
     heights: read('height.gif')?.toString('base64') ?? null,
     vector: JSON.parse(read('path.json')?.toString() ?? 'null'),
+    blocks: JSON.parse(read('blocks/index.json')?.toString() ?? 'null'),
   }
 }
 
@@ -49,10 +50,23 @@ export function writeHeights(maps: string, area: string, heights: string): void 
   writeFileSync(join(folder(maps, area), 'height.gif'), Buffer.from(heights, 'base64'))
 }
 
-/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap, /terrain, /vector and /heights. */
+/** Step 5: the blocks for the game, one file each, in a folder of their own beside an index. */
+export function writeBlocks(maps: string, area: string, { index, blocks }: { index: unknown; blocks: { x: number; z: number }[] }): void {
+  const dir = join(folder(maps, area), 'blocks')
+  mkdirSync(dir, { recursive: true })
+  // blocks of an earlier, larger map would be left over
+  for (const old of readdirSync(dir)) if (/^(index|\d+_\d+)\.json$/.test(old)) rmSync(join(dir, old))
+  for (const block of blocks) {
+    if (!Number.isInteger(block.x) || !Number.isInteger(block.z)) throw new Error('a block has no place')
+    writeFileSync(join(dir, `${block.x}_${block.z}.json`), JSON.stringify(block))
+  }
+  writeFileSync(join(dir, 'index.json'), JSON.stringify(index))
+}
+
+/** Answers GET /api/areas and /api/areas/<area>, and POST /api/areas/<area>/bitmap, /terrain, /vector, /heights and /blocks. */
 export function mapsApi(maps: string) {
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
-    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector|terrain|heights))?)?$/.exec(request.url ?? '')
+    const match = /^\/api\/areas(?:\/([a-z0-9-]+)(?:\/(bitmap|vector|terrain|heights|blocks))?)?$/.exec(request.url ?? '')
     if (!match) return next()
     const [, area, step] = match
     const reply = (status: number, body: unknown) => {
@@ -74,6 +88,7 @@ export function mapsApi(maps: string) {
       if (step === 'bitmap') writeBitmap(maps, area, body.path)
       else if (step === 'terrain') writeTerrain(maps, area, body.terrain)
       else if (step === 'heights') writeHeights(maps, area, body.heights)
+      else if (step === 'blocks') writeBlocks(maps, area, body)
       else writeVector(maps, area, body)
       reply(200, {})
     } catch (error) {

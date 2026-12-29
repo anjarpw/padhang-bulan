@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { listAreas, readArea, writeBitmap, writeHeights, writeTerrain, writeVector } from './maps.ts'
+import { listAreas, readArea, writeBitmap, writeBlocks, writeHeights, writeTerrain, writeVector } from './maps.ts'
 
 let dir: string
 beforeAll(() => {
@@ -22,7 +22,7 @@ test('an area is a folder with a zoning map', () => {
 })
 
 test('the bitmap is saved first, and the triangles made from it after', () => {
-  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: null, vector: null, terrain: null, elevation: null, heights: null })
+  expect(readArea(dir, 'desa')).toEqual({ zoning: base64('zoning'), path: null, vector: null, terrain: null, elevation: null, heights: null, blocks: null })
   writeBitmap(dir, 'desa', base64('white'))
   expect(readFileSync(join(dir, 'desa', 'path.gif'), 'utf8')).toBe('white')
   expect(readArea(dir, 'desa')).toMatchObject({ path: base64('white'), vector: null })
@@ -51,4 +51,13 @@ test('nothing can be read or written outside the areas', () => {
     expect(() => writeTerrain(dir, area, base64('x'))).toThrow(/area/)
     expect(() => writeHeights(dir, area, base64('x'))).toThrow(/area/)
   }
+})
+
+test('blocks are saved one to a file, in place of the ones before', () => {
+  const blocks = (n: number) => ({ index: { smooth: 1, columns: n }, blocks: Array.from({ length: n }, (_, x) => ({ x, z: 0 })) })
+  writeBlocks(dir, 'bukit', blocks(2))
+  writeBlocks(dir, 'bukit', blocks(1))
+  expect(readdirSync(join(dir, 'bukit', 'blocks')).sort()).toEqual(['0_0.json', 'index.json'])
+  expect(readArea(dir, 'bukit').blocks).toEqual({ smooth: 1, columns: 1 })
+  expect(() => writeBlocks(dir, 'bukit', { index: {}, blocks: [{ x: '../..' as unknown as number, z: 0 }] })).toThrow('no place')
 })

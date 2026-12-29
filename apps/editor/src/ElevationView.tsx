@@ -6,6 +6,7 @@ import { faceColor } from '@padhang/terrain/zones'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { darker } from './colours'
+import { litScene, orbitCamera } from './orbit'
 
 type Props = {
   mesh: Mesh
@@ -51,13 +52,7 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     const element = renderer.domElement
     host.current!.append(element)
 
-    const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x2b2f3a)
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.3))
-    const sun = new THREE.DirectionalLight(0xffffff, 2.4)
-    sun.position.set(-1, 0.8, -0.5) // low in the north west, so slopes show
-    scene.add(sun)
-    const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000)
+    const scene = litScene()
 
     const geometry = new THREE.BufferGeometry()
     const positions = new THREE.BufferAttribute(new Float32Array(mesh.triangles.length * 9), 3)
@@ -83,6 +78,8 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
         renderer.render(scene, camera)
       })
     }
+    const view = orbitCamera(wide, deep, render)
+    const { camera } = view
 
     const middles = mesh.triangles.map((t) => [0, 1].map((k) => (mesh.vertices[t[0]][k] + mesh.vertices[t[1]][k] + mesh.vertices[t[2]][k]) / 3))
     const palette = new Map<string, THREE.Color>()
@@ -108,16 +105,6 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
         })
       }
       positions.needsUpdate = colours.needsUpdate = true
-      render()
-    }
-
-    // the camera looks down at a point on the ground, from the south to begin with
-    const eye = { x: wide / 2, z: deep / 2, far: Math.max(wide, deep) * 2, turn: 0, tilt: 0.9 }
-    const aim = () => {
-      const along = Math.cos(eye.tilt) * eye.far
-      camera.position.set(eye.x + Math.sin(eye.turn) * along, Math.sin(eye.tilt) * eye.far, eye.z + Math.cos(eye.turn) * along)
-      camera.lookAt(eye.x, 0, eye.z)
-      camera.updateMatrixWorld()
       render()
     }
 
@@ -198,18 +185,8 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     }
     const moved = (event: PointerEvent) => {
       if (held) {
-        const [dx, dy] = [event.clientX - held.x, event.clientY - held.y]
+        view.drag(event.clientX - held.x, event.clientY - held.y, event.shiftKey, element.clientHeight)
         held = { x: event.clientX, y: event.clientY }
-        if (event.shiftKey) {
-          eye.turn -= dx * 0.008
-          eye.tilt = Math.min(1.5, Math.max(0.3, eye.tilt + dy * 0.008))
-        } else {
-          const step = (2 * eye.far * Math.tan((camera.fov * Math.PI) / 360)) / element.clientHeight
-          const [sin, cos] = [Math.sin(eye.turn), Math.cos(eye.turn)]
-          eye.x += (-dx * cos - dy * sin) * step
-          eye.z += (dx * sin - dy * cos) * step
-        }
-        aim()
         return
       }
       const at = pick(event)
@@ -229,21 +206,7 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     }
     const wheel = (event: WheelEvent) => {
       event.preventDefault()
-      const far = Math.min(Math.max(wide, deep) * 3, Math.max(8, eye.far * (event.deltaY < 0 ? 0.85 : 1.18)))
-      const at = pick(event)
-      // towards what is under the pointer
-      if (at) {
-        const share = far / eye.far
-        eye.x = at[0] + (eye.x - at[0]) * share
-        eye.z = at[1] + (eye.z - at[1]) * share
-      }
-      eye.far = far
-      aim()
-    }
-    const key = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || (event.key !== 'q' && event.key !== 'e')) return
-      eye.turn += event.key === 'q' ? Math.PI / 12 : -Math.PI / 12
-      aim()
+      view.zoom(event.deltaY < 0, pick(event))
     }
     const leave = () => showRing(null)
     const menu = (event: Event) => event.preventDefault()
@@ -257,14 +220,14 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
     element.addEventListener('pointerleave', leave)
     element.addEventListener('wheel', wheel, { passive: false })
     element.addEventListener('contextmenu', menu)
-    window.addEventListener('keydown', key)
+    window.addEventListener('keydown', view.key)
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
       if (!width || !height) return
       renderer.setSize(width, height)
       camera.aspect = width / height
       camera.updateProjectionMatrix()
-      aim()
+      view.aim()
     })
     observer.observe(host.current!)
     update()
@@ -275,7 +238,7 @@ export function ElevationView({ mesh, heights, version, ...brush }: Props) {
       window.clearInterval(stroke?.timer)
       window.removeEventListener('blur', up)
       observer.disconnect()
-      window.removeEventListener('keydown', key)
+      window.removeEventListener('keydown', view.key)
       cancelAnimationFrame(frame)
       geometry.dispose()
       ringGeometry.dispose()
