@@ -132,11 +132,13 @@ function sprite(corners: [number, number, number][], triangles: number[]): THREE
   return g
 }
 
+const TUFT = 1.65 // how big a tuft of grass is: to the knee
+
 /** Five blades that fan out, each coming to a point, darker at the foot than at the tip. */
 function tuft(): THREE.BufferGeometry {
   const tips = [[0.03, 0.26], [-0.13, 0.19], [0.13, 0.22], [-0.07, 0.21], [0.08, 0.18]]
   const corners = tips.flatMap(([x, y]): [number, number, number][] => [[x * 0.25 - 0.03, 0, 0.82], [x * 0.25 + 0.03, 0, 0.82], [x, y, 1.25]])
-  return sprite(corners, corners.map((_, i) => i))
+  return sprite(corners, corners.map((_, i) => i)).scale(TUFT, TUFT, 1)
 }
 
 /** A lumpy six-sided stone, light on top and dark underneath. */

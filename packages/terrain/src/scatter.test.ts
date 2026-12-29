@@ -85,9 +85,10 @@ test('a tuft is blades standing up and a pebble has a body, each drawn many at a
     return { wide: Math.max(size.x, size.z), high: size.y, count: mesh.count }
   })
   const [tuft, pebble] = sizes.sort((a, b) => b.high - a.high)
-  expect(tuft.high).toBeGreaterThan(0.18)
-  expect(tuft.high).toBeLessThan(0.35)
-  expect(tuft.wide).toBeLessThan(0.45)
+  expect(tuft.high).toBeGreaterThan(0.38) // to the knee, at its usual size
+  expect(tuft.high).toBeLessThan(0.5)
+  expect(tuft.wide).toBeGreaterThan(0.35)
+  expect(tuft.wide).toBeLessThan(0.55)
   expect(pebble.high).toBeGreaterThan(0.05)
   expect(pebble.wide).toBeLessThan(0.2)
   expect(Math.min(tuft.count, pebble.count)).toBeGreaterThan(500)
