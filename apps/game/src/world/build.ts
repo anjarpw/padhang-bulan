@@ -2,6 +2,7 @@
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import { crossings } from './drawn'
 import { TREES, type Footprint } from './areas'
+import { KINDS } from '@padhang/terrain/zones'
 import { fenceObjects } from './fence'
 import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
@@ -12,7 +13,7 @@ import { covers, type RegionSpec } from './map'
 import { LEVEL_HEIGHT, SEA_LEVEL } from '@padhang/terrain/terrain'
 
 /** Everything about an area that doesn't come from its images. */
-export type AreaInfo = Omit<RegionSpec, 'height' | 'walkable' | 'water' | 'waterLevel' | 'sand' | 'faces' | 'faceCuts' | 'objects'>
+export type AreaInfo = Omit<RegionSpec, 'height' | 'walkable' | 'water' | 'waterLevel' | 'sand' | 'faces' | 'faceCuts' | 'objects' | 'kerb' | 'built' | 'trees'>
 
 /** The images a config needs. */
 export function imagesOf({ zoning, elevation, waterLevel, Objects }: MapConfig): SourceFile[] {
@@ -126,8 +127,14 @@ export function houseObject(o: ObjectDescription & { types: 'determined-single' 
     area = tiles(whole)
     solid = local.solid.map(tiles)
   }
+  /** The corners of a rectangle of the footprint, in turn, where the transform puts them. */
+  const corners = (r: Rect) => [[r.x, r.z], [r.x + r.w, r.z], [r.x + r.w, r.z + r.d], [r.x, r.z + r.d]].map(([px, pz]): [number, number] => {
+    const [u, v] = [px - local.w / 2, pz - local.d / 2]
+    return [x + a * u + b * v, z + c * u + e * v]
+  })
+  const outline = { base: corners(whole), rooms: local.solid.filter((r) => r.w * r.d > 1).map(corners) } // chairs are left off
   const turned = a !== 1 || b !== 0 || c !== 0 || e !== 1
-  const shape = { ...area, level, at: { x, z }, ...(turned && { transform: o.transform }), ...(floored && { floored }) }
+  const shape = { ...area, level, at: { x, z }, outline, ...(turned && { transform: o.transform }), ...(floored && { floored }) }
   return { ...shape, id: `${model} ${area.x},${area.z}`, kind: 'house', model, height: 5.7, walkable: false, floor: 0.5, solid }
 }
 
@@ -211,7 +218,9 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
       base: config.base,
     })
   }
-  const made = polygon && polygonFrom(land, polygon)
+  const { kerbs } = config
+  const raise = kerbs && ((kind: number) => (kind >= KINDS.length ? kerbs.own : KINDS[kind] === 'grass' ? kerbs.grass : KINDS[kind] === 'rock' ? kerbs.rock : 0))
+  const made = polygon && polygonFrom(land, polygon, [], raise)
   const ground = made ?? painted()
   // a polygon's ground is left as it was drawn, roads and all: a house fits itself to it
   if (made) houses = houses.map((h) => stood(h, made.levelAt, footprints[h.model!]))
@@ -240,7 +249,9 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
     ...info,
     height: ground.levelAt,
     sand: ground.sandAt,
-    ...(made && { walkable: made.walkableAt, faces: made.faces }),
+    ...(made && { walkable: made.walkableAt, faces: made.faces, kerb: made.kerbAt, faceCuts: 1 }), // flat triangles, cut where they bend
+    built: houses.map((h) => h.outline!.base),
+    trees: clear,
     ...(ground.hasWater && {
       water: ground.waterDistanceAt,
       waterLevel: (x: number, z: number) => ground.waterLevelAt(x, z) ?? SEA_LEVEL,

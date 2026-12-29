@@ -99,7 +99,13 @@ const village = Array.from({ length: 120 * 100 }, (_, i) => ({ x: -20 + (i % 120
 
 test('the village ground is drawn as the triangles the editor saved', async () => {
   const saved = polygonFromSvg(await readFile('public/maps/desa/map.svg', 'utf8'))
-  expect(desa.spec.faces).toHaveLength(saved.triangles.length)
+  // those by a raised edge are cut smaller, so it is what each kind of ground covers that stays the same
+  const covered = (triangles: { kind: number; points: number[][] }[]) => {
+    const areas: number[] = []
+    for (const { kind, points: [[ax, az], [bx, bz], [cx, cz]] } of triangles) areas[kind] = (areas[kind] ?? 0) + Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2
+    return areas.map((a) => Math.round(a))
+  }
+  expect(covered(desa.spec.faces!)).toEqual(covered(saved.triangles.map((t, n) => ({ kind: saved.zones[n], points: t.map((v) => saved.vertices[v]) }))))
 }, 20_000) // reading the drawing again is slow when every test file runs at once
 
 test('water, unpainted ground and the edge of the map block Bagus', () => {
@@ -190,7 +196,7 @@ test('no two houses share ground, and none stands in the water or on a bridge', 
 test('no stones or bushes lie on the village slopes: grass, pebbles, and rocks where one cannot walk', () => {
   // the ground around the start, which is what is drawn there
   const kinds = scatterDetail(desa, visibleArea(desa.spec.start)).map((item) => item.kind)
-  expect(kinds.filter((k) => !['tuft', 'pebble', 'cobble', 'boulder'].includes(k))).toEqual([])
+  expect(kinds.filter((k) => !['tuft', 'pebble', 'cobble', 'boulder', 'leaf'].includes(k))).toEqual([])
   expect(kinds).toContain('tuft')
   expect(kinds).toContain('pebble')
 })
@@ -216,4 +222,34 @@ test('ground drawn as explorable is walked on even where it is water', () => {
   expect(region().standingLevel(tile)).toBeNull()
   expect(region(() => true).standingLevel(tile)).toBe(0)
   expect(region(() => false).standingLevel(tile)).toBeNull()
+})
+
+test('a turned house keeps its true outline', () => {
+  const houses = desa.objects.filter((o) => o.kind === 'house')
+  const slanted = houses.filter((o) => o.transform && Math.abs(o.transform[0][0] * o.transform[2][0]) > 0.1)
+  expect(slanted.length).toBeGreaterThan(20)
+  for (const { outline } of slanted) {
+    const [[ax, az], [bx, bz]] = outline!.base
+    expect(Math.abs(bx - ax)).toBeCloseTo(Math.abs(bz - az)) // its walls run at 45 degrees
+    expect(outline!.rooms.length).toBeGreaterThan(0)
+  }
+})
+
+test('the village knows where its houses stand, so that no grass grows there', () => {
+  const houses = desa.objects.filter((o) => o.kind === 'house')
+  expect(desa.spec.built).toEqual(houses.map((h) => h.outline!.base))
+})
+
+test('the plots that the houses stand on are raised half a unit, and the streets are not', () => {
+  const houses = desa.objects.filter((o) => o.kind === 'house')
+  const raised = houses.filter((h) => Math.abs(desa.spec.kerb!(h.at!.x, h.at!.z) - 1) < 1e-6) // 1 level
+  expect(raised.length).toBeGreaterThan(houses.length * 0.8)
+  expect(desa.spec.kerb!(desa.spec.start.x + 0.5, desa.spec.start.z + 0.5)).toBe(0)
+})
+
+test('Bagus steps up onto a raised plot as onto level ground', () => {
+  const step = (x: number) => (x >= 1 ? 2 : 0)
+  const spec = { ...desa.spec, bounds: { x: 0, z: 0, w: 2, d: 1 }, objects: [], walkable: undefined, water: undefined, height: (x: number) => step(x) + (x >= 1 ? 0.5 : 0) }
+  expect(new Region({ ...spec, kerb: step }).canStep({ x: 0, z: 0 }, { x: 1, z: 0 })).toBe(true)
+  expect(new Region({ ...spec, kerb: undefined }).canStep({ x: 0, z: 0 }, { x: 1, z: 0 })).toBe(false)
 })

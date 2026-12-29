@@ -88,9 +88,11 @@ export class Region {
     if (under && ahead) return true
     if (under) return pastEnd(under, to)
     if (ahead) return pastEnd(ahead, from)
-    if (from.x === to.x || from.z === to.z) return Math.abs(a - b) <= 1
+    const kerb = (t: Tile) => this.spec.kerb?.(t.x + 0.5, t.z + 0.5) ?? 0
+    const rise = Math.abs(a - kerb(from) - (b - kerb(to)))
+    if (from.x === to.x || from.z === to.z) return rise <= 1
     const cornersFree = this.standingLevel({ x: from.x, z: to.z }) !== null && this.standingLevel({ x: to.x, z: from.z }) !== null
-    return cornersFree && Math.abs(a - b) <= Math.SQRT2
+    return cornersFree && rise <= Math.SQRT2
   }
 
   exitAt(t: Tile): Exit | null {

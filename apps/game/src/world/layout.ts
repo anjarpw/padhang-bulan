@@ -17,6 +17,8 @@ export type MapObject = Rect & {
   walkable: boolean
   /** The parts that block, when it isn't all of it. Bagus can walk on the rest. */
   solid?: Rect[]
+  /** A house as it stands: the corners of its floor in turn, and of each of its rooms. */
+  outline?: { base: [number, number][]; rooms: [number, number][][] }
   /** How far the walkable part is above the ground it stands on, in levels. */
   floor?: number
   /** The parts that have that floor, when it isn't all of it, as under a house that stands at a slant. */

@@ -10,7 +10,8 @@ const SPAN = 80 // tiles across the map shows
 const FLOOR = '#d9c491' // of a room, which has no drawn ground
 const GROUND: Record<(typeof KINDS)[number], string> = { auto: '#cdb985', grass: '#d9c491', sand: '#e6d3a4', gravel: '#f1e4bd', rock: '#b9a373', water: '#a89266' }
 const WOODS = '#a68c5c' // a kind of the map's own, such as the forest
-const SHOWN: Partial<Record<MapObject['kind'], string>> = { house: '#6b4f2a', tree: '#8a7045', fence: '#8a7045', deck: '#7a5f36' }
+const HOUSE = { floor: '#a68a56', rooms: '#6b4f2a' }
+const SHOWN: Partial<Record<MapObject['kind'], string>> = { tree: '#8a7045', fence: '#8a7045', deck: '#7a5f36' }
 
 /** The square of land on the map: around Bagus, not past the edges of the land, and the whole of a small area. */
 export function shownArea(land: Rect, at: Tile): Rect {
@@ -45,6 +46,19 @@ export function paintLand(g: CanvasRenderingContext2D, region: Region, scale: nu
       g.moveTo(px(a[0]), pz(a[1]))
       g.lineTo(px(b[0]), pz(b[1]))
       g.lineTo(px(c[0]), pz(c[1]))
+      g.closePath()
+    }
+    g.fill()
+  }
+  // houses as they stand, turned as they are turned
+  const houses = objects.flatMap((o) => (o.outline ? [o.outline] : []))
+  for (const [color, outlines] of [[HOUSE.floor, houses.map((h) => h.base)], [HOUSE.rooms, houses.flatMap((h) => h.rooms)]] as const) {
+    if (outlines.length === 0) continue
+    g.fillStyle = color
+    g.beginPath()
+    for (const [first, ...rest] of outlines) {
+      g.moveTo(px(first[0]), pz(first[1]))
+      for (const [x, z] of rest) g.lineTo(px(x), pz(z))
       g.closePath()
     }
     g.fill()

@@ -4,8 +4,11 @@ import { paintLand, shownArea } from './mapDrawing'
 /** A drawing surface that only notes what was filled, and in which colour. */
 function paper() {
   const filled: string[] = []
-  const g = { fillStyle: '', beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill: () => filled.push(g.fillStyle), fillRect: () => filled.push(g.fillStyle) }
-  return { g: g as unknown as CanvasRenderingContext2D, filled }
+  const points: [number, number][] = []
+  const boxes: number[][] = []
+  const note = (x: number, y: number) => points.push([x, y])
+  const g = { fillStyle: '', beginPath() {}, moveTo: note, lineTo: note, closePath() {}, fill: () => filled.push(g.fillStyle), fillRect: (...box: number[]) => (boxes.push(box), filled.push(g.fillStyle)) }
+  return { g: g as unknown as CanvasRenderingContext2D, filled, points, boxes }
 }
 
 const land = { x: -40, z: -20, w: 240, d: 240 }
@@ -53,4 +56,14 @@ test('is drawn in one hue, like ink on parchment', () => {
     expect(hue(color)).toBeGreaterThanOrEqual(30)
     expect(hue(color)).toBeLessThanOrEqual(50)
   }
+})
+
+test('a turned house is drawn as it stands, not as the box around it', () => {
+  const diamond: [number, number][] = [[4, 1], [7, 4], [4, 7], [1, 4]]
+  const house = { kind: 'house', x: 1, z: 1, w: 6, d: 6, outline: { base: diamond, rooms: [diamond] } }
+  const bounds = { x: 0, z: 0, w: 8, d: 8 }
+  const { g, points, boxes } = paper()
+  paintLand(g, { land: bounds, spec: { bounds, faces: [] }, objects: [house] } as unknown as Parameters<typeof paintLand>[1], 2)
+  expect(boxes).toEqual([])
+  expect(points).toEqual([...diamond, ...diamond].map(([x, z]) => [x * 2, z * 2]))
 })

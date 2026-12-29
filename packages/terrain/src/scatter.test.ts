@@ -167,3 +167,42 @@ test('the same rocks come with whichever piece of ground they are built', () => 
   const halves = [0, 20].flatMap((x) => boulders({ x, z: 0, w: 20, d: 40 }))
   expect(key(halves)).toEqual(key(boulders({ x: 0, z: 0, w: 40, d: 40 })))
 })
+
+test('nothing grows where a house stands, however it is turned', () => {
+  const diamond: [number, number][] = [[10, 5], [15, 10], [10, 15], [5, 10]]
+  const meadow = { heightAt: () => 0, spec: { ...fields.spec, built: [diamond] } } as unknown as Ground
+  const items = scatterDetail(meadow, { x: 0, z: 0, w: 20, d: 20 })
+  const from = (i: { x: number; z: number }) => Math.abs(i.x - 10) + Math.abs(i.z - 10) // 5 along the walls
+  expect(items.filter((i) => from(i) < 5.3)).toEqual([]) // not right against them either
+  expect(items.filter((i) => from(i) < 6).length).toBeGreaterThan(0) // the corners of the box around it stay green
+})
+
+/** Level ground with one tree on it, its crown 6 tiles wide around 7, 7. */
+const wood = { heightAt: () => 1, spec: { clean: true, trees: [{ x: 4, z: 4, w: 6, d: 6 }] } } as unknown as Ground
+
+test('fallen leaves lie flat under the trees, and only there', () => {
+  const leaves = scatterDetail(wood, area).filter((i) => i.kind === 'leaf')
+  expect(leaves.length).toBeGreaterThan(50)
+  for (const i of leaves) {
+    expect(Math.hypot(i.x - 7, i.z - 7)).toBeLessThanOrEqual(4.25) // the crown, and well past it, where they can be seen
+    expect(i.y).toBe(LEVEL_HEIGHT)
+  }
+  const [mesh] = buildDetail(leaves)
+  mesh.geometry.computeBoundingBox()
+  const size = mesh.geometry.boundingBox!.getSize(new THREE.Vector3())
+  expect([size.y, mesh.castShadow]).toEqual([0, false])
+  expect(size.x).toBeGreaterThan(size.z) // longer than wide
+  const key = (items: { x: number; z: number }[]) => items.map((i) => `${i.x},${i.z}`).sort()
+  const halves = [0, 7].flatMap((x) => scatterDetail(wood, { x, z: 0, w: x ? 13 : 7, d: 20 }))
+  expect(key(halves)).toEqual(key(leaves))
+})
+
+test('no grass grows on a bank', () => {
+  const faces = fields.spec.faces!.map((f) => ({ ...f, bank: true }))
+  expect(scatterDetail({ heightAt: () => 0, spec: { ...fields.spec, faces } } as unknown as Ground, whole)).toEqual([])
+})
+
+test('the grass is thin under a tree, so that the leaves show', () => {
+  const tufts = (trees: object[]) => scatterDetail({ heightAt: () => 0, spec: { ...fields.spec, trees } } as unknown as Ground, { x: 2, z: 2, w: 4, d: 4 }).filter((i) => i.kind === 'tuft').length
+  expect(tufts([{ x: 0, z: 0, w: 8, d: 8 }])).toBeLessThan(tufts([]) / 2)
+})

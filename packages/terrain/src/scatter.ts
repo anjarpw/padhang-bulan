@@ -8,7 +8,7 @@ import type { Face } from './polygonGround'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
 import { faceColor, KINDS } from './zones'
 
-export type Kind = 'scrub' | 'brush' | 'stone' | 'tuft' | 'pebble' | 'cobble' | 'boulder'
+export type Kind = 'scrub' | 'brush' | 'stone' | 'tuft' | 'pebble' | 'cobble' | 'boulder' | 'leaf'
 /** `shade` is from 0 to 1, between the colours of its kind. A tuft has the `color` of the ground it grows on. */
 export type Item = { kind: Kind; x: number; y: number; z: number; size: number; turn: number; shade: number; color?: string }
 
@@ -65,10 +65,57 @@ function bears(face: Face) {
     const color = face.color ?? faceColor(face.kind, face.steepness)
     const { r, g, b } = new THREE.Color(color)
     const under = KINDS[face.kind]
-    const kind = under === 'water' ? null : under === 'gravel' ? 'pebble' : under === 'rock' ? 'cobble' : g > r && g > b ? 'tuft' : null
+    const kind = face.bank || under === 'water' ? null : under === 'gravel' ? 'pebble' : under === 'rock' ? 'cobble' : g > r && g > b ? 'tuft' : null
     bearing.set(face, (found = { kind, color }))
   }
   return found
+}
+
+const CLEAR = 0.25 // tiles kept bare around a floor, so that no blade comes through its edge
+type Floor = NonNullable<Ground['spec']['built']>[number]
+
+/** Whether a place is on a floor, or right against it. */
+function on(floor: Floor, x: number, z: number): boolean {
+  let inside = false
+  for (let i = 0; i < floor.length; i++) {
+    const [[ax, az], [bx, bz]] = [floor[i], floor[(i + 1) % floor.length]]
+    if (az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az)) inside = !inside
+    const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)))
+    if (Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < CLEAR) return true
+  }
+  return inside
+}
+
+/** The floors that reach into a rectangle. */
+function floorsIn({ spec }: Ground, area: Rect): Floor[] {
+  return (spec.built ?? []).filter((floor) => {
+    const [xs, zs] = [0, 1].map((k) => floor.map((p) => p[k]))
+    return Math.max(...xs) > area.x - CLEAR && Math.min(...xs) < area.x + area.w + CLEAR && Math.max(...zs) > area.z - CLEAR && Math.min(...zs) < area.z + area.d + CLEAR
+  })
+}
+
+const PAST = 1.25 // tiles that the leaves lie past a crown, which hides what is right under it
+const underCrown = (t: Rect, x: number, z: number) => Math.hypot(x - t.x - t.w / 2, z - t.z - t.d / 2) < t.w / 2 + PAST
+const THINNED = 0.3 // of the grass is left under a tree
+const LEAVES_PER_TILE = 3 // of a crown's width squared
+
+/** Fallen leaves under each tree, and well past its crown too. */
+function leaves(ground: Ground, area: Rect): Item[] {
+  const items: Item[] = []
+  for (const tree of ground.spec.trees ?? []) {
+    const reach = tree.w / 2 + PAST
+    const [cx, cz] = [tree.x + tree.w / 2, tree.z + tree.d / 2]
+    if (cx + reach < area.x || cx - reach > area.x + area.w || cz + reach < area.z || cz - reach > area.z + area.d) continue
+    const floors = floorsIn(ground, { x: cx - reach, z: cz - reach, w: 2 * reach, d: 2 * reach })
+    const random = randomAt(tree.x + 5003, tree.z - 2011) // by the tree, so that any piece of ground finds the same leaves
+    for (let n = 0; n < LEAVES_PER_TILE * tree.w * tree.w; n++) {
+      const [far, round, size, turn, shade] = [reach * Math.sqrt(random()), random() * Math.PI * 2, 0.25 + 0.15 * random(), random() * Math.PI * 2, random()]
+      const [x, z] = [cx + far * Math.cos(round), cz + far * Math.sin(round)]
+      if (!contains(area, { x: Math.floor(x), z: Math.floor(z) }) || (ground.spec.water?.(x, z) ?? -1) > 0 || floors.some((f) => on(f, x, z))) continue
+      items.push({ kind: 'leaf', x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size, turn, shade })
+    }
+  }
+  return items
 }
 
 /** Grass and pebbles over the painted ground of one piece. */
@@ -80,13 +127,17 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
       const near = tiles.get(`${tx},${tz}`)
       if (!near) continue
       const random = randomAt(tx + 7919, tz - 6151) // numbers of its own, apart from those of the slopes
+      const tile = { x: tx, z: tz, w: 1, d: 1 }
+      const floors = floorsIn(ground, tile)
+      const trees = (ground.spec.trees ?? []).filter((t) => t.x - PAST < tx + 1 && t.x + t.w + PAST > tx && t.z - PAST < tz + 1 && t.z + t.d + PAST > tz)
       for (const kind of Object.keys(COVER) as (keyof typeof COVER)[]) {
         const [across, down] = COVER[kind]
         for (let n = 0; n < across * down; n++) {
           const [x, z] = [tx + ((n % across) + random()) / across, tz + (Math.floor(n / across) + random()) / down]
           const [size, turn, shade] = [random(), random(), random()]
           const face = near.find((f) => holds(f, x, z))
-          if (!face || bears(face).kind !== kind) continue
+          if (!face || bears(face).kind !== kind || floors.some((f) => on(f, x, z))) continue
+          if (kind === 'tuft' && turn > THINNED && trees.some((t) => underCrown(t, x, z))) continue
           const [least, more] = SIZES[kind]
           items.push({ kind, x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size: least + more * size, turn: turn * Math.PI * 2, shade, color: bears(face).color })
         }
@@ -122,7 +173,7 @@ function boulders(ground: Ground, area: Rect): Item[] {
 
 export function scatterDetail(ground: Ground, area: Rect): Item[] {
   const { faces, water, sand, bare, clean } = ground.spec
-  const covered = [...(faces ? cover(ground, faces, area) : []), ...boulders(ground, area)]
+  const covered = [...(faces ? cover(ground, faces, area) : []), ...boulders(ground, area), ...leaves(ground, area)]
   if (clean) return covered
   const items: Item[] = []
   for (let tx = area.x; tx < area.x + area.w; tx++) {
@@ -201,7 +252,18 @@ function boulder(): THREE.BufferGeometry {
   return g.scale(1 / Math.max(size.x, size.z), 1, 1 / Math.max(size.x, size.z))
 }
 
+/** A leaf lying flat, one tile long, pointed at both ends. */
+function leaf(): THREE.BufferGeometry {
+  const rim = [[0.5, 0], [0.18, -0.27], [-0.24, -0.21], [-0.5, 0], [-0.2, 0.25], [0.2, 0.24]]
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(rim.flatMap(([x, z]) => [x, 0, z]), 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(rim.flatMap(() => [0, 1, 0]), 3))
+  g.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5])
+  return g
+}
+
 const SHAPES: Record<Kind, THREE.BufferGeometry> = {
+  leaf: leaf(),
   tuft: tuft(),
   pebble: pebble(),
   cobble: pebble(),
@@ -220,7 +282,11 @@ const COLOURS: Record<'scrub' | 'brush' | 'stone' | 'boulder', [THREE.Color, THR
   brush: [new THREE.Color(0x4f3a22), new THREE.Color(0x977640)],
   stone: [new THREE.Color(0x6c665e), new THREE.Color(0xaca69c)],
 }
+/** Yellowing, orange, brown and gold. */
+const LEAVES = [0xc9a227, 0xb5651d, 0x8a5a2b, 0xd4922f].map((c) => new THREE.Color(c))
 const MATERIAL = new THREE.MeshLambertMaterial({ flatShading: true })
+// drawn over the ground it lies on, which it would otherwise flicker into
+const LITTER = new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
 const SPRITES = new THREE.MeshLambertMaterial({ vertexColors: true })
 // Each sprite's spot is placed as usual, and its shape is then laid out around that spot as the camera sees it. They
 // lean, each by its own turn, so that neighbours don't look stamped. The small lift keeps the map view's clear of the ground.
@@ -238,6 +304,7 @@ SPRITES.onBeforeCompile = (shader) => {
 /** Puts the colour of an item into `color`. */
 function paint({ kind, shade, color: ground }: Item, color: THREE.Color) {
   if (kind === 'pebble') return color.copy(PEBBLES[Math.floor(shade * PEBBLES.length) % PEBBLES.length])
+  if (kind === 'leaf') return color.copy(LEAVES[Math.floor(shade * LEAVES.length) % LEAVES.length])
   if (kind === 'cobble') return color.copy(COBBLES[Math.floor(shade * COBBLES.length) % COBBLES.length])
   if (kind === 'tuft') return color.set(ground!).multiplyScalar(0.88 + 0.3 * shade)
   return color.copy(COLOURS[kind][0]).lerp(COLOURS[kind][1], shade)
@@ -251,9 +318,9 @@ export function buildDetail(items: Item[]): THREE.InstancedMesh[] {
     const these = items.filter((i) => i.kind === kind)
     if (these.length === 0) return []
     const flat = kind === 'tuft' || kind === 'pebble' || kind === 'cobble'
-    const mesh = new THREE.InstancedMesh(SHAPES[kind], flat ? SPRITES : MATERIAL, these.length)
+    const mesh = new THREE.InstancedMesh(SHAPES[kind], flat ? SPRITES : kind === 'leaf' ? LITTER : MATERIAL, these.length)
     these.forEach((item, n) => {
-      spot.position.set(item.x, item.y, item.z)
+      spot.position.set(item.x, item.y + (kind === 'leaf' ? 0.12 : 0), item.z) // caught on the grass, where they can be seen
       spot.rotation.y = item.turn
       spot.scale.setScalar(item.size)
       spot.updateMatrix()
@@ -261,7 +328,7 @@ export function buildDetail(items: Item[]): THREE.InstancedMesh[] {
       mesh.setColorAt(n, paint(item, color))
     })
     mesh.receiveShadow = true
-    mesh.castShadow = !flat // too many and too small to be worth it
+    mesh.castShadow = !flat && kind !== 'leaf' // too many and too small to be worth it
     mesh.raycast = () => {} // a click has to hit the ground under it
     mesh.computeBoundingSphere()
     return [mesh]

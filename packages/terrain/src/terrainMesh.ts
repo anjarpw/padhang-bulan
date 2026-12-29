@@ -118,6 +118,9 @@ export function buildGround(ground: Ground, area: Rect): THREE.BufferGeometry {
 }
 
 const CUTS = 3 // each side of a face, unless the ground says otherwise
+/** The sides of raised ground. */
+const EARTH_BANK = new THREE.Color(0x8c6a40)
+const STONE_BANK = new THREE.Color(0x6a635a)
 
 /**
  * Splits the triangles into blocks of `CHUNK` x `CHUNK` tiles, by where their middles are, and gives back those
@@ -162,16 +165,18 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
   const within = withinOf(faces)
   /** The slope at a corner, in levels per tile. Faces that meet there share it, so the light and shade don't facet. */
   const slopes = new Map<string, [number, number]>()
+  // without the raised edges: a bank is lit by its own slope, and must not shade the flat ground above and below it
+  const bareAt = (x: number, z: number) => ground.heightAt(x, z) - (ground.spec.kerb?.(x, z) ?? 0)
   const slopeAt = (x: number, z: number) => {
     const key = `${x},${z}`
     let found = slopes.get(key)
     if (!found) {
-      found = [ground.heightAt(x + 0.5, z) - ground.heightAt(x - 0.5, z), ground.heightAt(x, z + 0.5) - ground.heightAt(x, z - 0.5)]
+      found = [bareAt(x + 0.5, z) - bareAt(x - 0.5, z), bareAt(x, z + 0.5) - bareAt(x, z - 0.5)]
       slopes.set(key, found)
     }
     return found
   }
-  for (const { points, kind, color: own } of within(area)) {
+  for (const { points, kind, color: own, bank } of within(area)) {
     const [a, b, c] = points
     /** The corner i steps towards b and j towards c, as x, level, z. */
     const at = (i: number, j: number): [number, number, number] => {
@@ -179,9 +184,17 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
       return [px, ground.heightAt(px, pz), pz]
     }
     const add = (...corners: [number, number, number][]) => {
+      // a bank is flat from its foot to its top, and lit as such
+      let tilt: [number, number] | undefined
+      if (bank) {
+        const [[ax, ah, az], [bx, bh, bz], [cx, ch, cz]] = corners
+        const det = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
+        tilt = [((bh - ah) * (cz - az) - (ch - ah) * (bz - az)) / det, ((bx - ax) * (ch - ah) - (cx - ax) * (bh - ah)) / det]
+      }
       for (const [x, level, z] of corners) {
-        const [dx, dz] = slopeAt(x, z)
+        const [dx, dz] = tilt ?? slopeAt(x, z)
         if (KINDS[kind] === 'water') color.copy(RIVERBED)
+        else if (bank) color.copy(KINDS[kind] === 'rock' ? STONE_BANK : EARTH_BANK)
         else color.set(own ?? faceColor(kind, Math.hypot(dx, dz) * LEVEL_HEIGHT))
         normal.set(-dx * LEVEL_HEIGHT * RELIEF, 1, -dz * LEVEL_HEIGHT * RELIEF).normalize()
         positions.push(x, level * LEVEL_HEIGHT, z)
