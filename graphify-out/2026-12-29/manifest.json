@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798517156.0474894,
-    "seen": 1798517232.0195365,
-    "ast_hash": "efd903d687f66decc96a6e1ca0e460f3",
+    "mtime": 1798525489.0382247,
+    "seen": 1798525772.7511494,
+    "ast_hash": "43a3992ba4c79453ae355b6ae994ae70",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-25-village-conversation.md": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/render/WorldView.ts": {
-    "mtime": 1798516072.3336532,
-    "seen": 1798516396.0622373,
-    "ast_hash": "b7adf134d46bda57fb60d275e2bd9ee9",
+    "mtime": 1798525585.4333105,
+    "seen": 1798525772.7509737,
+    "ast_hash": "170983506fda807e3ba4d4a9582af7de",
     "semantic_hash": ""
   },
   "apps/game/src/render/assets.ts": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/world/map.test.ts": {
-    "mtime": 1798517156.0484848,
-    "seen": 1798517232.0193987,
-    "ast_hash": "8f96d650f1dd20a9486736a3ca50298c",
+    "mtime": 1798517259.4642649,
+    "seen": 1798525065.1763556,
+    "ast_hash": "c8a61ad423d033bd5a78c84ae7ec6442",
     "semantic_hash": ""
   },
   "apps/game/src/world/map.ts": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "apps/game/tools/house-parts.mjs": {
-    "mtime": 1798515170.9775207,
-    "seen": 1798515399.341478,
-    "ast_hash": "cd34f74d208fc4d469d7b2d4cca0299b",
+    "mtime": 1798525278.7537432,
+    "seen": 1798525772.7510579,
+    "ast_hash": "48c9e4a189de0e575558e5f723cb2808",
     "semantic_hash": ""
   },
   "apps/game/tools/make-bagus.mjs": {
@@ -384,15 +384,15 @@
     "semantic_hash": ""
   },
   "packages/terrain/src/scatter.test.ts": {
-    "mtime": 1798199669.7062347,
-    "seen": 1798199765.8633463,
-    "ast_hash": "53dafd222e5a91f0d62ac3ea2483a26c",
+    "mtime": 1798525585.4160855,
+    "seen": 1798525772.751115,
+    "ast_hash": "d795540ab4bbaa7acaa71623a8d654d0",
     "semantic_hash": ""
   },
   "packages/terrain/src/scatter.ts": {
-    "mtime": 1798199705.646619,
-    "seen": 1798199765.8633487,
-    "ast_hash": "859dbe7b8b56f200921377395e014ddb",
+    "mtime": 1798525585.4312975,
+    "seen": 1798525772.7511165,
+    "ast_hash": "0c5cfe6499d744635a9d2c695850e56a",
     "semantic_hash": ""
   },
   "packages/terrain/src/terrain.ts": {
@@ -402,14 +402,14 @@
     "semantic_hash": ""
   },
   "packages/terrain/src/terrainMesh.test.ts": {
-    "mtime": 1798253417.5366988,
-    "seen": 1798513292.7632127,
+    "mtime": 1798525488.561304,
+    "seen": 1798525772.7511303,
     "ast_hash": "bf6847abffa0154cf7f14f6683c464b5",
     "semantic_hash": ""
   },
   "packages/terrain/src/terrainMesh.ts": {
-    "mtime": 1798257573.2875729,
-    "seen": 1798513292.7632139,
+    "mtime": 1798525488.561304,
+    "seen": 1798525772.7511315,
     "ast_hash": "6089b9647b98781b814f6ab90ba8b20e",
     "semantic_hash": ""
   },
@@ -900,9 +900,9 @@
     "semantic_hash": ""
   },
   "apps/game/tools/make-fences.mjs": {
-    "mtime": 1798517061.5046086,
-    "seen": 1798517232.0194454,
-    "ast_hash": "66a0e7fe06883851bd9695e628c81669",
+    "mtime": 1798525278.7592463,
+    "seen": 1798525772.7510614,
+    "ast_hash": "147a82ee923124fb7711d96bbd4b4f20",
     "semantic_hash": ""
   },
   "apps/game/src/world/yards.test.ts": {
@@ -933,6 +933,12 @@
     "mtime": 1798517009.4667232,
     "seen": 1798517232.0195546,
     "ast_hash": "ab8e242beeec356fa01f7a1a21897deb",
+    "semantic_hash": ""
+  },
+  "apps/game/src/render/cartoon.test.ts": {
+    "mtime": 1798525489.0329149,
+    "seen": 1798525772.7509847,
+    "ast_hash": "1879a3c5a549ac1981ec6a6a3e2c02c4",
     "semantic_hash": ""
   }
 }
