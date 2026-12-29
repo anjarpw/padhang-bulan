@@ -119,28 +119,32 @@ export function scatterDetail(ground: Ground, area: Rect): Item[] {
   return [...covered, ...items]
 }
 
-/** Five blades that lean apart, each coming to a point, darker at the foot than at the tip. */
-function tuft(): THREE.BufferGeometry {
-  const positions: number[] = []
-  const colors: number[] = []
-  for (let i = 0; i < 5; i++) {
-    const a = i * ((Math.PI * 2) / 5) + (i % 2) * 0.4
-    const [out, side] = [new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), new THREE.Vector3(-Math.sin(a), 0, Math.cos(a))]
-    const foot = out.clone().multiplyScalar(0.035)
-    const tip = out.clone().multiplyScalar(i ? 0.13 : 0.04).setY(i ? 0.18 + (i % 3) * 0.025 : 0.26) // one stands up
-    const [l, r] = [foot.clone().addScaledVector(side, 0.04), foot.clone().addScaledVector(side, -0.04)]
-    // both ways round, so that it is seen from either side
-    for (const corners of [[l, r, tip], [r, l, tip]]) {
-      for (const p of corners) positions.push(p.x, p.y, p.z)
-      for (const p of corners) colors.push(...[0, 1, 2].map(() => (p === tip ? 1.25 : 0.82)))
-    }
-  }
+/**
+ * A flat shape, drawn facing the camera: a few triangles where a solid takes dozens. `corners` are across, up and
+ * how light, and the triangles go round them anticlockwise.
+ */
+function sprite(corners: [number, number, number][], triangles: number[]): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  // lit as the ground under it is
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(positions.map((_, i) => Number(i % 3 === 1)), 3))
+  g.setAttribute('position', new THREE.Float32BufferAttribute(corners.flatMap(([x, y]) => [x, y, 0]), 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(corners.flatMap(([, , light]) => [light, light, light]), 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(corners.flatMap(() => [0, 1, 0]), 3)) // lit as the ground under it is
+  g.setIndex(triangles)
   return g
+}
+
+/** Five blades that fan out, each coming to a point, darker at the foot than at the tip. */
+function tuft(): THREE.BufferGeometry {
+  const tips = [[0.03, 0.26], [-0.13, 0.19], [0.13, 0.22], [-0.07, 0.21], [0.08, 0.18]]
+  const corners = tips.flatMap(([x, y]): [number, number, number][] => [[x * 0.25 - 0.03, 0, 0.82], [x * 0.25 + 0.03, 0, 0.82], [x, y, 1.25]])
+  return sprite(corners, corners.map((_, i) => i))
+}
+
+/** A lumpy six-sided stone, light on top and dark underneath. */
+function pebble(): THREE.BufferGeometry {
+  return sprite(
+    [[-0.045, 0, 0.66], [0.04, 0, 0.66], [0.08, 0.045, 0.9], [0.035, 0.1, 1.2], [-0.045, 0.09, 1.2], [-0.08, 0.04, 0.9]],
+    [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5],
+  )
 }
 
 /** A part of a shape, moved and turned into place. */
@@ -154,7 +158,7 @@ const twig = (height: number) => new THREE.ConeGeometry(0.025, height, 4).transl
 
 const SHAPES: Record<Kind, THREE.BufferGeometry> = {
   tuft: tuft(),
-  pebble: clump(0.08).scale(1, 0.62, 0.8).translate(0, 0.02, 0),
+  pebble: pebble(),
   scrub: mergeGeometries([part(clump(0.17), 0, 0.1, 0), part(clump(0.12), 0.15, 0.07, 0.06), part(clump(0.11), -0.1, 0.06, -0.11)]),
   brush: mergeGeometries([part(twig(0.42), 0, 0, 0), part(twig(0.34), 0.03, 0, 0, 0, -0.6), part(twig(0.36), -0.03, 0, 0, 0, 0.55), part(twig(0.3), 0, 0, 0.03, 0.65), part(twig(0.32), 0, 0, -0.03, -0.6)]),
   stone: clump(0.16).scale(1, 0.6, 0.85).translate(0, 0.04, 0),
@@ -167,7 +171,19 @@ const COLOURS: Record<'scrub' | 'brush' | 'stone', [THREE.Color, THREE.Color]> =
   stone: [new THREE.Color(0x6c665e), new THREE.Color(0xaca69c)],
 }
 const MATERIAL = new THREE.MeshLambertMaterial({ flatShading: true })
-const BLADES = new THREE.MeshLambertMaterial({ vertexColors: true })
+const SPRITES = new THREE.MeshLambertMaterial({ vertexColors: true })
+// Each sprite's spot is placed as usual, and its shape is then laid out around that spot as the camera sees it. They
+// lean, each by its own turn, so that neighbours don't look stamped. The small lift keeps the map view's clear of the ground.
+SPRITES.onBeforeCompile = (shader) => {
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <project_vertex>',
+    `vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz + vec3(0.0, 0.02, 0.0), 1.0);
+    float size = length(instanceMatrix[0].xyz);
+    float lean = 0.4 * instanceMatrix[0].x / size;
+    mvPosition.xy += vec2(position.x + lean * position.y, position.y) * size;
+    gl_Position = projectionMatrix * mvPosition;`,
+  )
+}
 
 /** Puts the colour of an item into `color`. */
 function paint({ kind, shade, color: ground }: Item, color: THREE.Color) {
@@ -183,7 +199,8 @@ export function buildDetail(items: Item[]): THREE.InstancedMesh[] {
   return (Object.keys(SHAPES) as Kind[]).flatMap((kind) => {
     const these = items.filter((i) => i.kind === kind)
     if (these.length === 0) return []
-    const mesh = new THREE.InstancedMesh(SHAPES[kind], kind === 'tuft' ? BLADES : MATERIAL, these.length)
+    const flat = kind === 'tuft' || kind === 'pebble'
+    const mesh = new THREE.InstancedMesh(SHAPES[kind], flat ? SPRITES : MATERIAL, these.length)
     these.forEach((item, n) => {
       spot.position.set(item.x, item.y, item.z)
       spot.rotation.y = item.turn
@@ -193,7 +210,7 @@ export function buildDetail(items: Item[]): THREE.InstancedMesh[] {
       mesh.setColorAt(n, paint(item, color))
     })
     mesh.receiveShadow = true
-    mesh.castShadow = kind !== 'tuft' && kind !== 'pebble' // too many and too small to be worth it
+    mesh.castShadow = !flat // too many and too small to be worth it
     mesh.raycast = () => {} // a click has to hit the ground under it
     mesh.computeBoundingSphere()
     return [mesh]

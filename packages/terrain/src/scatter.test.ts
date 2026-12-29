@@ -92,3 +92,30 @@ test('a tuft is blades standing up and a pebble has a body, each drawn many at a
   expect(pebble.wide).toBeLessThan(0.2)
   expect(Math.min(tuft.count, pebble.count)).toBeGreaterThan(500)
 })
+
+test('grass and pebbles are flat sprites of a few triangles that stand on their spot', () => {
+  const meshes = buildDetail(scatterDetail(fields, whole))
+  for (const { geometry } of meshes) {
+    const at = geometry.getAttribute('position')
+    const corners = geometry.index ? Array.from(geometry.index.array) : [...Array(at.count).keys()]
+    expect(corners.length / 3).toBeLessThanOrEqual(5)
+    for (let i = 0; i < at.count; i++) {
+      expect(at.getZ(i)).toBe(0)
+      expect(at.getY(i)).toBeGreaterThanOrEqual(0)
+    }
+    // anticlockwise as the camera sees them, or they would not be drawn
+    for (let t = 0; t < corners.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector2(at.getX(corners[t + k]), at.getY(corners[t + k])))
+      expect(b.sub(a).cross(c.sub(a))).toBeGreaterThan(0)
+    }
+  }
+})
+
+test('grass and pebbles are turned to face the camera, wherever it looks from', () => {
+  for (const mesh of buildDetail(scatterDetail(fields, whole))) {
+    const shader = { vertexShader: THREE.ShaderLib.lambert.vertexShader } as THREE.WebGLProgramParametersWithUniforms
+    ;(mesh.material as THREE.Material).onBeforeCompile(shader, null!)
+    expect(shader.vertexShader).not.toContain('#include <project_vertex>')
+    expect(shader.vertexShader).toContain('mvPosition.xy +=')
+  }
+})
