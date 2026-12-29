@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import type { Tile } from '@padhang/terrain/grid'
+import { visibleArea, type Tile } from '@padhang/terrain/grid'
 import { scatterDetail } from '@padhang/terrain/scatter'
 import { deckProfile, type MapObject, type RegionId } from './layout'
 import { Region } from './map'
@@ -187,8 +187,9 @@ test('no two houses share ground, and none stands in the water or on a bridge', 
   }
 })
 
-test('no stones or bushes lie on the village slopes', () => {
-  expect(scatterDetail(desa, desa.land)).toEqual([])
+test('no stones or bushes lie on the village slopes, only grass and the pebbles of its roads', () => {
+  // the ground around the start, which is what is drawn there
+  expect(new Set(scatterDetail(desa, visibleArea(desa.spec.start)).map((item) => item.kind))).toEqual(new Set(['tuft', 'pebble']))
 })
 
 test.skipIf(!SPECS.hutan)('trees grow in the forest, block their tile, and are seeded from the tree models', () => {
