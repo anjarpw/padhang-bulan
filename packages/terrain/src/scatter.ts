@@ -2,11 +2,12 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { contains, type Rect } from './grid'
-import { randomFrom } from './random'
+import { inPuddle, puddlesIn } from './puddles'
+import { randomAt } from './random'
 import type { Ground } from './ground'
 import type { Face } from './polygonGround'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
-import { faceColor, KINDS } from './zones'
+import { faceColor, KINDS, soilShare } from './zones'
 
 export type Kind = 'scrub' | 'brush' | 'stone' | 'tuft' | 'pebble' | 'cobble' | 'boulder' | 'leaf'
 /** `shade` is from 0 to 1, between the colours of its kind. A tuft has the `color` of the ground it grows on. */
@@ -14,14 +15,6 @@ export type Item = { kind: Kind; x: number; y: number; z: number; size: number; 
 
 const TRIES = 3 // places tried in each tile
 const MOST = 0.7 // of them are used on a steep slope
-
-/** The same tile always gives the same numbers, whichever piece of ground it is built with. */
-function randomAt(x: number, z: number): () => number {
-  const random = randomFrom(((((x * 73856093) ^ (z * 19349663)) >>> 0) % 2147483646) + 1)
-  random()
-  random()
-  return random
-}
 
 const indexed = new WeakMap<Face[], Map<string, Face[]>>() // each map's triangles are sorted once
 
@@ -31,6 +24,7 @@ function byTile(faces: Face[]) {
   if (tiles) return tiles
   indexed.set(faces, (tiles = new Map()))
   for (const face of faces) {
+    if (face.wall) continue
     const [xs, zs] = [0, 1].map((k) => face.points.map((p) => p[k]))
     for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++) {
       for (let z = Math.floor(Math.min(...zs)); z < Math.max(...zs); z++) {
@@ -51,6 +45,9 @@ function holds({ points }: Face, x: number, z: number): boolean {
   return sides.every((s) => s >= 0) || sides.every((s) => s <= 0)
 }
 
+/** The triangle a place is on. */
+export const faceAt = (faces: Face[], x: number, z: number) => byTile(faces).get(`${Math.floor(x)},${Math.floor(z)}`)?.find((f) => holds(f, x, z))
+
 // places tried in each tile, across and down, so that they are spread evenly
 const COVER = { pebble: [5, 5], tuft: [4, 3], cobble: [3, 2] } as const // cobble last, so the others stay put
 /** The smallest of each, and how much bigger the biggest is. A cobble is from a quarter to half a tile across. */
@@ -62,10 +59,10 @@ const bearing = new WeakMap<Face, { kind: keyof typeof COVER | null; color: stri
 function bears(face: Face) {
   let found = bearing.get(face)
   if (!found) {
-    const color = face.color ?? faceColor(face.kind, face.steepness)
+    const color = face.color ?? faceColor(face.kind, 0) // the grass itself stays green on a slope
     const { r, g, b } = new THREE.Color(color)
     const under = KINDS[face.kind]
-    const kind = face.bank || under === 'water' ? null : under === 'gravel' ? 'pebble' : under === 'rock' ? 'cobble' : g > r && g > b ? 'tuft' : null
+    const kind = under === 'water' ? null : under === 'gravel' ? 'pebble' : under === 'rock' ? 'cobble' : g > r && g > b ? 'tuft' : null
     bearing.set(face, (found = { kind, color }))
   }
   return found
@@ -129,6 +126,7 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
       const random = randomAt(tx + 7919, tz - 6151) // numbers of its own, apart from those of the slopes
       const tile = { x: tx, z: tz, w: 1, d: 1 }
       const floors = floorsIn(ground, tile)
+      const puddles = puddlesIn(ground, tile)
       const trees = (ground.spec.trees ?? []).filter((t) => t.x - PAST < tx + 1 && t.x + t.w + PAST > tx && t.z - PAST < tz + 1 && t.z + t.d + PAST > tz)
       for (const kind of Object.keys(COVER) as (keyof typeof COVER)[]) {
         const [across, down] = COVER[kind]
@@ -137,6 +135,8 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
           const [size, turn, shade] = [random(), random(), random()]
           const face = near.find((f) => holds(f, x, z))
           if (!face || bears(face).kind !== kind || floors.some((f) => on(f, x, z))) continue
+          if (kind === 'pebble' && puddles.some((p) => inPuddle(p, x, z))) continue
+          if (kind === 'tuft' && (shade * 97) % 1 < soilShare(face.steepness)) continue // where the soil shows instead
           if (kind === 'tuft' && turn > THINNED && trees.some((t) => underCrown(t, x, z))) continue
           const [least, more] = SIZES[kind]
           items.push({ kind, x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size: least + more * size, turn: turn * Math.PI * 2, shade, color: bears(face).color })

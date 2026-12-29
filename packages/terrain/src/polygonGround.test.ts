@@ -1,7 +1,10 @@
 // @vitest-environment node
+import * as THREE from 'three'
 import { polygonFrom, type Polygon } from './polygonGround'
 import type { Ground } from './ground'
+import { LEVEL_HEIGHT } from './terrain'
 import { buildGround } from './terrainMesh'
+import { faceColor } from './zones'
 
 const land = { x: 10, z: 20, w: 8, d: 8 }
 /** Rises 4 units to the east. The south-west half is a walkable field, the north-east half is water. */
@@ -99,63 +102,13 @@ test('ground of a kind of the map\'s own is drawn in its colour', () => {
   expect([own.color, pond.color]).toEqual(['#c82814', undefined])
 })
 
-/** Flat land: a street to the west, a grass plot in the middle, rocks to the east. */
-const plots: Polygon = {
-  vertices: [0, 2, 6, 8].flatMap((x): [number, number][] => [[x, 0], [x, 8]]),
-  triangles: [0, 2, 4].flatMap((a): [number, number, number][] => [[a, a + 1, a + 3], [a, a + 3, a + 2]]),
-  walkable: Array(6).fill(true),
-  zones: [3, 3, 1, 1, 4, 4],
-  heights: Array(8).fill(0),
-}
-/** In units: the plot by 1, the rocks by half that, the street not at all. */
-const raise = (kind: number) => (kind === 1 ? 1 : kind === 4 ? 0.5 : 0)
-
-test('raised ground climbs steeply from its edge, up to its own height', () => {
-  const ground = polygonFrom(land, plots, [], raise)
-  const at = (x: number) => ground.levelAt(x, 24) // 2 levels are 1 unit
-  expect(at(11)).toBeCloseTo(0) // the street
-  expect(at(12.5)).toBeCloseTo(1.5) // 1.5 up for 1 along
-  expect(at(13.5)).toBeCloseTo(2)
-  expect(at(14)).toBeCloseTo(2)
-  expect(at(15.75)).toBeCloseTo(1.75) // down to the rocks, which stand half as high
-  expect(at(17)).toBeCloseTo(1)
-  expect(ground.kerbAt(14, 24)).toBeCloseTo(2)
-  expect(ground.kerbAt(11, 24)).toBe(0)
-})
-
-test('the triangles by a raised edge are cut small enough to show it, with no gaps between them', () => {
-  const { faces } = polygonFrom(land, plots, [], raise)
-  const edges = new Map<string, { count: number; long: number; x: number; z: number }>()
-  for (const { points } of faces) {
-    points.forEach((p, i) => {
-      const q = points[(i + 1) % 3]
-      const key = [p, q].map((v) => v.join()).sort().join(' ')
-      const found = edges.get(key) ?? { count: 0, long: Math.hypot(p[0] - q[0], p[1] - q[1]), x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2 }
-      edges.set(key, { ...found, count: found.count + 1 })
-    })
-  }
-  const all = [...edges.values()]
-  const onBorder = (e: { x: number; z: number }) => e.x === 10 || e.x === 18 || e.z === 20 || e.z === 28
-  expect(all.filter((e) => !onBorder(e) && e.count !== 2)).toEqual([])
-  expect(all.filter((e) => (Math.abs(e.x - 12) < 0.5 || Math.abs(e.x - 16) < 0.5) && e.long > 1.5)).toEqual([])
-  expect(polygonFrom(land, plots).faces).toHaveLength(6) // left alone when nothing is raised
-})
-
-test('the climb is a bank of its own, cut off cleanly where it reaches the top', () => {
-  const banks = polygonFrom(land, plots, [], raise).faces.filter((f) => f.bank)
-  const size = banks.reduce((sum, { points: [[ax, az], [bx, bz], [cx, cz]] }) => sum + Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2, 0)
-  expect(size).toBeCloseTo(8 * (1 / 1.5 + 0.5 / 1.5)) // along the street, and down to the rocks
-  for (const { points } of banks) for (const [x] of points) expect((x > 11.99 && x < 12.67) || (x > 15.66 && x < 16.01)).toBe(true)
-})
-
-test('a bank is drawn as bare earth, not as what grows above it', () => {
-  const colour = (bank: boolean) => {
-    const faces = [{ points: [[0, 0], [1, 0], [0, 1]], kind: 1, steepness: 0, bank }]
+test('soil shows through on a bank, half as much as it is steep', () => {
+  const colour = (rise: number) => {
+    const levels = [0, rise / LEVEL_HEIGHT, 0]
+    const faces = [{ points: [[0, 0], [1, 0], [0, 1]], kind: 0, steepness: rise, bank: rise > 0, levels }]
     const ground = { heightAt: () => 0, spec: { faces, faceCuts: 1, bounds: { x: 0, z: 0, w: 1, d: 1 } } } as unknown as Ground
     const colors = buildGround(ground, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('color')
-    return [colors.getX(0), colors.getY(0)]
+    return new THREE.Color().fromBufferAttribute(colors as THREE.BufferAttribute, 0).getHexString()
   }
-  const [grass, earth] = [colour(false), colour(true)]
-  expect(grass[1]).toBeGreaterThan(grass[0]) // green
-  expect(earth[0]).toBeGreaterThan(earth[1]) // brown
+  expect([0, 0.5, 2, 5].map((rise) => `#${colour(rise)}`)).toEqual([0, 0.5, 2, 2].map((rise) => faceColor(0, rise)))
 })

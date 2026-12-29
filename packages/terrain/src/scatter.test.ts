@@ -197,9 +197,14 @@ test('fallen leaves lie flat under the trees, and only there', () => {
   expect(key(halves)).toEqual(key(leaves))
 })
 
-test('no grass grows on a bank', () => {
-  const faces = fields.spec.faces!.map((f) => ({ ...f, bank: true }))
-  expect(scatterDetail({ heightAt: () => 0, spec: { ...fields.spec, faces } } as unknown as Ground, whole)).toEqual([])
+test('grass grows on a bank too, thinner the steeper it is, and none on bare soil', () => {
+  const tufts = (steepness: number) => {
+    const faces = fields.spec.faces!.map((f) => ({ ...f, bank: true, steepness }))
+    return scatterDetail({ heightAt: () => 0, spec: { ...fields.spec, faces } } as unknown as Ground, whole).filter((i) => i.kind === 'tuft').length
+  }
+  expect(tufts(0)).toBeGreaterThan(0)
+  expect(tufts(0.5) / tufts(0)).toBeCloseTo(0.75, 1)
+  expect(tufts(2)).toBe(0)
 })
 
 test('the grass is thin under a tree, so that the leaves show', () => {

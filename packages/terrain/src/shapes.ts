@@ -75,6 +75,28 @@ export function contains(region: Region, x: number, z: number): boolean {
   return inside
 }
 
+/** `contains` for a region that is asked about often: it looks only at the edges of the place's row. */
+export function insideOf(region: Region): (x: number, z: number) => boolean {
+  const rows = new Map<number, [Point, Point][]>()
+  for (const ring of region) {
+    ring.forEach((a, n) => {
+      const b = ring[(n + 1) % ring.length]
+      for (let j = Math.floor(Math.min(a[1], b[1])); j <= Math.floor(Math.max(a[1], b[1])); j++) {
+        const row = rows.get(j)
+        if (row) row.push([a, b])
+        else rows.set(j, [[a, b]])
+      }
+    })
+  }
+  return (x, z) => {
+    let odd = false
+    for (const [[ax, az], [bx, bz]] of rows.get(Math.floor(z)) ?? []) {
+      if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) odd = !odd
+    }
+    return odd
+  }
+}
+
 /** A region grown by `by` tiles, or shrunk when it is below zero. The corners it grows round are rounded. */
 export function offset(region: Region, by: number): Region {
   const clipper = new ClipperLib.ClipperOffset(2, 0.02 * SCALE) // arcs are kept within a fiftieth of a tile

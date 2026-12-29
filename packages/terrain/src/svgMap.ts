@@ -1,7 +1,10 @@
 /**
  * A map saved as SVG, in three layers: the zoning (Z), where one can walk (E), and the contour lines (C).
+ * A contour line with `data-elevation-strict` is an upright step instead of part of a slope, and one with
+ * `data-bevel` gives heights over the bare ground (see bevel.ts).
  * Places are written in tiles from the north-west corner of the walkable box, so the padding is below 0.
  */
+import type { Bevel } from './bevel'
 import { STEP, type Contours, type Line } from './contours'
 import type { Color } from './gif'
 import { KIND_COLORS, KINDS, type Zone } from './kinds'
@@ -47,7 +50,8 @@ export function writeSvg({ frame: { w, d, margin }, zones, explorable, contours 
     `<path data-explorable="1" fill="#ffffff" fill-rule="evenodd" d="${region(explorable)}"/>`,
     `</g>`,
     `<g id="contour" fill="none" stroke-width="0.15" data-base="${number(contours.base)}">`,
-    ...contours.lines.map((line) => `<path data-height="${number(line.height)}" stroke="${shade(line.height)}" d="${path(line.points, line.closed)}"/>`),
+    ...contours.lines.map((line) => `<path data-height="${number(line.height)}"${line.strict ? ' data-elevation-strict="true"' : ''} stroke="${shade(line.height)}" d="${path(line.points, line.closed)}"/>`),
+    ...(contours.bevels ?? []).map((bevel) => `<path data-bevel="${escaped(bevel.name)}" data-height="${number(bevel.height)}"${bevel.strict ? ' data-elevation-strict="true"' : ''} stroke="${bevel.strict ? '#c2410c' : '#f59e0b'}" d="${region(bevel.region)}"/>`),
     `</g>`,
     `</svg>`,
     '',
@@ -100,8 +104,15 @@ export function readSvg(text: string): { map: VectorMap; own: Zone[] } {
   const white = layer('explorable').paths.find((tag) => attribute(tag, 'data-explorable'))
   const explorable = white ? subpaths(attribute(white, 'd') ?? '', frame.margin).map((s) => s.points) : []
   const contour = layer('contour')
-  const lines: Line[] = contour.paths.flatMap((tag) => subpaths(attribute(tag, 'd') ?? '', frame.margin).map((s) => ({ height: needed(tag, 'data-height'), ...s })))
-  return { map: { frame, zones, explorable, contours: { base: needed(contour.head, 'data-base'), lines } }, own }
+  const strict = (tag: string) => attribute(tag, 'data-elevation-strict') === 'true'
+  const lines: Line[] = contour.paths.flatMap((tag) =>
+    attribute(tag, 'data-bevel') !== null ? [] : subpaths(attribute(tag, 'd') ?? '', frame.margin).map((s) => ({ height: needed(tag, 'data-height'), ...s, ...(strict(tag) && { strict: true }) })),
+  )
+  const bevels: Bevel[] = contour.paths.flatMap((tag) => {
+    const name = attribute(tag, 'data-bevel')
+    return name === null ? [] : [{ name, height: needed(tag, 'data-height'), strict: strict(tag), region: subpaths(attribute(tag, 'd') ?? '', frame.margin).map((s) => s.points) }]
+  })
+  return { map: { frame, zones, explorable, contours: { base: needed(contour.head, 'data-base'), lines, ...(bevels.length && { bevels }) } }, own }
 }
 
 /** The size, in corners, of the height grid of a map. */

@@ -5,15 +5,26 @@
 import type { Color } from './gif'
 import { GROUND_COLORS, PIXELS, shoresOf } from './groundMap'
 import type { Rect } from './grid'
-import { kerbsOf, type Corner } from './kerbs'
 import { edgeOf, LEVEL_HEIGHT, mix, smoothstep } from './terrain'
 import type { Mesh } from './vectorize'
 import { faceColor, KINDS } from './zones'
 
 /** What the game needs of a saved polygon. Vertices are in tiles from the land's north-west corner, and heights in units. */
-export type Polygon = Mesh & { heights: number[]; palette?: Color[] }
-/** One triangle, for drawing. `steepness` is rise over run, and `color` is given for a kind of the map's own. */
-export type Face = { points: [number, number][]; kind: number; steepness: number; color?: string; bank?: boolean }
+export type Polygon = Mesh & {
+  heights: number[]
+  /** How much of each height is a bevel's, standing over the bare ground. */
+  raised?: number[]
+  /** For each triangle, whether it is the side of a bevel. */
+  banks?: boolean[]
+  palette?: Color[]
+}
+type Corner = [number, number]
+/**
+ * One triangle, for drawing. `steepness` is rise over run, and `color` is given for a kind of the map's own. A
+ * `bank` is the side of raised ground, and a `wall` an upright one, seen as a line from above. `levels` are the
+ * heights of the points, which the place alone does not tell where ground steps up.
+ */
+export type Face = { points: Corner[]; kind: number; steepness: number; color?: string; bank?: boolean; wall?: boolean; levels?: number[] }
 
 // Around a flat place the ground comes back to its own height over at least EASE tiles, and over RAMP tiles
 // for every level between the two, so that a steep slope can still be walked up
@@ -25,10 +36,8 @@ const DEPTH = 0.4 // levels of water over the bed, where that is higher than the
 
 export function polygonFrom(
   land: Rect,
-  { vertices, triangles, walkable, zones, heights, palette }: Polygon,
+  { vertices, triangles, walkable, zones, heights, raised, banks: sloped, palette }: Polygon,
   flat: Rect[] = [],
-  /** How high each kind of ground stands over the bare ground, in units. Left out, none does. */
-  raise?: (kind: number) => number,
 ) {
   const [wide, deep] = [0, 1].map((k) => vertices.reduce((most, v) => Math.max(most, v[k]), 0))
   if (wide !== land.w || deep !== land.d) throw new Error(`The polygon is ${wide} x ${deep}, expected ${land.w} x ${land.d}`)
@@ -88,11 +97,13 @@ export function polygonFrom(
   }
 
   const corners = triangles.map((t) => t.map((v): Corner => [land.x + vertices[v][0], land.z + vertices[v][1]]))
-  const stands = raise && triangles.map((_, n) => raise(zones[n]))
-  const kerbs = stands && kerbsOf(corners, stands)
-  /** How much of the height at a place is the raise, in levels. */
-  const kerbAt = (x: number, z: number) => (kerbs ? kerbs.at(x, z, stands![find(x, z).n]) / LEVEL_HEIGHT : 0)
-  const levelAt = (x: number, z: number) => bareAt(x, z) + kerbAt(x, z)
+  /** How much of the height at a place is a bevel's, in levels. */
+  const kerbAt = (x: number, z: number) => {
+    if (!raised) return 0
+    const { n, weights } = find(x, z)
+    return triangles[n].reduce((sum, v, k) => sum + raised[v] * weights[k], 0) / LEVEL_HEIGHT
+  }
+  const levelAt = bareAt
 
   // the shores are worked out from a zoning image, made here from the triangles
   const [width, height] = [land.w * PIXELS, land.d * PIXELS]
@@ -124,6 +135,28 @@ export function polygonFrom(
     return shores.waterDistanceAt(x, z) > 0 ? Math.max(levelAt(x, z) + DEPTH, surface) : surface
   }
 
+  /** Upright faces where two triangles meet at different heights, in the kind of the higher ground. */
+  function walls(): Face[] {
+    const found: Face[] = []
+    const sides = new Map<string, { n: number; a: number; b: number }>()
+    triangles.forEach((t, n) => t.forEach((a, i) => {
+      const b = t[(i + 1) % 3]
+      const other = sides.get(`${vertices[b]} ${vertices[a]}`) // it runs the other way round there
+      if (!other) return void sides.set(`${vertices[a]} ${vertices[b]}`, { n, a, b })
+      const [here, there] = [[a, b], [other.b, other.a]].map((side) => side.map((v) => heights[v] / LEVEL_HEIGHT))
+      if (Math.max(Math.abs(here[0] - there[0]), Math.abs(here[1] - there[1])) < 0.03) return
+      const above = here[0] + here[1] > there[0] + there[1]
+      // seen from the lower ground, along the higher triangle's side
+      const [p, q] = (above ? [a, b] : [other.a, other.b]).map((v): Corner => [land.x + vertices[v][0], land.z + vertices[v][1]])
+      const [top, foot] = above ? [here, there] : [[there[1], there[0]], [here[1], here[0]]]
+      const kind = zones[above ? n : other.n]
+      const own = kind >= KINDS.length && palette ? { color: faceColor(kind, 0, palette) } : {}
+      const face = { kind, steepness: Infinity, bank: true, wall: true, ...own }
+      found.push({ ...face, points: [p, p, q], levels: [top[0], foot[0], foot[1]] }, { ...face, points: [p, q, q], levels: [top[0], foot[1], top[1]] })
+    }))
+    return found
+  }
+
   const faces: Face[] = triangles.flatMap((t, n) => {
     const points = corners[n]
     const [[ax, az], [bx, bz], [cx, cz]] = points
@@ -133,8 +166,11 @@ export function polygonFrom(
     const down = ((bx - ax) * (ch - ah) - (cx - ax) * (bh - ah)) / det
     const own = zones[n] >= KINDS.length && palette ? { color: faceColor(zones[n], 0, palette) } : {}
     const face = { kind: zones[n], steepness: Math.hypot(across, down), ...own }
-    return kerbs ? kerbs.pieces(points, stands![n]).map((piece) => ({ ...face, ...piece })) : [{ points, ...face }]
+    if (!raised) return [{ points, ...face }]
+    const bank = sloped?.[n]
+    return [{ points, ...face, levels: [ah, bh, ch].map((h) => h / LEVEL_HEIGHT), ...(bank && { bank }) }]
   })
+  if (raised) faces.push(...walls())
 
   return { ...shores, levelAt, kerbAt, waterLevelAt, walkableAt: (x: number, z: number) => walkable[find(x, z).n], faces }
 }

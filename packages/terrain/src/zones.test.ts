@@ -1,6 +1,6 @@
 import { decodeGif, type Image } from './gif'
 import { blankMask, stroke } from './pathMask'
-import { faceColor, KINDS, KIND_COLORS, palette, SLOPE_SHADES, zonesFrom, zonesFromImage, zonesFromZoning, zonesToGif } from './zones'
+import { faceColor, KINDS, KIND_COLORS, palette, zonesFrom, zonesFromImage, zonesFromZoning, zonesToGif } from './zones'
 
 const image = (width: number, height: number, colour: (x: number) => number[]): Image => ({
   width,
@@ -36,12 +36,16 @@ test("it starts from the game's zoning map: sand and water stay, and grass is le
   expect([...zonesFromZoning(zoning).pixels]).toEqual([0, sand, KINDS.indexOf('water')])
 })
 
-test('auto ground is coloured by the steepness chart, and painted ground is not', () => {
-  const hex = (colour: number) => `#${colour.toString(16).padStart(6, '0')}`
-  const flat = faceColor(0, 0.05)
-  expect(flat).toBe(faceColor(KINDS.indexOf('grass'), 3))
-  expect([0.2, 0.6, 1, 3].map((s) => faceColor(0, s))).toEqual(SLOPE_SHADES.map(hex))
-  expect(faceColor(sand, 3)).toBe(faceColor(sand, 0))
+test('the steeper the ground, the more soil shows, and nothing else from 200% up', () => {
+  const parts = (colour: string) => [1, 3, 5].map((k) => parseInt(colour.slice(k, k + 2), 16))
+  for (const kind of [0, sand, KINDS.indexOf('rock')]) {
+    const [flat, half, steep] = [0, 1, 2].map((s) => parts(faceColor(kind, s)))
+    half.forEach((v, k) => expect(Math.abs(v - (flat[k] + steep[k]) / 2)).toBeLessThanOrEqual(0.5))
+    expect(parts(faceColor(kind, 5))).toEqual(steep)
+  }
+  expect(faceColor(sand, 2)).toBe(faceColor(0, 2)) // the same soil everywhere
+  expect(faceColor(KINDS.indexOf('rock'), 2)).not.toBe(faceColor(0, 2)) // but dark rock on rocky ground
+  expect(faceColor(KINDS.indexOf('water'), 2)).toBe(faceColor(KINDS.indexOf('water'), 0))
 })
 
 const lava = { name: 'lava', color: [200, 40, 20] as [number, number, number] }
@@ -52,7 +56,7 @@ test('a map can have kinds of ground of its own, saved in the zoning with their 
   const zones = blankMask(2, 1)
   zones.pixels.set([KINDS.length, sand])
   expect([...zonesFromImage(decodeGif(zonesToGif(zones, colors)), zones, colors)!.pixels]).toEqual([KINDS.length, sand])
-  expect(faceColor(KINDS.length, 2, colors)).toBe('#c82814')
+  expect(faceColor(KINDS.length, 0, colors)).toBe('#c82814')
 })
 
 test('a kind of its own needs a name and a colour that no other has', () => {

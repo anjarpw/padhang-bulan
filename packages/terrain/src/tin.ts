@@ -5,11 +5,12 @@
  */
 import Constrainautor from '@kninnug/constrainautor'
 import Delaunator from 'delaunator'
+import { distanceTo } from './bevel'
 import type { Contours } from './contours'
 import { CHUNK } from './grid'
 import { heightAt, type Heights } from './heights'
 import { simplify } from './paths'
-import type { Point, Region } from './shapes'
+import { insideOf, type Point } from './shapes'
 import type { VectorMap } from './svgMap'
 import type { Mesh } from './vectorize'
 import { KINDS } from './zones'
@@ -121,28 +122,6 @@ function clearOf(points: Point[], edges: { from: number; to: number }[]): (at: P
     })
 }
 
-/** Whether a place is inside the region, looking only at the edges of its row. */
-function inside(region: Region): (x: number, z: number) => boolean {
-  const rows = new Map<number, [Point, Point][]>()
-  for (const ring of region) {
-    ring.forEach((a, n) => {
-      const b = ring[(n + 1) % ring.length]
-      for (let j = Math.floor(Math.min(a[1], b[1])); j <= Math.floor(Math.max(a[1], b[1])); j++) {
-        const row = rows.get(j)
-        if (row) row.push([a, b])
-        else rows.set(j, [[a, b]])
-      }
-    })
-  }
-  return (x, z) => {
-    let odd = false
-    for (const [[ax, az], [bx, bz]] of rows.get(Math.floor(z)) ?? []) {
-      if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) odd = !odd
-    }
-    return odd
-  }
-}
-
 export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, contours: Contours, heights: Heights): Mesh {
   const [wide, deep] = [(heights.width - 1) / 2, (heights.height - 1) / 2]
   const segments: Segment[] = []
@@ -151,6 +130,18 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
   }
   for (const region of [map.explorable, ...map.zones.values()]) for (const ring of region) path(simplify(ring, true, 0.08), true, true)
   for (const line of contours.lines) path(simplify(line.points, line.closed, 0.1), line.closed, false)
+  // a bevel begins at the outline of a zone, which is there already: a second line a hair off it would leave slivers
+  const outlined = distanceTo(contours.bevels ? segments.filter((s) => s.outline).map(({ a, b }) => [a, b]) : [])
+  for (const { region } of contours.bevels ?? []) {
+    for (const ring of region) {
+      const line = simplify(ring, true, 0.05)
+      line.forEach((a, i) => {
+        const b = line[(i + 1) % line.length]
+        const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        if (![a, middle, b].every((p) => outlined(p) < 0.11)) segments.push({ a, b, outline: false })
+      })
+    }
+  }
   // the sides of the blocks the game loads, so that no triangle is wider than one; cut short to be quick to cross
   const straight = (from: Point, to: Point) => {
     const pieces = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 2.5)
@@ -173,7 +164,7 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
   // surface would lie under the bed
   const water = map.zones.get(KINDS.indexOf('water'))
   if (water) {
-    const wet = inside(water)
+    const wet = insideOf(water)
     for (let x = 1; x < wide; x += 2) {
       for (let z = 1; z < deep; z += 2) {
         if ([[0, 0], [-0.6, 0], [0.6, 0], [0, -0.6], [0, 0.6]].every(([dx, dz]) => wet(x + dx, z + dz)) && clear([x, z])) points.push([x, z])
@@ -219,8 +210,8 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
 
   // each triangle is asked for itself: where rounding left a path unmade, only the triangles on it can be wrong
   const { triangles } = delaunay
-  const walk = inside(map.explorable)
-  const zones = [...map.zones].map(([kind, region]) => ({ kind, holds: inside(region) }))
+  const walk = insideOf(map.explorable)
+  const zones = [...map.zones].map(([kind, region]) => ({ kind, holds: insideOf(region) }))
 
   const made: Mesh = { vertices: points, triangles: [], walkable: [], zones: [] }
   for (let t = 0; t < triangles.length; t += 3) {

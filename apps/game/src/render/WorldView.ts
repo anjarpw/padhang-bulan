@@ -7,6 +7,8 @@ import { cameraDistance, cameraOffset, GAME_CAMERA, viewHeightFor, type CameraSe
 import { loadModel, MODELED } from './assets'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
+import { Mirror } from './Mirror'
+import { buildPuddles, puddlesIn } from '@padhang/terrain/puddles'
 import { buildDetail, scatterDetail } from '@padhang/terrain/scatter'
 import { buildGround, buildWater, contourPoints, DETAIL } from '@padhang/terrain/terrainMesh'
 
@@ -22,7 +24,7 @@ const NAMED = new Set(['house', 'deck', 'cave', 'bed', 'table', 'stove', 'rug'])
 const INSET = { size: 0.3, margin: 16 }
 
 /** Ground is built the first time it is needed. */
-type Chunk = { area: Rect; ground: THREE.Mesh | null; water: THREE.Mesh | null; detail: THREE.InstancedMesh[] | null }
+type Chunk = { area: Rect; ground: THREE.Mesh | null; water: THREE.Mesh | null; puddles: THREE.Mesh | null; detail: THREE.InstancedMesh[] | null }
 type Point = { x: number; y: number; z: number }
 type Item = { data: PlacedObject; model: THREE.Group | null; ghost: THREE.LineSegments | null; visible: boolean }
 const GHOST = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1))
@@ -53,6 +55,8 @@ export class WorldView {
   private far = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x55607a })
   private water = new THREE.MeshLambertMaterial({ color: 0x4a9fc0, transparent: true, opacity: 0.82 })
   private farWater = new THREE.MeshLambertMaterial({ color: 0x1d3a5c })
+  private mirror = new Mirror()
+  private puddled = true // whether a puddle was in sight in the last picture
   private overlay = new THREE.Group()
   /** The corners of the ground's triangles, a debug aid. */
   private vertices = new THREE.PointsMaterial({ color: 0x10182c, sizeAttenuation: false, depthTest: false, transparent: true })
@@ -126,6 +130,7 @@ export class WorldView {
     for (const c of this.chunks) {
       c.ground?.geometry.dispose()
       c.water?.geometry.dispose()
+      c.puddles?.geometry.dispose()
       for (const mesh of c.detail ?? []) mesh.dispose()
     }
     for (const i of this.items) if (i.model) disposeObject(i.model)
@@ -138,7 +143,7 @@ export class WorldView {
     for (let x = land.x; x < land.x + land.w; x += CHUNK) {
       for (let z = land.z; z < land.z + land.d; z += CHUNK) {
         const area = { x, z, w: Math.min(CHUNK, land.x + land.w - x), d: Math.min(CHUNK, land.z + land.d - z) }
-        this.chunks.push({ area, ground: null, water: null, detail: null })
+        this.chunks.push({ area, ground: null, water: null, puddles: null, detail: null })
       }
     }
     this.items = region.objects.map((data) => ({ data, model: null, ghost: null, visible: false }))
@@ -207,6 +212,7 @@ export class WorldView {
     this.observer.disconnect()
     this.closed = true
     this.hero.dispose()
+    this.mirror.dispose()
     this.renderer.dispose()
     this.host.replaceChildren()
   }
@@ -223,6 +229,11 @@ export class WorldView {
       c.water = new THREE.Mesh(surface, this.water)
       c.water.receiveShadow = true
       this.world.add(c.water)
+    }
+    const puddles = buildPuddles(puddlesIn(this.region, c.area))
+    if (puddles) {
+      this.world.add((c.puddles = new THREE.Mesh(puddles, this.mirror.material)))
+      c.puddles.onBeforeRender = () => { this.puddled = true }
     }
   }
 
@@ -410,10 +421,15 @@ export class WorldView {
       const loaded = overlaps(c.area, area)
       c.ground.visible = loaded || debug
       c.ground.material = loaded ? this.near : this.far
+      if (c.puddles) c.puddles.visible = loaded && !debug
       if (c.water) {
         c.water.visible = c.ground.visible
         c.water.material = loaded ? this.water : this.farWater
       }
+    }
+    if (camera === this.gameCamera && this.puddled) {
+      this.puddled = false // until one is drawn again
+      this.mirror.draw(this.renderer, this.scene, this.gameCamera, this.shown.y, w, h, this.last / 1000)
     }
     this.renderer.setViewport(x, y, w, h)
     this.renderer.setScissor(x, y, w, h)

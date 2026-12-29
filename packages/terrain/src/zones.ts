@@ -45,11 +45,27 @@ export function zonesFromZoning(zoning: Image): Mask {
   return zones
 }
 
-const hex = (colour: number) => `#${colour.toString(16).padStart(6, '0')}`
-const rgb = ([r, g, b]: Color) => hex((r << 16) | (g << 8) | b)
+const SOIL: Color = [0x4a, 0x31, 0x1e] // dark brown
+const DARK_ROCK: Color = [0x3b, 0x3a, 0x3d]
+const BARE = 2 // rise over run from which nothing but soil shows
 
+/** How much of the soil shows through on a slope: none on flat ground, and nothing else from 200% up. */
+export const soilShare = (steepness: number) => Math.min(1, steepness / BARE)
+
+/** The colour of a kind of ground on a slope: its own, mixed with the soil under it, or with dark rock on rocky ground. */
+export function onSlope(base: string, kind: number, steepness: number): string {
+  if (KINDS[kind] === 'water') return base
+  const under = KINDS[kind] === 'rock' ? DARK_ROCK : SOIL
+  const x = soilShare(steepness)
+  return `#${under.map((soil, k) => {
+    const own = parseInt(base.slice(1 + k * 2, 3 + k * 2), 16)
+    return Math.round(own * (1 - x) + soil * x).toString(16).padStart(2, '0')
+  }).join('')}`
+}
+
+const rgb = (color: Color) => `#${color.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+
+/** The colour of a triangle. Ground that isn't painted is grass. */
 export function faceColor(kind: number, steepness: number, colors: Color[] = KIND_COLORS): string {
-  if (kind) return rgb(colors[kind])
-  const steps = STEEPNESS.filter((from) => steepness >= from).length
-  return steps ? hex(SLOPE_SHADES[steps - 1]) : rgb(KIND_COLORS[KINDS.indexOf('grass')])
+  return onSlope(rgb(kind ? colors[kind] : KIND_COLORS[KINDS.indexOf('grass')]), kind, steepness)
 }

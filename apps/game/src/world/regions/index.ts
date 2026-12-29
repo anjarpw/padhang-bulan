@@ -6,6 +6,7 @@ import { decodeGif, type Image } from '@padhang/terrain/gif'
 import { polygonFromSvg } from '@padhang/terrain/loadSvg'
 import type { MapConfig, SourceFile } from '../../render/mapConfig'
 import type { RegionId } from '../layout'
+import type { Report } from '../loading'
 import type { Tile } from '@padhang/terrain/grid'
 import { Region, type RegionSpec } from '../map'
 import { bukit } from './bukit'
@@ -36,7 +37,7 @@ const built = new Map<RegionId, RegionSpec>()
 const ready = new Map<RegionId, Region>()
 
 /** Reads every area's images and maps. `read` gets a path under public/, such as maps/gua/zoning.gif. */
-export async function loadMaps(read: (path: string) => Promise<Uint8Array>): Promise<void> {
+export async function loadMaps(read: (path: string) => Promise<Uint8Array>, report: Report = () => {}): Promise<void> {
   await Promise.all((Object.keys(SPECS) as RegionId[]).map(async (id) => {
     const images = new Map<string, Image>()
     const load = async <T>({ path }: SourceFile, decode: (bytes: Uint8Array) => T): Promise<T> => {
@@ -57,10 +58,21 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>): Pro
     }
     await Promise.all(imagesOf(config).map(async (file) => void images.set(file.path, await load(file, decodeGif))))
     const { polygon } = config
-    const ground = polygon && (await load(polygon, (bytes) => polygonFromSvg(new TextDecoder().decode(bytes))))
+    let ground
+    if (polygon) {
+      const text = await load(polygon, (bytes) => new TextDecoder().decode(bytes))
+      await report({ stage: 'ground' })
+      try {
+        ground = polygonFromSvg(text)
+      } catch (e) {
+        throw new Error(`Could not load ${polygon.path}: ${e instanceof Error ? e.message : e}`, { cause: e })
+      }
+      await report({ stage: 'village' })
+    }
     built.set(id, buildSpec(SPECS[id], config, images, footprints, ground))
   }))
   ready.clear()
+  await report({ stage: 'paths' })
   // a drawing decides where one can be, so its ways out, the start there and the ways into it move onto its ground
   for (const id of Object.keys(SPECS) as RegionId[]) {
     if (!configs[id].polygon) continue

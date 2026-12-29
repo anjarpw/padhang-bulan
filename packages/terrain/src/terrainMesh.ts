@@ -4,7 +4,7 @@ import { PIXELS } from './groundMap'
 import type { Ground } from './ground'
 import type { Face } from './polygonGround'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
-import { faceColor, KINDS, SLOPE_SHADES, STEEPNESS } from './zones'
+import { faceColor, KINDS, onSlope, SLOPE_SHADES, STEEPNESS } from './zones'
 
 export { SLOPE_SHADES }
 
@@ -118,9 +118,8 @@ export function buildGround(ground: Ground, area: Rect): THREE.BufferGeometry {
 }
 
 const CUTS = 3 // each side of a face, unless the ground says otherwise
-/** The sides of raised ground. */
-const EARTH_BANK = new THREE.Color(0x8c6a40)
-const STONE_BANK = new THREE.Color(0x6a635a)
+const UPRIGHT = 4 // levels per tile that an upright face is lit as
+const BANK_RELIEF = 0.8 // a bank is lit gently, since its colour already tells how steep it is
 
 /**
  * Splits the triangles into blocks of `CHUNK` x `CHUNK` tiles, by where their middles are, and gives back those
@@ -176,17 +175,22 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
     }
     return found
   }
-  for (const { points, kind, color: own, bank } of within(area)) {
+  for (const { points, kind, color: own, bank, wall, levels } of within(area)) {
     const [a, b, c] = points
     /** The corner i steps towards b and j towards c, as x, level, z. */
     const at = (i: number, j: number): [number, number, number] => {
       const [px, pz] = [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i + (c[k] - a[k]) * j) / cuts)
-      return [px, ground.heightAt(px, pz), pz]
+      return [px, levels ? levels[0] + ((levels[1] - levels[0]) * i + (levels[2] - levels[0]) * j) / cuts : ground.heightAt(px, pz), pz]
     }
     const add = (...corners: [number, number, number][]) => {
       // a bank is flat from its foot to its top, and lit as such
       let tilt: [number, number] | undefined
-      if (bank) {
+      if (wall) {
+        const [[ax, , az], [bx, , bz]] = [a, b, c].map(([x, z]) => [x, 0, z]).filter(([x, , z], n, all) => n === all.findIndex((o) => o[0] === x && o[2] === z))
+        const long = Math.hypot(bx - ax, bz - az)
+        // lit as if it leaned back a little, or it would be black from above
+        tilt = [((az - bz) / long) * UPRIGHT, ((bx - ax) / long) * UPRIGHT]
+      } else if (bank) {
         const [[ax, ah, az], [bx, bh, bz], [cx, ch, cz]] = corners
         const det = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
         tilt = [((bh - ah) * (cz - az) - (ch - ah) * (bz - az)) / det, ((bx - ax) * (ch - ah) - (cx - ax) * (bh - ah)) / det]
@@ -194,9 +198,12 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
       for (const [x, level, z] of corners) {
         const [dx, dz] = tilt ?? slopeAt(x, z)
         if (KINDS[kind] === 'water') color.copy(RIVERBED)
-        else if (bank) color.copy(KINDS[kind] === 'rock' ? STONE_BANK : EARTH_BANK)
-        else color.set(own ?? faceColor(kind, Math.hypot(dx, dz) * LEVEL_HEIGHT))
-        normal.set(-dx * LEVEL_HEIGHT * RELIEF, 1, -dz * LEVEL_HEIGHT * RELIEF).normalize()
+        else {
+          const steepness = wall ? Infinity : Math.hypot(dx, dz) * LEVEL_HEIGHT
+          color.set(own ? onSlope(own, kind, steepness) : faceColor(kind, steepness))
+        }
+        const relief = LEVEL_HEIGHT * (bank && !wall ? BANK_RELIEF : RELIEF)
+        normal.set(-dx * relief, 1, -dz * relief).normalize()
         positions.push(x, level * LEVEL_HEIGHT, z)
         normals.push(normal.x, normal.y, normal.z)
         colors.push(color.r, color.g, color.b)

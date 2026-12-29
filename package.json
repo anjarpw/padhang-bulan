@@ -16,6 +16,7 @@
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "make:bagus": "npm run make:bagus -w @padhang/game --",
+    "make:bevel": "npm run make:bevel -w @padhang/game --",
     "make:houses": "npm run make:houses -w @padhang/game --",
     "make:plans": "npm run make:plans -w @padhang/game --",
     "make:trees": "npm run make:trees -w @padhang/game --"

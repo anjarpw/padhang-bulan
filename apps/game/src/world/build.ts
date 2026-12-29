@@ -2,7 +2,6 @@
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import { crossings } from './drawn'
 import { TREES, type Footprint } from './areas'
-import { KINDS } from '@padhang/terrain/zones'
 import { fenceObjects } from './fence'
 import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
@@ -218,9 +217,7 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
       base: config.base,
     })
   }
-  const { kerbs } = config
-  const raise = kerbs && ((kind: number) => (kind >= KINDS.length ? kerbs.own : KINDS[kind] === 'grass' ? kerbs.grass : KINDS[kind] === 'rock' ? kerbs.rock : 0))
-  const made = polygon && polygonFrom(land, polygon, [], raise)
+  const made = polygon && polygonFrom(land, polygon)
   const ground = made ?? painted()
   // a polygon's ground is left as it was drawn, roads and all: a house fits itself to it
   if (made) houses = houses.map((h) => stood(h, made.levelAt, footprints[h.model!]))

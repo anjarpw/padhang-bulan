@@ -1,6 +1,7 @@
 /** Talks to the dev server, which reads and writes the game's map folders. */
 import type { BlockOptions, Blocks } from '@padhang/terrain/blocks'
-import { heightsFromContours, traceContours } from '@padhang/terrain/contours'
+import { makeBevels } from '@padhang/terrain/bevel'
+import { heightsFromContours, keepStrict, traceContours } from '@padhang/terrain/contours'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { flatHeights, heightsFromImage, type Heights } from '@padhang/terrain/heights'
@@ -84,7 +85,7 @@ export async function loadArea(name: string): Promise<Area> {
  * are then taken from the lines, so that what is on screen is what was saved.
  */
 export async function saveMap(name: string, area: Area, shaped: boolean): Promise<void> {
-  const contours = shaped ? traceContours(area.heights) : area.map.contours
+  const contours = shaped ? keepStrict(traceContours(area.heights), area.map.contours) : area.map.contours
   await post(`/api/areas/${name}/map`, { svg: writeSvg({ ...area.map, contours }, area.own) })
   area.map.contours = contours
   if (shaped) area.heights.units.set(heightsFromContours(contours, area.heights.width, area.heights.height).units)
@@ -94,7 +95,9 @@ export async function saveMap(name: string, area: Area, shaped: boolean): Promis
 export async function resizeArea(name: string, area: Area, size: MapSize): Promise<void> {
   const to = frameOf(size)
   const { zones, explorable, heights } = reframed({ ...area.map, heights: area.heights }, area.frame, to)
-  const map: VectorMap = { frame: to, zones, explorable, contours: traceContours(heights) }
+  const map: VectorMap = { frame: to, zones, explorable, contours: keepStrict(traceContours(heights), { ...area.map.contours, bevels: undefined }) }
+  // the outlines were cut to the new size, so the bevels are drawn again
+  if (area.map.contours.bevels) map.contours.bevels = makeBevels(map)
   await post(`/api/areas/${name}/size`, { size, svg: writeSvg(map, area.own) })
 }
 

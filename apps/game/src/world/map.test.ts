@@ -240,9 +240,9 @@ test('the village knows where its houses stand, so that no grass grows there', (
   expect(desa.spec.built).toEqual(houses.map((h) => h.outline!.base))
 })
 
-test('the plots that the houses stand on are raised half a unit, and the streets are not', () => {
+test('the plots that the houses stand on are raised by a kerb and a slope, and the streets are not', () => {
   const houses = desa.objects.filter((o) => o.kind === 'house')
-  const raised = houses.filter((h) => Math.abs(desa.spec.kerb!(h.at!.x, h.at!.z) - 1) < 1e-6) // 1 level
+  const raised = houses.filter((h) => Math.abs(desa.spec.kerb!(h.at!.x, h.at!.z) - 1.2) < 1e-6) // 0.6 units
   expect(raised.length).toBeGreaterThan(houses.length * 0.8)
   expect(desa.spec.kerb!(desa.spec.start.x + 0.5, desa.spec.start.z + 0.5)).toBe(0)
 })

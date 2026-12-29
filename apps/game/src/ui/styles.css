@@ -72,3 +72,15 @@ header li { display: flex; justify-content: space-between; }
 .region { position: fixed; top: 12%; left: 50%; margin: 0; padding: 8px 26px; color: #f4ead2; background: var(--panel); border-radius: 10px; font: 700 1.5rem/1.3 Georgia, serif; pointer-events: none; animation: region 2.6s both; }
 @keyframes region { 0% { opacity: 0; translate: -50% 8px; } 15%, 70% { opacity: 1; translate: -50% 0; } 100% { opacity: 0; translate: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .fade { transition: none; } }
+
+.loading { display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; }
+.loading h1 { font-size: 2.2rem; }
+.loading p { margin: 0; font-size: 1.05rem; }
+.loading progress { width: min(360px, 100%); height: 10px; accent-color: #f2c14e; }
+.loading ol { width: min(360px, 100%); margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.loading li { display: grid; padding: 5px 0 5px 26px; position: relative; opacity: 0.45; }
+.loading li::before { content: '○'; position: absolute; left: 0; color: #f2c14e; }
+.loading li.done { opacity: 0.75; }
+.loading li.done::before { content: '✓'; }
+.loading li.now { opacity: 1; }
+.loading li.now::before { content: '●'; }

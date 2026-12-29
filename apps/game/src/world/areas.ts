@@ -60,7 +60,7 @@ export function areaConfigs(plans: Record<string, Plan>) {
   ]
 
   const configs: Record<RegionId, MapConfig> = {
-    desa: { name: 'desa', polygon: { path: 'maps/desa/map.svg', type: 'svg' }, saved: { path: 'maps/desa/config.json', type: 'json' }, Objects: [], bridge, kerbs: { grass: 0.5, rock: 0.5, own: 0.5 } },
+    desa: { name: 'desa', polygon: { path: 'maps/desa/map.svg', type: 'svg' }, saved: { path: 'maps/desa/config.json', type: 'json' }, Objects: [], bridge },
     hutan: { ...ground('hutan', true), Objects: forest },
     lembah: ground('lembah', true),
     bukit: { ...ground('bukit'), base: 12 }, // high enough that its greys start from 12 units

@@ -121,7 +121,7 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
     const palette = new Map<string, THREE.Color>()
     const colourOf = (n: number) => {
       const kind = mesh.zones[n]
-      const plain = faceColor(kind, kind ? 0 : steepnessAt(heights, middles[n][0], middles[n][1]), colors)
+      const plain = faceColor(kind, steepnessAt(heights, middles[n][0], middles[n][1]), colors)
       const shade = mesh.walkable[n] ? plain : darker(plain)
       const hex = latest.current.selected.has(kind) ? lit(shade) : shade
       let colour = palette.get(hex)

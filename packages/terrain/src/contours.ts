@@ -3,6 +3,7 @@
  * gives way to the next, with the higher ground on its left. Rebuilding gives every corner back its step, and
  * spreads the height evenly between the lines on either side, so it is never more than a step off.
  */
+import type { Bevel } from './bevel'
 import { simplify } from './paths'
 import type { Heights } from './heights'
 import type { Point } from './shapes'
@@ -10,10 +11,10 @@ import type { Point } from './shapes'
 export const STEP = 0.2
 const PER_TILE = 2 // corners of a height grid to a tile
 
-/** `height` is halfway between the two steps that the line parts. */
-export type Line = { height: number; points: Point[]; closed: boolean }
+/** `height` is halfway between the two steps that the line parts. A `strict` one is an upright step between flat ground. */
+export type Line = { height: number; points: Point[]; closed: boolean; strict?: boolean }
 /** `base` is the height of the step at the north-west corner, which the lines are counted from. */
-export type Contours = { base: number; lines: Line[] }
+export type Contours = { base: number; lines: Line[]; bevels?: Bevel[] }
 
 /**
  * The lines where a field of corner values passes `level`, in corner units, with the higher side on their left
@@ -95,7 +96,34 @@ export function traceContours({ width, height, units }: Heights): Contours {
   return { base: rounded(steps[0] * STEP), lines }
 }
 
-type Crossing = { at: number; line: number; turn: 1 | -1 }
+const ALIKE = 0.6 // tiles that a line may have moved by being traced from a grid
+
+/**
+ * Lines traced again, with what a grid of heights can't tell taken from those before: which are strict, and the
+ * bevels. A strict line that is still where it was keeps its exact place.
+ */
+export function keepStrict(traced: Contours, before: Contours): Contours {
+  const near = ([x, z]: Point, { points, closed }: Line) => points.some(([ax, az], n) => {
+    if (!closed && n === points.length - 1) return false
+    const [bx, bz] = points[(n + 1) % points.length]
+    const [dx, dz] = [bx - ax, bz - az]
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)))
+    return Math.hypot(x - ax - t * dx, z - az - t * dz) < ALIKE
+  })
+  const strict = before.lines.filter((line) => line.strict)
+  const lines = traced.lines.map((line) => {
+    for (const old of strict) {
+      if (Math.abs(old.height - line.height) > 1e-6) continue
+      const along = line.points.filter((p) => near(p, old)).length
+      if (along === line.points.length && old.points.every((p) => near(p, line))) return old
+      if (along > line.points.length / 2) return { ...line, strict: true }
+    }
+    return line
+  })
+  return { ...traced, lines, ...(before.bevels && { bevels: before.bevels }) }
+}
+
+type Crossing = { at: number; line: number; turn: 1 | -1; strict: boolean }
 
 /** `width` and `height` are of the grid of corners. */
 export function heightsFromContours({ base, lines }: Contours, width: number, height: number): Heights {
@@ -103,23 +131,23 @@ export function heightsFromContours({ base, lines }: Contours, width: number, he
   const rows: Crossing[][] = Array.from({ length: height }, () => [])
   const cols: Crossing[][] = Array.from({ length: width }, () => [])
   const NUDGE = 1e-5
-  const scan = (into: Crossing[][], k: 0 | 1, p: Point, q: Point, line: number, turn: 1 | -1) => {
+  const scan = (into: Crossing[][], k: 0 | 1, p: Point, q: Point, line: number, turn: 1 | -1, strict: boolean) => {
     const most = into.length - 1
     const [from, to] = [Math.min(p[k], q[k]) * PER_TILE, Math.max(p[k], q[k]) * PER_TILE]
     for (let n = Math.max(0, Math.floor(from)); n <= Math.min(most, Math.ceil(to)); n++) {
       const at = n === most ? n - NUDGE : n + NUDGE
       if (at < from || at >= to) continue
       const t = (at - p[k] * PER_TILE) / ((q[k] - p[k]) * PER_TILE)
-      into[n].push({ at: (p[1 - k] + (q[1 - k] - p[1 - k]) * t) * PER_TILE, line, turn })
+      into[n].push({ at: (p[1 - k] + (q[1 - k] - p[1 - k]) * t) * PER_TILE, line, turn, strict })
     }
   }
-  for (const { height: level, points, closed } of lines) {
+  for (const { height: level, points, closed, strict = false } of lines) {
     const line = Math.round(level / STEP - 0.5) // the step under it
     for (let n = 0; n + (closed ? 0 : 1) < points.length; n++) {
       const [p, q] = [points[n], points[(n + 1) % points.length]]
       // going east, a line that heads south has the higher ground beyond it
-      if (p[1] !== q[1]) scan(rows, 1, p, q, line, q[1] > p[1] ? 1 : -1)
-      if (p[0] !== q[0]) scan(cols, 0, p, q, line, q[0] < p[0] ? 1 : -1)
+      if (p[1] !== q[1]) scan(rows, 1, p, q, line, q[1] > p[1] ? 1 : -1, strict)
+      if (p[0] !== q[0]) scan(cols, 0, p, q, line, q[0] < p[0] ? 1 : -1, strict)
     }
   }
   for (const list of [...rows, ...cols]) list.sort((a, b) => a.at - b.at)
@@ -146,8 +174,9 @@ export function heightsFromContours({ base, lines }: Contours, width: number, he
     if (line === steps[at] - 1) under[at] = Math.min(under[at], far)
     else if (line === steps[at]) over[at] = Math.min(over[at], far)
   }
-  rows.forEach((list, j) => list.forEach(({ at, line }) => [Math.floor(at), Math.ceil(at)].forEach((i) => i >= 0 && i < width && note(i, j, Math.abs(i - at), line))))
-  cols.forEach((list, i) => list.forEach(({ at, line }) => [Math.floor(at), Math.ceil(at)].forEach((j) => j >= 0 && j < height && note(i, j, Math.abs(j - at), line))))
+  // the ground does not slope towards a strict line, so those are left out
+  rows.forEach((list, j) => list.forEach(({ at, line, strict }) => !strict && [Math.floor(at), Math.ceil(at)].forEach((i) => i >= 0 && i < width && note(i, j, Math.abs(i - at), line))))
+  cols.forEach((list, i) => list.forEach(({ at, line, strict }) => !strict && [Math.floor(at), Math.ceil(at)].forEach((j) => j >= 0 && j < height && note(i, j, Math.abs(j - at), line))))
 
   // the distances spread over corners of the same step
   for (const far of [under, over]) {
