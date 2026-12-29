@@ -1,0 +1,344 @@
+{
+  ".oxlintrc.json": {
+    "mtime": 1798161378.6296206,
+    "seen": 1798161902.780441,
+    "ast_hash": "1f0703525c59e961c2b7f20e78aa1cd4",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1798161669.9035738,
+    "seen": 1798161902.7804537,
+    "ast_hash": "a253642583a5dc22d649a92ffd12684b",
+    "semantic_hash": ""
+  },
+  "src/game/state.test.ts": {
+    "mtime": 1798161411.2111566,
+    "seen": 1798161902.7804563,
+    "ast_hash": "8d8b1763c88bea98d6b4060194e4cef0",
+    "semantic_hash": ""
+  },
+  "src/game/state.ts": {
+    "mtime": 1798161411.2130723,
+    "seen": 1798161902.780458,
+    "ast_hash": "033744c6908b4b88559b945b11c57696",
+    "semantic_hash": ""
+  },
+  "src/game/types.ts": {
+    "mtime": 1798161411.177068,
+    "seen": 1798161902.7804592,
+    "ast_hash": "2a53e6acda75dbf34e19f9cf992aea97",
+    "semantic_hash": ""
+  },
+  "src/main.tsx": {
+    "mtime": 1798161411.312444,
+    "seen": 1798161902.7804606,
+    "ast_hash": "aa7566c237fa13b55c08766cdc5f4abb",
+    "semantic_hash": ""
+  },
+  "src/render/Character.test.ts": {
+    "mtime": 1798161411.3458714,
+    "seen": 1798161902.7804618,
+    "ast_hash": "d3e1507d9bff08776621c5fbf6a4d130",
+    "semantic_hash": ""
+  },
+  "src/render/Character.ts": {
+    "mtime": 1798161411.3458714,
+    "seen": 1798161902.7804632,
+    "ast_hash": "a93fbf20d6dbdfe76d7613a311053f5e",
+    "semantic_hash": ""
+  },
+  "src/render/WorldView.ts": {
+    "mtime": 1798161411.342638,
+    "seen": 1798161902.7804644,
+    "ast_hash": "b8edad1812d3a1df3ab7046e08fe1b55",
+    "semantic_hash": ""
+  },
+  "src/render/assets.ts": {
+    "mtime": 1798161669.9035738,
+    "seen": 1798161902.7804658,
+    "ast_hash": "00fafc0f81d982e6b773ff97ca0ea8bd",
+    "semantic_hash": ""
+  },
+  "src/render/bagus.test.ts": {
+    "mtime": 1798161411.3507674,
+    "seen": 1798161902.780467,
+    "ast_hash": "b0c763a376242395fbe4b466893a7362",
+    "semantic_hash": ""
+  },
+  "src/render/camera.test.ts": {
+    "mtime": 1798161411.3582368,
+    "seen": 1798161902.7804682,
+    "ast_hash": "d1fa48b28b682b4db41241f26574a1d9",
+    "semantic_hash": ""
+  },
+  "src/render/camera.ts": {
+    "mtime": 1798161411.3507674,
+    "seen": 1798161902.7804697,
+    "ast_hash": "a5f4fdd0cc0b75610aa7e88b8b9d4d71",
+    "semantic_hash": ""
+  },
+  "src/render/models.ts": {
+    "mtime": 1798161411.3507674,
+    "seen": 1798161902.7804708,
+    "ast_hash": "6d7f875acae71d195ec5e08ed83e19e3",
+    "semantic_hash": ""
+  },
+  "src/render/terrainMesh.ts": {
+    "mtime": 1798161411.359579,
+    "seen": 1798161902.7804742,
+    "ast_hash": "1d8a1315fec5ee88618382262637a8e6",
+    "semantic_hash": ""
+  },
+  "src/test-setup.ts": {
+    "mtime": 1798161411.312444,
+    "seen": 1798161902.7804773,
+    "ast_hash": "2c271435e60d9aeb6cd3a5e1e122a5c0",
+    "semantic_hash": ""
+  },
+  "src/ui/App.test.tsx": {
+    "mtime": 1798161411.2592952,
+    "seen": 1798161902.7804785,
+    "ast_hash": "36cb8c05222eeb8a0456c5008eb93e48",
+    "semantic_hash": ""
+  },
+  "src/ui/App.tsx": {
+    "mtime": 1798161411.2940183,
+    "seen": 1798161902.7804794,
+    "ast_hash": "26d2693b70d584c7a2ce2efe7b66382b",
+    "semantic_hash": ""
+  },
+  "src/ui/NumberField.tsx": {
+    "mtime": 1798161411.2940183,
+    "seen": 1798161902.7804809,
+    "ast_hash": "616bf5a496ef3abce857991b4cd07727",
+    "semantic_hash": ""
+  },
+  "src/ui/World.test.tsx": {
+    "mtime": 1798161411.2940183,
+    "seen": 1798161902.780482,
+    "ast_hash": "6b68cb09e15fd886114ebfb669129fd7",
+    "semantic_hash": ""
+  },
+  "src/ui/World.tsx": {
+    "mtime": 1798161411.3093054,
+    "seen": 1798161902.7804832,
+    "ast_hash": "b29b6c6a424ff4f46c6dafa0869dc2bd",
+    "semantic_hash": ""
+  },
+  "src/ui/cameraStore.ts": {
+    "mtime": 1798161411.2940183,
+    "seen": 1798161902.7804847,
+    "ast_hash": "01b6cd10dd55c37a4c62ccba7885947c",
+    "semantic_hash": ""
+  },
+  "src/world/grid.test.ts": {
+    "mtime": 1798161411.316627,
+    "seen": 1798161902.780486,
+    "ast_hash": "161bc7c6d28e3f64dff19c912ad5cc4d",
+    "semantic_hash": ""
+  },
+  "src/world/grid.ts": {
+    "mtime": 1798161411.312444,
+    "seen": 1798161902.7804875,
+    "ast_hash": "65d85993b80eab8e410b950841f041dd",
+    "semantic_hash": ""
+  },
+  "src/world/layout.ts": {
+    "mtime": 1798161411.3186362,
+    "seen": 1798161902.7804885,
+    "ast_hash": "95de31679ab4c6d78ad4f90e9a4470e4",
+    "semantic_hash": ""
+  },
+  "src/world/map.test.ts": {
+    "mtime": 1798161614.4210513,
+    "seen": 1798161902.7804897,
+    "ast_hash": "9d3aa39457720ad6860ccaa1da67e502",
+    "semantic_hash": ""
+  },
+  "src/world/map.ts": {
+    "mtime": 1798161411.3261795,
+    "seen": 1798161902.7804906,
+    "ast_hash": "50b37beda1d52aa198adf3ae9369e74c",
+    "semantic_hash": ""
+  },
+  "src/world/regions/bukit.ts": {
+    "mtime": 1798161411.3261795,
+    "seen": 1798161902.7804933,
+    "ast_hash": "a0812c3c7c41bfb555c1a119530b8abe",
+    "semantic_hash": ""
+  },
+  "src/world/regions/desa.ts": {
+    "mtime": 1798161669.9035738,
+    "seen": 1798161902.7804945,
+    "ast_hash": "ef491d9cfc0dab00e9dbd0df79b6e887",
+    "semantic_hash": ""
+  },
+  "src/world/regions/gua.ts": {
+    "mtime": 1798161411.3261795,
+    "seen": 1798161902.7804956,
+    "ast_hash": "411c1316d5287ecb1d23f536d99fd3ae",
+    "semantic_hash": ""
+  },
+  "src/world/regions/hutan.ts": {
+    "mtime": 1798161411.3261795,
+    "seen": 1798161902.7804966,
+    "ast_hash": "61dd0a335bad9a7b1677084a995a72e1",
+    "semantic_hash": ""
+  },
+  "src/world/regions/index.ts": {
+    "mtime": 1798161411.3261795,
+    "seen": 1798161902.780498,
+    "ast_hash": "35954936e7be734fd205815bfc0ff2bd",
+    "semantic_hash": ""
+  },
+  "src/world/regions/lembah.ts": {
+    "mtime": 1798161411.3261795,
+    "seen": 1798161902.780499,
+    "ast_hash": "463242eb4cafe356cf7cddf8945218f0",
+    "semantic_hash": ""
+  },
+  "src/world/regions/pantai.ts": {
+    "mtime": 1798161411.3186362,
+    "seen": 1798161902.7805002,
+    "ast_hash": "a9880b83860a75b5883ee9969c1c4171",
+    "semantic_hash": ""
+  },
+  "src/world/regions/rumah.ts": {
+    "mtime": 1798161411.3247676,
+    "seen": 1798161902.7805016,
+    "ast_hash": "aba1f97df0a8d571e0df4f3a2c715029",
+    "semantic_hash": ""
+  },
+  "src/world/terrain.ts": {
+    "mtime": 1798161411.3261795,
+    "seen": 1798161902.7805028,
+    "ast_hash": "b72a6e31282edf428ff495813821ec23",
+    "semantic_hash": ""
+  },
+  "src/world/walk.ts": {
+    "mtime": 1798161411.3186362,
+    "seen": 1798161902.7805042,
+    "ast_hash": "7426592bf10cdae267e843fffae50003",
+    "semantic_hash": ""
+  },
+  "tools/glb.mjs": {
+    "mtime": 1798161669.8835669,
+    "seen": 1798161902.7805057,
+    "ast_hash": "da30d5fe2ee2d421981e7c39872df0c2",
+    "semantic_hash": ""
+  },
+  "tools/make-bagus.mjs": {
+    "mtime": 1798161411.6122975,
+    "seen": 1798161902.7805097,
+    "ast_hash": "9013158d076602a9f8b56fe4221fe36f",
+    "semantic_hash": ""
+  },
+  "tsconfig.app.json": {
+    "mtime": 1798161379.244591,
+    "seen": 1798161902.7805133,
+    "ast_hash": "2e9f139b307139409d189c5559059e30",
+    "semantic_hash": ""
+  },
+  "tsconfig.json": {
+    "mtime": 1798161379.2496574,
+    "seen": 1798161902.7805145,
+    "ast_hash": "852c3a5df14a4b43ac28e9554ebedf4a",
+    "semantic_hash": ""
+  },
+  "tsconfig.node.json": {
+    "mtime": 1798161379.2496574,
+    "seen": 1798161902.7805164,
+    "ast_hash": "d3003961ad72a5e8fee66884c6edc363",
+    "semantic_hash": ""
+  },
+  "vite.config.ts": {
+    "mtime": 1798161379.2544327,
+    "seen": 1798161902.7805173,
+    "ast_hash": "78133dd5bf6ae7fd97a5d77c7d4f9e21",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1798161669.9035738,
+    "seen": 1798161902.7805188,
+    "ast_hash": "b05211cea0428bf30b7c8a0b16a50a08",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-25-village-conversation.md": {
+    "mtime": 1798161412.2383773,
+    "seen": 1798161902.7805202,
+    "ast_hash": "7c089d6fa21293498ac15aaafd97318a",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1798161378.679547,
+    "seen": 1798161902.7805214,
+    "ast_hash": "8d1d1aba261b119f4e6294a336e1e6d6",
+    "semantic_hash": ""
+  },
+  "public/models/README.md": {
+    "mtime": 1798161719.429953,
+    "seen": 1798161902.780523,
+    "ast_hash": "c0847814ee5f9c939b3bb932a7f31f74",
+    "semantic_hash": ""
+  },
+  "public/favicon.svg": {
+    "mtime": 1798161411.855063,
+    "seen": 1798161902.7805243,
+    "ast_hash": "b77ae44c5d3b0082bdbe6a000106b27b",
+    "semantic_hash": ""
+  },
+  "src/render/trees.test.ts": {
+    "mtime": 1798161411.3507674,
+    "seen": 1798161902.7804756,
+    "ast_hash": "1c0eeab4d57855c2fd23d56dc9f5153d",
+    "semantic_hash": ""
+  },
+  "tools/make-trees.mjs": {
+    "mtime": 1798161411.6104012,
+    "seen": 1798161902.780512,
+    "ast_hash": "e1a317f37922128c2672094694fd6bf5",
+    "semantic_hash": ""
+  },
+  "src/render/plans.test.ts": {
+    "mtime": 1798161613.5264914,
+    "seen": 1798161902.7804725,
+    "ast_hash": "a8c4269fc6cc51377d2579e3669f0b7f",
+    "semantic_hash": ""
+  },
+  "src/world/plans.json": {
+    "mtime": 1798161826.0989895,
+    "seen": 1798161902.780492,
+    "ast_hash": "3b34b1ffca671b243972e30ef14cb6d1",
+    "semantic_hash": ""
+  },
+  "tools/house-parts.mjs": {
+    "mtime": 1798161411.5602012,
+    "seen": 1798161902.7805085,
+    "ast_hash": "b10bf8d1563f83c47f7376ba5d23bf22",
+    "semantic_hash": ""
+  },
+  "tools/make-plans.mjs": {
+    "mtime": 1798161826.0966632,
+    "seen": 1798161902.780511,
+    "ast_hash": "3cd52e723fd8f94fbe72a23632507b80",
+    "semantic_hash": ""
+  },
+  "backup/old-houses/house.test.ts": {
+    "mtime": 1798161612.33001,
+    "seen": 1798161902.7804482,
+    "ast_hash": "3d03015092e54996af2ffd9f6133ae98",
+    "semantic_hash": ""
+  },
+  "backup/old-houses/make-house.mjs": {
+    "mtime": 1798161612.33001,
+    "seen": 1798161902.780451,
+    "ast_hash": "f70a2bea79f523ba1258d6540d71b9a3",
+    "semantic_hash": ""
+  },
+  "tools/house-items.mjs": {
+    "mtime": 1798161669.5003004,
+    "seen": 1798161902.7805068,
+    "ast_hash": "78e6719ba235ba742e493f0ff863e276",
+    "semantic_hash": ""
+  }
+}
