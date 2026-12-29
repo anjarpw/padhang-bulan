@@ -80,6 +80,11 @@ export class Parts {
     for (const [m, shapes] of this.shapes) for (const g of shapes.slice(since.get(m) ?? 0)) g.rotateY(angle)
   }
 
+  /** Stretches the height of the shapes added later about `base`, then raises them by `shift`. */
+  stretch(since, base, scale, shift) {
+    for (const [m, shapes] of this.shapes) for (const g of shapes.slice(since.get(m) ?? 0)) g.translate(0, -base, 0).scale(1, scale, 1).translate(0, base + shift, 0)
+  }
+
   move(since, x, y, z) {
     for (const [m, shapes] of this.shapes) for (const g of shapes.slice(since.get(m) ?? 0)) g.translate(x, y, z)
   }

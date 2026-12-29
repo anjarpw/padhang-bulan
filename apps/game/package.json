@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "make:bagus": "node tools/make-bagus.mjs",
+    "make:fences": "node tools/make-fences.mjs",
+    "make:houses": "node tools/make-houses.mjs",
     "make:plans": "node tools/make-plans.mjs",
     "make:trees": "node tools/make-trees.mjs"
   },

@@ -13,12 +13,14 @@ const LARGEST = 30 * STEP // tiles across a map, not counting its padding
 const stepped = (tiles: number) => Math.min(LARGEST, Math.max(STEP, Math.round(tiles / STEP) * STEP))
 
 type Props = {
+  /** Whether the explorable ground of the next step is shown. */
+  overlay: boolean
   area: Area | null
   /** Goes up whenever a layer has changed. */
   version: number
 }
 
-export function useMapSize({ area, version }: Props) {
+export function useMapSize({ area, version, overlay }: Props) {
   const [width, setWidth] = useState(90) // in tiles, as typed
   const [depth, setDepth] = useState(90)
   const [w, d] = [stepped(width), stepped(depth)]
@@ -44,9 +46,9 @@ export function useMapSize({ area, version }: Props) {
 
   const paint = useCallback(
     (canvas: HTMLCanvasElement, view: View) => {
-      if (preview) draw(canvas, view, { ...preview, colors: palette(area?.own ?? []), padding: false })
+      if (preview) draw(canvas, view, { ...preview, colors: palette(area?.own ?? []), padding: false, show: { explorable: overlay ? 'full' : 'none', unexplorable: 'none', contours: false } })
     },
-    [preview, area?.own],
+    [preview, area?.own, overlay],
   )
 
   const measure = (label: string, value: number, set: (v: number) => void) => (

@@ -22,7 +22,7 @@ const OPS = { union: 'ctUnion', difference: 'ctDifference', intersection: 'ctInt
 function run(op: Op, a: Region, b: Region) {
   const clipper = new ClipperLib.Clipper()
   clipper.PreserveCollinear = true
-  clipper.StrictlySimple = true
+  // not StrictlySimple: it takes a hundred times as long on outlines the size of a village
   if (a.length) clipper.AddPaths(toPaths(a), ClipperLib.PolyType.ptSubject, true)
   if (b.length) clipper.AddPaths(toPaths(b), ClipperLib.PolyType.ptClip, true)
   const tree = new ClipperLib.PolyTree()
@@ -73,6 +73,15 @@ export function contains(region: Region, x: number, z: number): boolean {
     }
   }
   return inside
+}
+
+/** A region grown by `by` tiles, or shrunk when it is below zero. The corners it grows round are rounded. */
+export function offset(region: Region, by: number): Region {
+  const clipper = new ClipperLib.ClipperOffset(2, 0.02 * SCALE) // arcs are kept within a fiftieth of a tile
+  clipper.AddPaths(toPaths(region), ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon)
+  const found: Path[] = new ClipperLib.Paths()
+  clipper.Execute(found, by * SCALE)
+  return found.map(toRing)
 }
 
 /** A region moved `by` tiles south east. */

@@ -1,6 +1,6 @@
 /**
- * Triangles from a map's outlines and heights, made while the game runs. Flat ground gets a few big ones, at
- * most a block across, and small ones only where the ground bends or an outline runs.
+ * Triangles of even size from a map's outlines and heights, for the editor's 3D view, where the brushes change the
+ * heights under them. The game makes its own from the paths, in tin.ts.
  */
 import * as THREE from 'three'
 import { CHUNK } from './grid'
@@ -11,22 +11,9 @@ import type { VectorMap } from './svgMap'
 import type { Mesh } from './vectorize'
 
 const PER_TILE = 2
-const FLAT = 0.06 // units of height that ground may be off a cell's plane
 
 type Cell = { i: number; j: number; w: number; h: number } // in corners of the height grid
 type Class = { kind: number; walkable: boolean; region: Region }
-
-function planar({ width, units }: Heights, { i, j, w, h }: Cell): boolean {
-  const at = (x: number, y: number) => units[y * width + x]
-  const [a, b, c, d] = [at(i, j), at(i + w, j), at(i, j + h), at(i + w, j + h)]
-  for (let y = 0; y <= h; y++) {
-    for (let x = 0; x <= w; x++) {
-      const [u, v] = [x / w, y / h]
-      if (Math.abs(at(i + x, j + y) - ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v)) > FLAT) return false
-    }
-  }
-  return true
-}
 
 /** The parts of the land that differ in kind or in whether one can walk there. */
 function classes({ zones, explorable }: Pick<VectorMap, 'zones' | 'explorable'>, within: Region): Class[] {
@@ -51,15 +38,15 @@ function classes({ zones, explorable }: Pick<VectorMap, 'zones' | 'explorable'>,
   return found
 }
 
-/** `cells` is the size in tiles of every cell; left out, cells are as big as the ground allows. */
-export function meshOf(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, heights: Heights, cells?: number): Mesh {
+/** `cells` is the size in tiles of every cell. */
+export function meshOf(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, heights: Heights, cells = 1): Mesh {
   const [wide, deep] = [heights.width - 1, heights.height - 1]
   const block = CHUNK * PER_TILE
   const leaves: { cell: Cell; block: number }[] = []
   const split = (cell: Cell, n: number) => {
     const { i, j, w, h } = cell
-    const most = cells ? cells * PER_TILE : 2
-    if (Math.max(w, h) <= most || (!cells && planar(heights, cell))) return void leaves.push({ cell, block: n })
+    const most = cells * PER_TILE
+    if (Math.max(w, h) <= most) return void leaves.push({ cell, block: n })
     const [a, b] = [w > most ? w >> 1 : w, h > most ? h >> 1 : h]
     for (const [di, dw] of a < w ? [[0, a], [a, w - a]] : [[0, w]]) {
       for (const [dj, dh] of b < h ? [[0, b], [b, h - b]] : [[0, h]]) split({ i: i + di, j: j + dj, w: dw, h: dh }, n)

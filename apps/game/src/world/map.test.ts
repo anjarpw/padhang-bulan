@@ -51,8 +51,7 @@ test.each(ids)('%s: every exit leads to a free tile, and the way back is open', 
     const there = regionOf(exit.to)
     expect([exit.to, there.standingLevel(exit.at)]).not.toEqual([exit.to, null])
     expect(there.exitAt(exit.at)).toBeNull() // otherwise he would bounce straight back
-    // the house interiors have no door from the village while it has no houses; they still lead out to it
-    if (!id.startsWith('rumah')) expect(reachableExits(exit.to, exit.at)).toContain(id)
+    expect(reachableExits(exit.to, exit.at)).toContain(id)
   }
 })
 
@@ -101,7 +100,7 @@ const village = Array.from({ length: 120 * 100 }, (_, i) => ({ x: -20 + (i % 120
 test('the village ground is drawn as the triangles the editor saved', async () => {
   const saved = polygonFromSvg(await readFile('public/maps/desa/map.svg', 'utf8'))
   expect(desa.spec.faces).toHaveLength(saved.triangles.length)
-})
+}, 20_000) // reading the drawing again is slow when every test file runs at once
 
 test('water, unpainted ground and the edge of the map block Bagus', () => {
   const wet = village.find((t) => desa.spec.water!(t.x + 0.5, t.z + 0.5) > 1 && !decks('desa').some((d) => t.x >= d.x && t.x < d.x + d.w && t.z >= d.z && t.z < d.z + d.d))!
@@ -168,9 +167,24 @@ test('there are no rocks, and bridges and the dermaga are the only decks', () =>
   expect(ids.filter((id) => decks(id).length > 0)).toEqual(['desa', 'pantai'].filter((id) => id in SPECS))
 })
 
-test('the village has no trees or houses, only its bridges', () => {
-  expect([...new Set(desa.objects.map((o) => o.kind))]).toEqual(['deck'])
-  expect(SPECS.desa.exits.filter((e) => e.to.startsWith('rumah'))).toEqual([])
+test('the village has houses, fences, trees and bridges, and three homes to walk into', () => {
+  expect(new Set(desa.objects.map((o) => o.kind))).toEqual(new Set(['house', 'fence', 'tree', 'deck']))
+  expect(SPECS.desa.exits.filter((e) => e.to.startsWith('rumah')).map((e) => e.to).sort()).toEqual(['rumah-bagus', 'rumah-desi', 'rumah-ratna'])
+})
+
+const tilesOf = ({ x, z, w, d }: { x: number; z: number; w: number; d: number }) =>
+  Array.from({ length: w * d }, (_, i) => `${x + (i % w)},${z + Math.floor(i / w)}`)
+
+test('no two houses share ground, and none stands in the water or on a bridge', () => {
+  const houses = desa.objects.filter((o) => o.kind === 'house')
+  const touch = (a: MapObject, b: MapObject) => a.x < b.x + b.w && b.x < a.x + a.w && a.z < b.z + b.d && b.z < a.z + a.d
+  // by the tiles under them: the boxes around two slanted neighbours may overlap
+  const under = houses.flatMap((h) => (h.floored ?? [h]).flatMap((r) => tilesOf(r)))
+  expect(new Set(under).size).toBe(under.length)
+  for (const house of houses) {
+    expect(decks('desa').filter((o) => touch(house, o))).toEqual([])
+    expect(desa.spec.water!(house.x + house.w / 2, house.z + house.d / 2)).toBeLessThan(0)
+  }
 })
 
 test('no stones or bushes lie on the village slopes', () => {

@@ -21,7 +21,13 @@ export type Scene = {
   box: Rect
   /** Whether unpainted ground past the box is shown as padding. */
   padding: boolean
+  show: Shown
+  /** The outline picked to reshape, in tiles, and the two places that bound the part of it to change. */
+  picked?: { ring: Point[]; ends: Point[] }
 }
+
+/** How each part of the map is drawn: in its colours, as a faint grey shape, or not at all. */
+export type Shown = { explorable: 'full' | 'faint' | 'none'; unexplorable: 'full' | 'faint' | 'none'; contours: boolean }
 
 const VOID_COLOUR = '#000000'
 const PADDING_COLOUR = '#242834'
@@ -36,7 +42,7 @@ function outlineOf(rings: Region | Point[][], closed = true): Path2D {
 }
 
 /** The outlines themselves, so that they are as smooth as they are saved at any zoom. */
-function drawMap(context: CanvasRenderingContext2D, view: View, { width, height, map, colors, box, padding }: Scene): void {
+function drawMap(context: CanvasRenderingContext2D, view: View, { width, height, map, colors, box, padding, show }: Scene): void {
   context.fillStyle = padding ? PADDING_COLOUR : VOID_COLOUR
   context.fillRect(0, 0, width, height)
   if (padding) {
@@ -48,17 +54,57 @@ function drawMap(context: CanvasRenderingContext2D, view: View, { width, height,
     context.fillStyle = colour
     context.fill(path, 'evenodd')
   }
-  // ground to look at only is darker
-  for (const { kind, path } of zones) paint(darker(faceColor(kind, 0, colors)), path)
   const explorable = outlineOf(map.explorable)
-  context.save()
-  context.clip(explorable, 'evenodd')
-  paint(faceColor(0, 0, colors), explorable)
-  for (const { kind, path } of zones) paint(faceColor(kind, 0, colors), path)
-  context.restore()
+  if (show.unexplorable !== 'none') {
+    context.save()
+    // everything but the explorable ground
+    const outside = new Path2D()
+    outside.rect(0, 0, width, height)
+    outside.addPath(explorable)
+    context.clip(outside, 'evenodd')
+    context.globalAlpha = show.unexplorable === 'faint' ? 0.35 : 1
+    // ground to look at only is darker
+    for (const { kind, path } of zones) paint(darker(faceColor(kind, 0, colors)), path)
+    context.restore()
+  }
+  if (show.explorable === 'full') {
+    context.save()
+    context.clip(explorable, 'evenodd')
+    paint(faceColor(0, 0, colors), explorable)
+    for (const { kind, path } of zones) paint(faceColor(kind, 0, colors), path)
+    context.restore()
+  }
   context.lineWidth = 1 / view.scale
-  context.strokeStyle = 'rgba(0, 0, 0, 0.28)'
-  for (const line of map.contours.lines) context.stroke(outlineOf([line.points], line.closed))
+  if (show.explorable === 'faint') {
+    paint('rgba(255, 255, 255, 0.13)', explorable)
+    context.strokeStyle = 'rgba(255, 255, 255, 0.35)'
+    context.stroke(explorable)
+  }
+  if (show.contours) drawContours(context, map.contours.lines)
+}
+
+/** Each contour line in the colour of its height: blue for the lowest of the map, red for the highest. */
+function drawContours(context: CanvasRenderingContext2D, lines: VectorMap['contours']['lines']): void {
+  let [low, high] = [Infinity, -Infinity]
+  for (const { height } of lines) [low, high] = [Math.min(low, height), Math.max(high, height)]
+  for (const line of lines) {
+    const up = (line.height - low) / Math.max(high - low, 1)
+    context.strokeStyle = `hsl(${Math.round(220 * (1 - up))} 85% 70% / 0.8)`
+    context.stroke(outlineOf([line.points], line.closed))
+  }
+}
+
+/** The picked outline, with a dot at each end of the part to change. */
+function drawPicked(context: CanvasRenderingContext2D, view: View, { ring, ends }: NonNullable<Scene['picked']>): void {
+  context.lineWidth = 2 / view.scale
+  context.strokeStyle = '#ffd23f'
+  context.stroke(outlineOf([ring]))
+  context.fillStyle = '#fff'
+  for (const [x, z] of ends) {
+    context.beginPath()
+    context.arc(x * PIXELS, z * PIXELS, 4 / view.scale, 0, Math.PI * 2)
+    context.fill()
+  }
 }
 
 const RULER = 16 // canvas pixels across it
@@ -124,5 +170,6 @@ export function draw(canvas: HTMLCanvasElement, view: View, scene: Scene): void 
   const down = gridMarks(height / PIXELS, box.z / PIXELS)
   drawGrid(context, view, width, height, across, down)
   drawBox(context, view, box)
+  if (scene.picked) drawPicked(context, view, scene.picked)
   drawRuler(context, canvas, view, across, down)
 }

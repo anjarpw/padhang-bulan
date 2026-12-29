@@ -103,7 +103,7 @@ export class Region {
 
   /** The floor of something Bagus can step onto, such as a terrace. */
   private floorAt(t: Tile): number | null {
-    const o = this.at(t).find((o) => o.floor !== undefined)
+    const o = this.at(t).find((o) => o.floor !== undefined && (!o.floored || o.floored.some((r) => contains(r, t))))
     return o ? o.level + o.floor! : null
   }
 

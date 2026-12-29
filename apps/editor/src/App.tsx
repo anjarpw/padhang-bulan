@@ -1,6 +1,7 @@
 import type { Color } from '@padhang/terrain/gif'
 import { PIXELS } from '@padhang/terrain/groundMap'
-import { capsule, type Point } from '@padhang/terrain/shapes'
+import { pick, reshape, type How, type Layers, type Stretch } from '@padhang/terrain/reshape'
+import { capsule, intersect, subtract, type Point } from '@padhang/terrain/shapes'
 import { PADDING, STEP } from '@padhang/terrain/size'
 import { meshOf } from '@padhang/terrain/svgMesh'
 import { fill, paint as paintShape, VOID, type Paint } from '@padhang/terrain/vectorPaint'
@@ -27,6 +28,31 @@ const LAYERS: (Layer | null)[] = [null, 'ground', 'ground', 'heights'] // by ste
 
 const VOID_COLOUR: Color = [0, 0, 0]
 
+/** What the next step adds, offered as an overlay in the steps that have one. */
+const OVERLAYS = ['explorable ground', 'unexplorable ground', 'elevation lines']
+
+/** The outline picked with the shape tool, with the map as it was before reshaping it. */
+type Picking = {
+  base: Layers
+  ring: Point[]
+  stretch: Stretch | null
+  how: How
+  /** The outline as it is now, and whether the map has changed yet. */
+  now: Point[]
+  ends: Point[]
+  changed: boolean
+}
+const AS_IT_IS: How = { smooth: 0, chamfer: 0 }
+
+function Slider({ label, value, set, min, max, by }: { label: string; value: number; set: (v: number) => void; min: number; max: number; by: number }) {
+  return (
+    <label>
+      {label}
+      <input type="range" min={min} max={max} step={by} value={value} onChange={(e) => set(Number(e.target.value))} />
+    </label>
+  )
+}
+
 export default function App() {
   const [areas, setAreas] = useState<string[]>([])
   const [name, setName] = useState('')
@@ -36,7 +62,11 @@ export default function App() {
   const [kinds, setKinds] = useState<Record<number, number | null>>({ [EXPLORE]: KINDS.indexOf('gravel'), [DECORATE]: KINDS.indexOf('water') })
   const [onlys, setOnlys] = useState<Record<number, ReadonlySet<number>>>({ [EXPLORE]: new Set(), [DECORATE]: new Set() })
   const [diameter, setDiameter] = useState(4) // tiles
-  const [tool, setTool] = useState<'brush' | 'bucket'>('brush')
+  const [tool, setTool] = useState<'brush' | 'bucket' | 'shape'>('brush')
+  const [picking, setPicking] = useState<Picking | null>(null)
+  // the size step is nothing but a box without its overlay, so there it starts on
+  const [overlays, setOverlays] = useState([true, false, false])
+  const overlay = overlays[step - 1] ?? false
   const [stopAtKinds, setStopAtKinds] = useState(true)
   const [zoneName, setZoneName] = useState('')
   const [zoneColour, setZoneColour] = useState('#b03a6e')
@@ -59,7 +89,7 @@ export default function App() {
   }, [area])
   const colors = useMemo(() => palette(area?.own ?? []), [area?.own])
   const titles = [...KINDS, ...(area?.own ?? []).map((zone) => zone.name)]
-  const mapSize = useMapSize({ area, version: changes.ground + changes.heights })
+  const mapSize = useMapSize({ area, version: changes.ground + changes.heights, overlay })
   const loadSize = mapSize.load
 
   const open = useCallback(async (next: string) => {
@@ -69,6 +99,7 @@ export default function App() {
       setName(next)
       setArea(loaded)
       loadSize(loaded)
+      setPicking(null)
       setUndoCount(NONE)
       setChanges(NONE)
       // a map made from the old pictures has yet to be saved
@@ -91,9 +122,16 @@ export default function App() {
     (canvas: HTMLCanvasElement, view: View) => {
       if (!area || !box) return
       const { width, height } = area.heights
-      draw(canvas, view, { width: width - 1, height: height - 1, map: area.map, colors, box, padding: step === EXPLORE })
+      const explore = step === EXPLORE
+      const show = {
+        explorable: explore ? 'full' : 'faint',
+        unexplorable: !explore ? 'full' : overlay ? 'faint' : 'none',
+        contours: !explore && overlay,
+      } as const
+      const picked = picking ? { ring: picking.now, ends: picking.ends } : undefined
+      draw(canvas, view, { width: width - 1, height: height - 1, map: area.map, colors, box, padding: explore, show, picked })
     },
-    [area, step, box, colors],
+    [area, step, box, colors, overlay, picking],
   )
 
   /** Notes a change to a layer, with the way to take it back. */
@@ -118,8 +156,38 @@ export default function App() {
   const keep = ({ zones, explorable }: Pick<Area['map'], 'zones' | 'explorable'>) => Object.assign(area!.map, { zones, explorable })
   const brushStroke = (from: Spot, to: Spot) => keep(paintShape(painting(), capsule(spot(from), spot(to), diameter), brush.current!))
 
-  const down = (at: Spot, right: boolean) => {
+  /** Picks the outline under the pointer. With Shift, the part of it between two places. */
+  const choose = (at: Point, shift: boolean, reach: number) => {
+    const { zones, explorable } = area!.map
+    // only what is seen in this step can be picked
+    const seen = step === EXPLORE ? [explorable, ...[...zones.values()].map((r) => intersect(r, explorable))] : [...zones.values()].map((r) => subtract(r, explorable))
+    if (shift && picking) {
+      const found = pick([picking.now], ...at, reach)
+      // a stretch is picked on the outline before it is reshaped
+      if (!found || picking.changed) return setStatus(found ? 'Pick the outline again to choose a stretch of it.' : 'Shift and click on the yellow outline.')
+      const ends = [...picking.ends.slice(-1), at]
+      const [a, b] = ends.map((end) => pick([picking.ring], ...end, reach * 2)?.at)
+      return setPicking({ ...picking, ends, stretch: a !== undefined && b !== undefined ? [a, b] : null })
+    }
+    const found = pick(seen.flat(), ...at, reach)
+    setPicking(found && { base: { zones, explorable }, ring: found.ring, stretch: null, how: AS_IT_IS, now: found.ring, ends: [at], changed: false })
+  }
+
+  const shapeBy = (part: Partial<How>) => {
+    if (!picking || !area) return
+    const how = { ...picking.how, ...part }
+    const { base, ring, stretch } = picking
+    const made = reshape(base, ring, stretch, how, { w: (area.heights.width - 1) / PIXELS, d: (area.heights.height - 1) / PIXELS })
+    keep(made.layers)
+    // the whole reshaping of one pick is one thing to undo
+    if (!picking.changed) remember('ground', () => keep(base))
+    else setChanges((c) => ({ ...c, ground: c.ground + 1 }))
+    setPicking({ ...picking, how, now: made.ring, changed: true })
+  }
+
+  const down = (at: Spot, right: boolean, shift: boolean, reach: number) => {
     before.current = painting()
+    if (tool === 'shape') return choose(spot(at), shift, reach / PIXELS)
     // the right button rubs out what this step drew
     brush.current = { explorable: step === EXPLORE, kind: right ? null : kinds[step], box: area!.within, only: onlys[step] }
     if (tool === 'brush') return brushStroke(at, at)
@@ -136,6 +204,7 @@ export default function App() {
     if (!layer) return
     const back = undos.current[layer].pop()
     if (!back) return
+    setPicking(null)
     back()
     setUndoCount((c) => ({ ...c, [layer]: undos.current[layer].length }))
     setChanges((c) => ({ ...c, [layer]: c[layer] + 1 }))
@@ -166,6 +235,12 @@ export default function App() {
     setBusy(false)
     return done
   }, [area, busy, name, changes, dirty.heights])
+
+  /** Leaves the picked outline behind, as it now is. */
+  const goTo = (to: number) => {
+    setPicking(null)
+    setStep(to)
+  }
 
   const resize = async () => {
     if (!area || busy) return false
@@ -210,7 +285,7 @@ export default function App() {
   /** Keeps what this step made, and goes on to the next one if that worked. */
   const next = async () => {
     const kept = step === SIZE && newSize ? await resize() : unsavedHere ? await save() : true
-    if (kept) setStep(step + 1)
+    if (kept) goTo(step + 1)
   }
 
   useEffect(() => {
@@ -224,6 +299,8 @@ export default function App() {
       else if (command) return
       else if (event.key === 'b') setTool('brush')
       else if (event.key === 'g') setTool('bucket')
+      else if (event.key === 'v') setTool('shape')
+      else if (event.key === 'Escape') setPicking(null)
       else if (event.key === '[') resize(-1)
       else if (event.key === ']') resize(1)
       else return
@@ -241,24 +318,35 @@ export default function App() {
   }, [unsaved])
 
   const undoButton = layer && <button onClick={undo} disabled={undoCount[layer] === 0}>Undo</button>
-  const slider = (label: string, value: number, set: (v: number) => void, min: number, max: number, by: number) => (
-    <label>
-      {label}
-      <input type="range" min={min} max={max} step={by} value={value} onChange={(e) => set(Number(e.target.value))} />
-    </label>
-  )
+  const choosing = (next: typeof tool) => {
+    setPicking(null)
+    setTool(next)
+  }
   const tools = (
     <>
       <div className="row">
-        <button aria-pressed={tool === 'brush'} onClick={() => setTool('brush')}>Brush</button>
-        <button aria-pressed={tool === 'bucket'} onClick={() => setTool('bucket')}>Bucket</button>
+        <button aria-pressed={tool === 'brush'} onClick={() => choosing('brush')}>Brush</button>
+        <button aria-pressed={tool === 'bucket'} onClick={() => choosing('bucket')}>Bucket</button>
+        <button aria-pressed={tool === 'shape'} onClick={() => choosing('shape')}>Shape</button>
       </div>
-      {tool === 'brush' && slider(`Brush diameter: ${diameter} tiles`, diameter, setDiameter, 1, 20, 0.5)}
+      {tool === 'brush' && <Slider label={`Brush diameter: ${diameter} tiles`} value={diameter} set={setDiameter} min={1} max={20} by={0.5} />}
       {tool === 'bucket' && (
         <label className="check">
           <input type="checkbox" checked={stopAtKinds} onChange={(e) => setStopAtKinds(e.target.checked)} />
           Stop at other ground
         </label>
+      )}
+      {tool === 'shape' && (
+        <>
+          <small>Click an outline to pick it. Shift and click a second place on it to change only the stretch between.</small>
+          {picking && (
+            <>
+              <Slider label={`Smooth: ${picking.how.smooth} tiles`} value={picking.how.smooth} set={(smooth) => shapeBy({ smooth })} min={0} max={5} by={0.25} />
+              <Slider label={`Chamfer corners: ${picking.how.chamfer} tiles`} value={picking.how.chamfer} set={(chamfer) => shapeBy({ chamfer })} min={0} max={8} by={0.5} />
+              <button onClick={() => setPicking(null)}>Done</button>
+            </>
+          )}
+        </>
       )}
       {undoButton}
     </>
@@ -328,7 +416,7 @@ export default function App() {
             onChange={(event) => {
               event.target.blur() // so that the arrows move the map afterwards, not the choice
               if (unsaved && !window.confirm(`Leave ${name} without saving?`)) return
-              setStep(SIZE)
+              goTo(SIZE)
               open(event.target.value)
             }}
           >
@@ -340,7 +428,7 @@ export default function App() {
 
         <nav>
           {STEPS.map((title, i) => (
-            <button key={title} aria-pressed={step === i + 1} onClick={() => setStep(i + 1)}>
+            <button key={title} aria-pressed={step === i + 1} onClick={() => goTo(i + 1)}>
               {i + 1}. {title}
               {LAYERS[i] && dirty[LAYERS[i]] ? ' *' : ''}
             </button>
@@ -348,7 +436,7 @@ export default function App() {
         </nav>
 
         <div className="row">
-          <button onClick={() => setStep(step - 1)} disabled={step === SIZE}>
+          <button onClick={() => goTo(step - 1)} disabled={step === SIZE}>
             Back
           </button>
           {step < ELEVATION && (
@@ -361,11 +449,18 @@ export default function App() {
           Step {step} of {STEPS.length}: {STEPS[step - 1]}
         </h2>
 
+        {step < ELEVATION && (
+          <label className="check">
+            <input type="checkbox" checked={overlay} onChange={(e) => setOverlays((old) => old.map((on, i) => (i === step - 1 ? e.target.checked : on)))} />
+            Overlay the next step: {OVERLAYS[step - 1]}
+          </label>
+        )}
+
         {step === SIZE && mapSize.controls}
 
         {zoning && (
           <>
-            {palettePicker}
+            {tool !== 'shape' && palettePicker}
             {tools}
             <button onClick={save} disabled={!area || busy}>Save map</button>
             {step === EXPLORE ? (
@@ -374,7 +469,7 @@ export default function App() {
                 {box && <> Past the <b style={{ color: BOX_COLOUR }}>dashed box</b> it turns into unexplorable ground.</>}
               </small>
             ) : (
-              <small>Ground to look at only, such as a river you can't cross. Paint anywhere, over paths too. Darker ground can't be walked on. The right button rubs it out.</small>
+              <small>Ground to look at only, such as a river you can't cross. Paint anywhere, over paths too. The explorable ground is the faint grey shape. The right button rubs it out.</small>
             )}
           </>
         )}
@@ -392,7 +487,7 @@ export default function App() {
 
         <small role="status">{status}</small>
         {step < ELEVATION && <small>Arrows or WASD move the map (Shift: faster), Z and X zoom, 0 shows all. So do the wheel and the middle button.</small>}
-        {zoning && <small>[ and ] change the brush, B and G pick brush or bucket, Ctrl+Z undoes, Ctrl+S saves.</small>}
+        {zoning && <small>[ and ] change the brush, B, G and V pick brush, bucket or shape, Ctrl+Z undoes, Ctrl+S saves.</small>}
       </aside>
       <main>
         {area && step === SIZE && mapSize.ground && (

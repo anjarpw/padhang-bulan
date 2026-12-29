@@ -26,8 +26,8 @@ export function directionOf({ tilt, turn }: Pick<CameraSettings, 'tilt' | 'turn'
 }
 
 /** The direction the game camera looks in. Only the direction matters, not the length. */
-export const GAME_DIRECTION: Direction = { x: 14.2, y: -40, z: -30.4 }
-export const GAME_CAMERA: CameraSettings = { ...anglesOf(GAME_DIRECTION), viewHeight: 15, fov: 20 }
+export const GAME_DIRECTION: Direction = { x: 11.5, y: -40, z: -31.5 }
+export const GAME_CAMERA: CameraSettings = { ...anglesOf(GAME_DIRECTION), viewHeight: 10, fov: 25 }
 
 export function cameraDistance({ viewHeight, fov }: CameraSettings): number {
   return viewHeight / (2 * Math.tan(rad(fov) / 2))

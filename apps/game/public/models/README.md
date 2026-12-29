@@ -40,9 +40,15 @@ Every village house is built from `src/world/plans.json` by `tools/make-plans.mj
 `npm run make:plans`. A plan is counted in tiles, with z = 0 at the back:
 
 - `foundation`: [width, depth]
+- `floor`: `stones`, `wood` or `tiles`. Tiles take `floorProps.textureType`: `white`, `gray`, `checker`, `terracotta`
+  or `motif`
 - `rooms`: [x1, z1, x2, z2] per room, both ends included. Rooms may not overlap
+- `walls`: `woodwall`, `brickwall` or `stonewall`, for all the rooms of the house
 - `roofs`: { type, area, pitch }. Types: `pyramid`, `joglo`, `prism-n|e|s|w`, `prism-center` (joins the prisms touching
-  it in an L, T or +) and `side-n|e|s|w` (one slope, low on that side). Roofs may not overlap. `pitch` is optional
+  it in an L, T or +) and `side-n|e|s|w` (one slope, low on that side). Roofs may not overlap. `pitch` is optional.
+  `props.textureType` is the look of its tiles: `terracotta`, `mossy` (grey, with lichen and moss), `dark`, `glazed-red` (even
+  and glossy), `old` (weathered, over orange channels) or `patched` (a mix of them). The roofs of one house share a look. `props['y-shift']` raises or lowers a roof and `props['y-scale']` stretches its height about the
+  eave, so that neighbouring roofs fit; walls and columns reach up to it
 - `items`: { item, at: [x, z], facing } for add-ons: `double-door`, `step`, `chair`, `table`, `pot` (takes `size`)
   and `bench`. `at` is measured from the back left corner, so [0.5, 0.5] is the middle of the first tile. `facing` is a
   compass way, and a door takes only N, E, S or W. A plan with a double door gets no automatic doors. Chairs block
@@ -63,6 +69,7 @@ behind its double door, which must face south.
 | `house-plan-veranda.glb` | Two rooms, one long room in front | 7x9 |
 | `house-plan-cross.glb` | Cross-shaped roof | 9x9 |
 | `house-plan-wings.glb` | Three wings | 10x8 |
+| `house-mini-bata.glb`, `-watu`, `-kayu` | Small houses: brick, stone and wood walls | 6x6 |
 
 ## Trees
 
@@ -76,3 +83,17 @@ behind its double door, which must face south.
 Roof types: `pyramid`, `joglo`, `prism-n|e|s|w`, `prism-center` (joins the prisms touching it in an L, T or +),
 and `side-n|e|s|w` (one slope, low on that side). Rooms may not overlap, and neither may roofs.
 After a change, run `npm run make:plans`. To put a new plan in the village, add it to `HOUSES` in `src/world/areas.ts`.
+
+## Fences
+
+`npm run make:fences` builds `fences.glb`: `wood`, `bamboo` and `grass` fences, each as `fence_<kind>_1` and `_2` (units
+long) and `_0` (the end that closes a path). A piece runs along x around its middle, with its post at the near end.
+
+To put one in an area, add this to the `Objects` of its MapConfig, with the path in tiles as `[x, z]`:
+
+```json
+{"types":"follow-path","source":{"path":"models/fences.glb","type":"glb","nodes":["fence_wood_1","fence_wood_2"]},"path":[[45.8,39],[45.8,45.3],[58,45.3]]}
+```
+
+The game cuts the path into pieces, each stretched to 1 to 1.5 times its length and sheared to the ground's slope. Turns
+sharper than 30 degrees stay corners. The tiles a fence passes through can't be walked on.

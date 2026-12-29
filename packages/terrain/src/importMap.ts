@@ -1,6 +1,8 @@
 /** Makes outlines from the pictures that maps were saved as before, so that what was painted is kept. */
 import { isolines } from './contours'
 import { PIXELS } from './groundMap'
+import type { Heights } from './heights'
+import { simplify, smoothLine } from './paths'
 import { clipped, type Mask } from './pathMask'
 import { box, intersect, ringArea, subtract, tidy, union, type Point, type Region } from './shapes'
 import type { Rect } from './grid'
@@ -33,7 +35,29 @@ export function outline({ width, height, pixels }: Mask, passes: (value: number)
   const rings = isolines(field, wide, deep, level).map(({ points }) =>
     points.map(([x, z]): Point => [Math.min(width, Math.max(0, x - 0.5)) / PIXELS, Math.min(height, Math.max(0, z - 0.5)) / PIXELS]),
   )
-  return tidy(rings.filter((r) => Math.abs(ringArea(r)) > 0.25), 0.04)
+  const [across, down] = [width / PIXELS, height / PIXELS]
+  const edge = ([x, z]: Point) => x <= 0 || z <= 0 || x >= across || z >= down
+  const fine = rings.map((ring) => simplify(smoothLine(ring, true, 0.35, edge), true, 0.08))
+  return tidy(fine.filter((r) => r.length > 2 && Math.abs(ringArea(r)) > 0.25), 0.02)
+}
+
+/**
+ * The old pictures hold heights in coarse steps, which would show as ragged contour lines. They are evened out
+ * once, when a map is made from them.
+ */
+export function evened({ width, height, units }: Heights): Heights {
+  const sigma = 2 // corners, a tile
+  const weights = Array.from({ length: 2 * sigma * 2 + 1 }, (_, i) => Math.exp(-((i - 2 * sigma) ** 2) / (2 * sigma * sigma)))
+  const total = weights.reduce((a, b) => a + b)
+  const pass = (from: Float32Array, dx: number, dz: number) =>
+    Float32Array.from(from, (_, n) => {
+      const [x, z] = [n % width, Math.floor(n / width)]
+      return weights.reduce((sum, w, i) => {
+        const k = i - 2 * sigma
+        return sum + w * from[Math.min(height - 1, Math.max(0, z + k * dz)) * width + Math.min(width - 1, Math.max(0, x + k * dx))]
+      }, 0) / total
+    })
+  return { width, height, units: pass(pass(units, 1, 0), 0, 1) }
 }
 
 /** The walkable outline and the zones, from the black and white picture and the picture of kinds. */

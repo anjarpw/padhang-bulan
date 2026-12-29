@@ -1,5 +1,10 @@
 import { anglesOf, cameraDistance, cameraOffset, directionOf, GAME_CAMERA, GAME_DIRECTION, keyQuarters } from './camera'
 
+test('the game camera looks as it was set up', () => {
+  expect(GAME_DIRECTION).toEqual({ x: 11.5, y: -40, z: -31.5 })
+  expect(GAME_CAMERA).toMatchObject({ viewHeight: 10, fov: 25 })
+})
+
 test('distance follows from view height and lens', () =>
   expect(cameraDistance({ ...GAME_CAMERA, viewHeight: 20, fov: 10 })).toBeCloseTo(114.3, 1))
 

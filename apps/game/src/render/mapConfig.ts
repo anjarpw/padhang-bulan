@@ -27,6 +27,7 @@ export type ObjectDescription = {
     source: SourceFile | Func
     types: "determined-single"
     transform: number[][] // 4x4, row by row, so the object could be rotated, sheared, translated. In units, y is up    
+    to?: string // a house one can walk into: the area behind its door
 } | 
 {
     sources: (SourceFile | Func)[] // randomly chosen if the results is greater that the probability of Seeding
@@ -38,6 +39,10 @@ export type ObjectDescription = {
     types: "determined-many"
     area: SourceFile // gif black/white defining where it should be put, typically just plenty of single white dots     
 
+} | {
+    source: (SourceFile | Func)
+    types: "follow-path"
+    path: [number, number][]
 }
 
 export type MapConfig = {
@@ -49,6 +54,7 @@ export type MapConfig = {
     waterLevel?: SourceFile // greys like elevation; left out, water is at sea level
     base?: number // the height in units that grey 64 stands for in the height images; left out, 0
     Objects: ObjectDescription[]
+    saved?: SourceFile // json; a MapConfig kept beside the map, whose fields replace these
     decks?: Deck[]
     bridge?: (at: Crossing) => Deck // one is built over each place where water cuts a road of the polygon
 }
@@ -59,4 +65,16 @@ export type MapConfigTransition = {
     translationShift: {
         x: number, y:  number, z: number
     }
-}
+}
+
+export type RectFloorPlan = {
+        type: string
+        props: Record<string, any>
+        rectangle: Rectangle
+}
+
+export type HouseModel = {
+    foundations: RectFloorPlan[]
+    rooms: RectFloorPlan[]
+    roofs: RectFloorPlan[]
+}

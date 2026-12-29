@@ -86,9 +86,37 @@ export function buildObject(o: PlacedObject, model?: THREE.Object3D): THREE.Grou
   const g = new THREE.Group()
   if (model) g.add(model.clone())
   else buildSimple(g, o)
+  if (o.plinth) g.add(buildPlinth(o.plinth, model))
   if (o.transform) turn(g, o.transform)
   g.position.set(o.at?.x ?? o.x + o.w / 2, o.level * LEVEL_HEIGHT, o.at?.z ?? o.z + o.d / 2)
   return g
+}
+
+/** How far the pots and the step of a house stand out in front of its floor. */
+const APRON = 0.5
+const PLAIN_STONE = new THREE.MeshStandardMaterial({ color: 0x8f887a, vertexColors: true })
+
+/** The stone a raised house stands on, in the same stone as its floor. */
+function buildPlinth({ w, d, depth }: NonNullable<PlacedObject['plinth']>, model?: THREE.Object3D): THREE.Mesh {
+  let stone: THREE.Material = PLAIN_STONE
+  model?.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.name.endsWith('_stone')) stone = o.material
+  })
+  // a little wider than the floor above, so that their sides don't flicker, and its top just under the ground line
+  const size = [w + 0.24, depth, d + 0.24 + APRON]
+  const g = new THREE.BoxGeometry(size[0], size[1], size[2]).translate(0, -depth / 2 - 0.005, APRON / 2)
+  const [position, normal, uv] = ['position', 'normal', 'uv'].map((n) => g.getAttribute(n))
+  for (let i = 0; i < position.count; i++) {
+    const p = [position.getX(i), position.getY(i), position.getZ(i)]
+    const [u, v] = Math.abs(normal.getY(i)) > 0.5 ? [0, 2] : Math.abs(normal.getX(i)) > 0.5 ? [2, 1] : [0, 1]
+    uv.setXY(i, p[u] * 0.42, p[v] * 0.42) // stones the size of the floor's
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(position.count * 3).fill(0.85), 3))
+  const mesh = new THREE.Mesh(g, stone)
+  mesh.name = 'plinth'
+  mesh.userData.own = true
+  mesh.castShadow = mesh.receiveShadow = true
+  return mesh
 }
 
 /** Applies the turning and shearing part of a transform. Where it stands is set separately. */
@@ -109,6 +137,9 @@ function buildSimple(g: THREE.Group, o: PlacedObject) {
         roof.rotation.z = -side * 0.42
       }
       part(g, BOX, 0x6b432b, [0.9, 1.6, 0.1], [-0.5, 0.8, o.d / 2 - 0.27])
+      break
+    case 'fence':
+      part(g, BOX, 0x8d5f39, [1, 0.8, 0.2], [0, 0.4, 0])
       break
     case 'deck':
       buildDeck(g, o)

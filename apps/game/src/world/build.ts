@@ -2,6 +2,7 @@
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import { crossings } from './drawn'
 import { TREES, type Footprint } from './areas'
+import { fenceObjects } from './fence'
 import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { dots, groundFrom, scattered } from '@padhang/terrain/groundMap'
@@ -15,8 +16,22 @@ export type AreaInfo = Omit<RegionSpec, 'height' | 'walkable' | 'water' | 'water
 
 /** The images a config needs. */
 export function imagesOf({ zoning, elevation, waterLevel, Objects }: MapConfig): SourceFile[] {
-  const areas = Objects.flatMap((o) => (o.types === 'determined-single' ? [] : [o.area]))
+  const areas = Objects.flatMap((o) => (o.types === 'determined-many' || o.types === 'random-many' ? [o.area] : []))
   return [...[zoning, elevation, waterLevel].filter((f) => f !== undefined), ...areas]
+}
+
+type Door = { to: string; area: Rect; outside: { x: number; z: number } }
+
+/** The ways into the houses that lead somewhere: just behind the double door, which faces south. */
+export function doorsOf({ Objects }: MapConfig, plans: Record<string, { foundation: number[]; items: { item: string; at: number[] }[] }>): Door[] {
+  return Objects.flatMap((o) => {
+    if (o.types !== 'determined-single' || !o.to) return []
+    const { foundation: [w, d], items } = plans[fileOf(o.source).path.replace(/^.*\/|\.glb$/g, '')]
+    const door = items.find((i) => i.item === 'double-door')
+    if (!door) return []
+    const [x, z] = [o.transform[0][3] - w / 2 + Math.floor(door.at[0]) - 1, o.transform[2][3] - d / 2 + door.at[1] - 1]
+    return [{ to: o.to, area: { x, z, w: 2, d: 1 }, outside: { x, z: z + 1 } }]
+  })
 }
 
 /** The land, as far as the walking rules and the renderer are concerned. */
@@ -65,7 +80,7 @@ function planter(houses: MapObject[]) {
 }
 
 /** A `determined-single` object. A file is a house model; a function makes a plant. */
-function single(o: ObjectDescription & { types: 'determined-single' }, footprints: Record<string, Footprint>): MapObject {
+export function houseObject(o: ObjectDescription & { types: 'determined-single' }, footprints: Record<string, Footprint>): MapObject {
   const [[a, , b, x], [, , , y], [c, , e, z]] = o.transform
   const level = y / LEVEL_HEIGHT
   const file = fileOf(o.source)
@@ -80,10 +95,72 @@ function single(o: ObjectDescription & { types: 'determined-single' }, footprint
     const zs = corners.map(([px, pz]) => Math.round(z + c * px + e * pz))
     return { x: Math.min(...xs), z: Math.min(...zs), w: Math.max(...xs) - Math.min(...xs), d: Math.max(...zs) - Math.min(...zs) }
   }
-  const area = tiles({ x: 0, z: 0, w: local.w, d: local.d })
+  // off the grid, as at 45 degrees, the house doesn't fill the box around it: its tiles are picked one by one
+  const slanted = Math.abs(a * c) > 1e-6
+  const whole = { x: 0, z: 0, w: local.w, d: local.d }
+  let area: Rect
+  let solid: Rect[]
+  let floored: Rect[] | undefined
+  if (slanted) {
+    const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => [(u - 0.5) * local.w, (v - 0.5) * local.d])
+    const xs = corners.map(([px, pz]) => x + a * px + b * pz)
+    const zs = corners.map(([px, pz]) => z + c * px + e * pz)
+    const [left, top] = [Math.floor(Math.min(...xs)), Math.floor(Math.min(...zs))]
+    area = { x: left, z: top, w: Math.ceil(Math.max(...xs)) - left, d: Math.ceil(Math.max(...zs)) - top }
+    /** The tiles whose middle is over one of these rectangles of the footprint. */
+    const under = (rects: Rect[]) => {
+      const det = a * e - b * c
+      const found: Rect[] = []
+      for (let i = area.x; i < area.x + area.w; i++) {
+        for (let j = area.z; j < area.z + area.d; j++) {
+          const [dx, dz] = [i + 0.5 - x, j + 0.5 - z]
+          const [px, pz] = [(e * dx - b * dz) / det + local.w / 2, (a * dz - c * dx) / det + local.d / 2]
+          if (rects.some((r) => px >= r.x && px < r.x + r.w && pz >= r.z && pz < r.z + r.d)) found.push({ x: i, z: j, w: 1, d: 1 })
+        }
+      }
+      return found
+    }
+    solid = under(local.solid)
+    floored = under([whole])
+  } else {
+    area = tiles(whole)
+    solid = local.solid.map(tiles)
+  }
   const turned = a !== 1 || b !== 0 || c !== 0 || e !== 1
-  const shape = { ...area, level, at: { x, z }, ...(turned && { transform: o.transform }) }
-  return { ...shape, id: `${model} ${area.x},${area.z}`, kind: 'house', model, height: 5.7, walkable: false, floor: 0.5, solid: local.solid.map(tiles) }
+  const shape = { ...area, level, at: { x, z }, ...(turned && { transform: o.transform }), ...(floored && { floored }) }
+  return { ...shape, id: `${model} ${area.x},${area.z}`, kind: 'house', model, height: 5.7, walkable: false, floor: 0.5, solid }
+}
+
+/** How far down, in units, a house model's own stone floor reaches. */
+const SLAB = 0.3
+/** How far a house's floor stands above its level, in levels. */
+const FLOOR = 0.5
+
+/**
+ * A house on the ground as it lies. Its floor is never below the highest ground under it, so that none comes up
+ * through it, and on a slope stone fills in from there down to the lowest.
+ */
+function stood(house: MapObject, height: (x: number, z: number) => number, { w, d }: Footprint): MapObject {
+  /** The lowest and highest ground over some tiles, taken every half tile. */
+  const range = (rects: Rect[]) => {
+    let [low, high] = [Infinity, -Infinity]
+    for (const r of rects) {
+      for (let x = r.x; x <= r.x + r.w; x += 0.5) {
+        for (let z = r.z; z <= r.z + r.d; z += 0.5) {
+          const at = height(x, z)
+          low = Math.min(low, at)
+          high = Math.max(high, at)
+        }
+      }
+    }
+    return [low, high]
+  }
+  const [low, high] = range(house.floored ?? [house])
+  const level = high - Math.min(FLOOR, high - low)
+  // to a tile around it too, where its pots and step stand
+  const [bottom] = range([{ x: house.x - 1, z: house.z - 1, w: house.w + 2, d: house.d + 2 }])
+  const depth = (level - bottom) * LEVEL_HEIGHT
+  return { ...house, level, ...(depth > SLAB && { plinth: { w, d, depth: depth + 0.1 } }) }
 }
 
 /** A bridge or pier, where its transform puts it. `height` is the ground's, for ends that rest on it. */
@@ -124,7 +201,7 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
     return found
   }
   // houses first, so that no tree grows into one, then the single trees, the painted ones and the random ones
-  let houses = config.Objects.flatMap((o) => (o.types === 'determined-single' && fileOf(o.source).path !== TREES ? [single(o, footprints)] : []))
+  let houses = config.Objects.flatMap((o) => (o.types === 'determined-single' && fileOf(o.source).path !== TREES ? [houseObject(o, footprints)] : []))
   const painted = () => {
     if (!config.zoning || !config.elevation) throw new Error(`${config.name} has neither a polygon nor images of its ground`)
     return groundFrom(land, {
@@ -134,10 +211,10 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
       base: config.base,
     })
   }
-  // a polygon is sculpted freely, so it is flattened under each house, a tile to every side
-  const made = polygon && polygonFrom(land, polygon, houses.map((h) => ({ x: h.x - 1, z: h.z - 1, w: h.w + 2, d: h.d + 2 })))
+  const made = polygon && polygonFrom(land, polygon)
   const ground = made ?? painted()
-  if (made) houses = houses.map((h) => ({ ...h, level: undefined })) // they stand on the ground they flattened
+  // a polygon's ground is left as it was drawn, roads and all: a house fits itself to it
+  if (made) houses = houses.map((h) => stood(h, made.levelAt, footprints[h.model!]))
   const plant = planter(houses)
   const trees = [
     ...config.Objects.flatMap((o) => {
@@ -156,13 +233,14 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
   // the trees were painted for flat ground: none stays where the polygon now has a river
   const dry = made ? trees.filter((t) => made.waterDistanceAt(t.at!.x, t.at!.z) < 0) : trees
   const clear = dry.filter((t) => !decks.some((d) => covers(d, t))) // nor through a bridge
-  const objects = [...houses, ...clear, ...decks]
+  const fences = config.Objects.flatMap((o) => (o.types === 'follow-path' ? fenceObjects(o.path, fileOf(o.source).nodes ?? [], ground.levelAt) : []))
+  const objects = [...houses, ...clear, ...fences, ...decks]
 
   return {
     ...info,
     height: ground.levelAt,
     sand: ground.sandAt,
-    ...(made && { walkable: made.walkableAt, faces: made.faces, faceCuts: houses.length ? 3 : 1 }), // cut only to follow flattened ground
+    ...(made && { walkable: made.walkableAt, faces: made.faces }),
     ...(ground.hasWater && {
       water: ground.waterDistanceAt,
       waterLevel: (x: number, z: number) => ground.waterLevelAt(x, z) ?? SEA_LEVEL,

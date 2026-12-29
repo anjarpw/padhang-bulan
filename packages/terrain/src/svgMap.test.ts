@@ -3,7 +3,8 @@ import type { Heights } from './heights'
 import { areaOf, box, capsule, contains } from './shapes'
 import { gridOf, readSvg, writeSvg, type VectorMap } from './svgMap'
 import { fill, paint, VOID, type Painting } from './vectorPaint'
-import { meshOf, polygonOf } from './svgMesh'
+import { polygonOf } from './svgMesh'
+import { meshFromPaths } from './tin'
 
 const frame = { w: 20, d: 20, margin: 5 }
 const size = gridOf(frame)
@@ -74,9 +75,9 @@ test('a map is read back as it was written', () => {
 
 test('flat ground takes few triangles, none wider than a block, and they cover the land once', () => {
   const flat = hills(() => 7)
-  const mesh = meshOf({ frame, zones: new Map(), explorable: [] }, flat)
-  expect(mesh.triangles.length).toBeLessThan(80)
-  const bent = polygonOf(meshOf(map(), bumpy), bumpy)
+  const mesh = meshFromPaths({ frame, zones: new Map(), explorable: [] }, traceContours(flat), flat)
+  expect(mesh.triangles.length).toBeLessThan(200)
+  const bent = polygonOf(meshFromPaths(map(), map().contours, bumpy), bumpy)
   let total = 0
   for (const t of bent.triangles) {
     const [[ax, az], [bx, bz], [cx, cz]] = t.map((v) => bent.vertices[v])

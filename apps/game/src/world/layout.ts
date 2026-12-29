@@ -5,7 +5,7 @@ export type RegionId = 'desa' | 'hutan' | 'lembah' | 'bukit' | 'pantai' | 'gua' 
 
 export type Kind =
   | 'house' | 'deck' | 'tree' | 'palm' | 'rock' | 'flower' | 'cave' | 'crystal'
-  | 'wall' | 'bed' | 'table' | 'stove' | 'rug'
+  | 'wall' | 'bed' | 'table' | 'stove' | 'rug' | 'fence'
 
 export type MapObject = Rect & {
   id: string
@@ -19,6 +19,10 @@ export type MapObject = Rect & {
   solid?: Rect[]
   /** How far the walkable part is above the ground it stands on, in levels. */
   floor?: number
+  /** The parts that have that floor, when it isn't all of it, as under a house that stands at a slant. */
+  floored?: Rect[]
+  /** A house raised over a slope: the stone under its footprint, `depth` units down. */
+  plinth?: { w: number; d: number; depth: number }
   /** The ground level it stands on. Left out, it uses the ground at its middle. */
   level?: number
   /** Decks only: how long and wide it is, the levels of its two ends, and how far its middle arches above them. */

@@ -1,12 +1,14 @@
 {
   "house": {
     "foundation": [6, 8],
+    "floor": "stones",
+    "walls": "woodwall",
     "rooms": [
       [0, 0, 5, 4]
     ],
     "roofs": [
-      { "type": "joglo", "area": [0, 0, 5, 5] },
-      { "type": "side-s", "area": [0, 6, 5, 7], "pitch": 0.35 }
+      { "type": "joglo", "area": [0, 0, 5, 5], "props": { "textureType": "terracotta" } },
+      { "type": "side-s", "area": [0, 6, 5, 7], "pitch": 0.35, "props": { "textureType": "terracotta", "y-shift": -0.2, "y-scale": 0.57 } }
     ],
     "items": [
       { "item": "double-door", "at": [3, 5], "facing": "S" },
@@ -23,12 +25,15 @@
   },
   "house-kecil": {
     "foundation": [5, 7],
+    "floor": "tiles",
+    "floorProps": { "textureType": "white" },
+    "walls": "brickwall",
     "rooms": [
       [0, 0, 4, 4]
     ],
     "roofs": [
-      { "type": "joglo", "area": [0, 0, 4, 5] },
-      { "type": "side-s", "area": [0, 6, 4, 6], "pitch": 0.35 }
+      { "type": "joglo", "area": [0, 0, 4, 5], "props": { "textureType": "mossy" } },
+      { "type": "side-s", "area": [0, 6, 4, 6], "pitch": 0.35, "props": { "textureType": "mossy", "y-shift": -0.2 } }
     ],
     "items": [
       { "item": "double-door", "at": [2.5, 5], "facing": "S" },
@@ -43,12 +48,14 @@
   },
   "house-lebar": {
     "foundation": [8, 8],
+    "floor": "wood",
+    "walls": "stonewall",
     "rooms": [
       [0, 0, 7, 4]
     ],
     "roofs": [
-      { "type": "joglo", "area": [0, 0, 7, 5] },
-      { "type": "side-s", "area": [0, 6, 7, 7], "pitch": 0.35 }
+      { "type": "joglo", "area": [0, 0, 7, 5], "props": { "textureType": "dark" } },
+      { "type": "side-s", "area": [0, 6, 7, 7], "pitch": 0.35, "props": { "textureType": "dark", "y-shift": -0.2, "y-scale": 0.57 } }
     ],
     "items": [
       { "item": "double-door", "at": [4, 5], "facing": "S" },
@@ -65,14 +72,16 @@
   },
   "house-sayap-kanan": {
     "foundation": [8, 8],
+    "floor": "stones",
+    "walls": "brickwall",
     "rooms": [
       [0, 0, 5, 4],
       [6, 0, 7, 4]
     ],
     "roofs": [
-      { "type": "joglo", "area": [0, 0, 5, 5] },
-      { "type": "side-s", "area": [0, 6, 5, 7], "pitch": 0.35 },
-      { "type": "side-e", "area": [6, 0, 7, 7], "pitch": 0.2 }
+      { "type": "joglo", "area": [0, 0, 5, 5], "props": { "textureType": "glazed-red" } },
+      { "type": "side-s", "area": [0, 6, 5, 7], "pitch": 0.35, "props": { "textureType": "glazed-red", "y-shift": -0.2, "y-scale": 0.57 } },
+      { "type": "side-e", "area": [6, 0, 7, 7], "pitch": 0.2, "props": { "textureType": "glazed-red", "y-shift": -0.2 } }
     ],
     "items": [
       { "item": "double-door", "at": [3, 5], "facing": "S" },
@@ -90,14 +99,17 @@
   },
   "house-sayap-kiri": {
     "foundation": [8, 8],
+    "floor": "tiles",
+    "floorProps": { "textureType": "gray" },
+    "walls": "woodwall",
     "rooms": [
       [2, 0, 7, 4],
       [0, 0, 1, 4]
     ],
     "roofs": [
-      { "type": "joglo", "area": [2, 0, 7, 5] },
-      { "type": "side-s", "area": [2, 6, 7, 7], "pitch": 0.35 },
-      { "type": "side-w", "area": [0, 0, 1, 7], "pitch": 0.2 }
+      { "type": "joglo", "area": [2, 0, 7, 5], "props": { "textureType": "old" } },
+      { "type": "side-s", "area": [2, 6, 7, 7], "pitch": 0.35, "props": { "textureType": "old", "y-shift": -0.2, "y-scale": 0.57 } },
+      { "type": "side-w", "area": [0, 0, 1, 7], "pitch": 0.2, "props": { "textureType": "old", "y-shift": -0.2 } }
     ],
     "items": [
       { "item": "double-door", "at": [5, 5], "facing": "S" },
@@ -115,12 +127,14 @@
   },
   "house-serambi": {
     "foundation": [6, 10],
+    "floor": "wood",
+    "walls": "woodwall",
     "rooms": [
       [0, 0, 5, 4]
     ],
     "roofs": [
-      { "type": "joglo", "area": [0, 0, 5, 5] },
-      { "type": "side-s", "area": [0, 6, 5, 9], "pitch": 0.2 }
+      { "type": "joglo", "area": [0, 0, 5, 5], "props": { "textureType": "old" } },
+      { "type": "side-s", "area": [0, 6, 5, 9], "pitch": 0.2, "props": { "textureType": "old", "y-shift": -0.2, "y-scale": 0.5 } }
     ],
     "items": [
       { "item": "double-door", "at": [3, 5], "facing": "S" },
@@ -138,12 +152,15 @@
   },
   "house-tinggi": {
     "foundation": [6, 9],
+    "floor": "tiles",
+    "floorProps": { "textureType": "checker" },
+    "walls": "stonewall",
     "rooms": [
       [0, 0, 5, 4]
     ],
     "roofs": [
-      { "type": "joglo", "area": [0, 0, 5, 5], "pitch": 1.3 },
-      { "type": "side-s", "area": [0, 6, 5, 8], "pitch": 0.25 }
+      { "type": "joglo", "area": [0, 0, 5, 5], "pitch": 1.3, "props": { "textureType": "glazed-red" } },
+      { "type": "side-s", "area": [0, 6, 5, 8], "pitch": 0.25, "props": { "textureType": "glazed-red", "y-shift": -0.2, "y-scale": 0.53 } }
     ],
     "items": [
       { "item": "double-door", "at": [3, 5], "facing": "S" },
@@ -160,19 +177,23 @@
   },
   "house-plan-veranda": {
     "foundation": [7, 9],
+    "floor": "wood",
+    "walls": "brickwall",
     "rooms": [
       [0, 0, 2, 3],
       [3, 0, 6, 3],
       [0, 4, 6, 6]
     ],
     "roofs": [
-      { "type": "joglo", "area": [0, 0, 6, 6] },
-      { "type": "side-s", "area": [0, 7, 6, 8] }
+      { "type": "joglo", "area": [0, 0, 6, 6], "props": { "textureType": "patched", "y-shift": 0.3 } },
+      { "type": "side-s", "area": [0, 7, 6, 8], "props": { "textureType": "patched", "y-shift": -0.2, "y-scale": 0.55 } }
     ],
     "items": []
   },
   "house-plan-cross": {
     "foundation": [9, 9],
+    "floor": "stones",
+    "walls": "stonewall",
     "rooms": [
       [3, 0, 5, 2],
       [0, 3, 2, 5],
@@ -180,28 +201,98 @@
       [6, 3, 8, 5]
     ],
     "roofs": [
-      { "type": "prism-n", "area": [3, 0, 5, 2] },
-      { "type": "prism-w", "area": [0, 3, 2, 5] },
-      { "type": "prism-center", "area": [3, 3, 5, 5] },
-      { "type": "prism-e", "area": [6, 3, 8, 5] },
-      { "type": "prism-s", "area": [3, 6, 5, 8] }
+      { "type": "prism-n", "area": [3, 0, 5, 2], "props": { "textureType": "mossy" } },
+      { "type": "prism-w", "area": [0, 3, 2, 5], "props": { "textureType": "mossy" } },
+      { "type": "prism-center", "area": [3, 3, 5, 5], "props": { "textureType": "mossy" } },
+      { "type": "prism-e", "area": [6, 3, 8, 5], "props": { "textureType": "mossy" } },
+      { "type": "prism-s", "area": [3, 6, 5, 8], "props": { "textureType": "mossy" } }
     ],
     "items": []
   },
   "house-plan-wings": {
     "foundation": [10, 8],
+    "floor": "tiles",
+    "floorProps": { "textureType": "terracotta", "y-shift": 0.3 },
+    "walls": "woodwall",
     "rooms": [
       [0, 1, 1, 5],
       [2, 0, 6, 3],
       [7, 1, 9, 3]
     ],
     "roofs": [
-      { "type": "pyramid", "area": [2, 1, 6, 5] },
-      { "type": "side-n", "area": [2, 0, 6, 0] },
-      { "type": "side-w", "area": [0, 1, 1, 5] },
-      { "type": "side-e", "area": [7, 1, 9, 5] },
-      { "type": "side-s", "area": [2, 6, 6, 7] }
+      { "type": "pyramid", "area": [2, 1, 6, 5], "props": { "textureType": "terracotta", "y-shift": 0.3 } },
+      { "type": "side-n", "area": [2, 0, 6, 0], "props": { "textureType": "terracotta", "y-shift": -0.2, "y-scale": 0.4 } },
+      { "type": "side-w", "area": [0, 1, 1, 5], "props": { "textureType": "terracotta", "y-shift": -0.2, "y-scale": 0.4 } },
+      { "type": "side-e", "area": [7, 1, 9, 5], "props": { "textureType": "terracotta", "y-shift": -0.2, "y-scale": 0.4 } },
+      { "type": "side-s", "area": [2, 6, 6, 7], "props": { "textureType": "terracotta", "y-shift": -0.2, "y-scale": 0.4 } }
     ],
     "items": []
+  },
+  "house-mini-bata": {
+    "foundation": [6, 6],
+    "floor": "tiles",
+    "floorProps": { "textureType": "motif" },
+    "walls": "brickwall",
+    "rooms": [
+      [0, 0, 5, 2]
+    ],
+    "roofs": [
+      { "type": "joglo", "area": [0, 0, 5, 3], "props": { "textureType": "terracotta" } },
+      { "type": "side-s", "area": [0, 4, 5, 5], "pitch": 0.35, "props": { "textureType": "terracotta", "y-shift": -0.2, "y-scale": 0.57 } }
+    ],
+    "items": [
+      { "item": "double-door", "at": [3, 3], "facing": "S" },
+      { "item": "step", "at": [3, 6.2], "facing": "S" },
+      { "item": "chair", "at": [0.65, 3.62], "facing": "SE" },
+      { "item": "table", "at": [1.28, 3.42], "facing": "S" },
+      { "item": "chair", "at": [5.35, 3.62], "facing": "SW" },
+      { "item": "table", "at": [4.72, 3.42], "facing": "S" },
+      { "item": "pot", "at": [1.4, 6.2], "facing": "S", "size": 1.05 },
+      { "item": "pot", "at": [4.6, 6.2], "facing": "S", "size": 1.05 }
+    ]
+  },
+  "house-mini-watu": {
+    "foundation": [6, 6],
+    "floor": "wood",
+    "walls": "stonewall",
+    "rooms": [
+      [0, 0, 5, 2]
+    ],
+    "roofs": [
+      { "type": "joglo", "area": [0, 0, 5, 3], "props": { "textureType": "dark" } },
+      { "type": "side-s", "area": [0, 4, 5, 5], "pitch": 0.35, "props": { "textureType": "dark", "y-shift": -0.2, "y-scale": 0.57 } }
+    ],
+    "items": [
+      { "item": "double-door", "at": [3, 3], "facing": "S" },
+      { "item": "step", "at": [3, 6.2], "facing": "S" },
+      { "item": "chair", "at": [0.65, 3.62], "facing": "SE" },
+      { "item": "table", "at": [1.28, 3.42], "facing": "S" },
+      { "item": "chair", "at": [5.35, 3.62], "facing": "SW" },
+      { "item": "table", "at": [4.72, 3.42], "facing": "S" },
+      { "item": "pot", "at": [1.4, 6.2], "facing": "S", "size": 1.05 },
+      { "item": "pot", "at": [4.6, 6.2], "facing": "S", "size": 1.05 }
+    ]
+  },
+  "house-mini-kayu": {
+    "foundation": [6, 6],
+    "floor": "stones",
+    "walls": "woodwall",
+    "rooms": [
+      [0, 0, 5, 2]
+    ],
+    "roofs": [
+      { "type": "joglo", "area": [0, 0, 5, 3], "props": { "textureType": "patched" } },
+      { "type": "side-s", "area": [0, 4, 5, 5], "pitch": 0.35, "props": { "textureType": "patched", "y-shift": -0.2, "y-scale": 0.57 } }
+    ],
+    "items": [
+      { "item": "double-door", "at": [3, 3], "facing": "S" },
+      { "item": "step", "at": [3, 6.2], "facing": "S" },
+      { "item": "chair", "at": [0.65, 3.62], "facing": "SE" },
+      { "item": "table", "at": [1.28, 3.42], "facing": "S" },
+      { "item": "chair", "at": [5.35, 3.62], "facing": "SW" },
+      { "item": "table", "at": [4.72, 3.42], "facing": "S" },
+      { "item": "pot", "at": [1.4, 6.2], "facing": "S", "size": 1.05 },
+      { "item": "pot", "at": [4.6, 6.2], "facing": "S", "size": 1.05 }
+    ]
   }
 }

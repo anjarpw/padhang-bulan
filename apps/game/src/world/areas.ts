@@ -3,7 +3,6 @@ import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/m
 import type { Rect } from '@padhang/terrain/grid'
 import type { Crossing } from './drawn'
 import type { RegionId } from './layout'
-import type plans from './plans.json'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
 
 const gif = (path: string): SourceFile => ({ path, type: 'gif' })
@@ -22,12 +21,6 @@ export type Footprint = { w: number; d: number; solid: Rect[] }
 
 /** The items too big to walk through. */
 const BLOCKING = ['chair']
-
-/**
- * The houses of the village; none stand there now. Each is built from its plan in plans.json, and only houses with
- * `to` can be entered. `x` and `z` are the north-west corner.
- */
-export const HOUSES: { name: string; model: keyof typeof plans; x: number; z: number; to?: RegionId }[] = []
 
 /** An arched bridge over the village river. Its ends rest on the ground. */
 const bridge = ({ x, z, degrees, length }: Crossing): Deck => ({ length, width: 3, transform: turned(x, 0, z, degrees), onBanks: true, rise: 2 })
@@ -59,13 +52,6 @@ export function areaConfigs(plans: Record<string, Plan>) {
     footprints[model] = { w, d, solid }
   }
 
-  const village: ObjectDescription[] = [
-    ...HOUSES.map(({ model, x, z }): ObjectDescription => ({
-      types: 'determined-single',
-      source: { path: `models/${model}.glb`, type: 'glb' },
-      transform: placed(x + footprints[model].w / 2, 0, z + footprints[model].d / 2),
-    })),
-  ]
   const forest: ObjectDescription[] = [
     // the old banyan beside the clearing
     { types: 'determined-single', source: trees(7), transform: placed(14.5, 12, 24.5) },
@@ -74,7 +60,7 @@ export function areaConfigs(plans: Record<string, Plan>) {
   ]
 
   const configs: Record<RegionId, MapConfig> = {
-    desa: { name: 'desa', polygon: { path: 'maps/desa/map.svg', type: 'svg' }, Objects: village, bridge },
+    desa: { name: 'desa', polygon: { path: 'maps/desa/map.svg', type: 'svg' }, saved: { path: 'maps/desa/config.json', type: 'json' }, Objects: [], bridge },
     hutan: { ...ground('hutan', true), Objects: forest },
     lembah: ground('lembah', true),
     bukit: { ...ground('bukit'), base: 12 }, // high enough that its greys start from 12 units

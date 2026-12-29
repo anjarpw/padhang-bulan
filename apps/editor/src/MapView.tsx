@@ -19,7 +19,8 @@ type Props = {
   ring: number | null
   /** Left and right buttons paint. Otherwise the left one drags the map. */
   paints: boolean
-  onDown: (at: Spot, right: boolean) => void
+  /** `reach` is how many map pixels count as touching something. */
+  onDown: (at: Spot, right: boolean, shift: boolean, reach: number) => void
   onDrag: (from: Spot, to: Spot) => void
   onUp: () => void
 }
@@ -76,7 +77,7 @@ export function MapView({ width, height, paint, version, ring, paints, onDown, o
       panned.current = spot(event)
     } else if (paints && (event.button === 0 || event.button === 2)) {
       painted.current = onMap(spot(event))
-      onDown(painted.current, event.button === 2)
+      onDown(painted.current, event.button === 2, event.shiftKey, 10 / view.scale)
       redraw()
     }
   }

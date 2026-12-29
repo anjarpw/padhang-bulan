@@ -3,6 +3,7 @@
  * gives way to the next, with the higher ground on its left. Rebuilding gives every corner back its step, and
  * spreads the height evenly between the lines on either side, so it is never more than a step off.
  */
+import { simplify } from './paths'
 import type { Heights } from './heights'
 import type { Point } from './shapes'
 
@@ -72,17 +73,6 @@ export function isolines(field: ArrayLike<number>, width: number, height: number
   return lines
 }
 
-/** Drops points that lie on the line between their neighbours. */
-function straightened(points: Point[]): Point[] {
-  const out = [points[0]]
-  for (let i = 1; i + 1 < points.length; i++) {
-    const [[ax, az], [bx, bz], [cx, cz]] = [out[out.length - 1], points[i], points[i + 1]]
-    const off = Math.abs((cx - ax) * (bz - az) - (cz - az) * (bx - ax))
-    if (off > 1e-6 || (cx - bx) * (bx - ax) + (cz - bz) * (bz - az) < 0) out.push(points[i])
-  }
-  if (points.length > 1) out.push(points[points.length - 1])
-  return out
-}
 
 const stepOf = (units: number) => Math.round(units / STEP)
 const rounded = (n: number) => Math.round(n * 1000) / 1000
@@ -99,7 +89,7 @@ export function traceContours({ width, height, units }: Heights): Contours {
       return steps[n] > s ? Math.max(over, 1e-4) : Math.min(over, -1e-4)
     })
     for (const { points, closed } of isolines(field, width, height, 0)) {
-      lines.push({ height: rounded((s + 0.5) * STEP), points: straightened(points.map(([x, z]) => [x / PER_TILE, z / PER_TILE])), closed })
+      lines.push({ height: rounded((s + 0.5) * STEP), points: simplify(points.map(([x, z]): Point => [x / PER_TILE, z / PER_TILE]), closed, 0.02), closed })
     }
   }
   return { base: rounded(steps[0] * STEP), lines }

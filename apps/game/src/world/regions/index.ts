@@ -1,10 +1,10 @@
 import plans from '../plans.json'
 import { areaConfigs } from '../areas'
-import { buildSpec, imagesOf, type AreaInfo } from '../build'
+import { buildSpec, doorsOf, imagesOf, type AreaInfo } from '../build'
 import { mainGround, settler, wayOut } from '../drawn'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import { polygonFromSvg } from '@padhang/terrain/loadSvg'
-import type { SourceFile } from '../../render/mapConfig'
+import type { MapConfig, SourceFile } from '../../render/mapConfig'
 import type { RegionId } from '../layout'
 import type { Tile } from '@padhang/terrain/grid'
 import { Region, type RegionSpec } from '../map'
@@ -46,10 +46,19 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>): Pro
         throw new Error(`Could not load ${path}: ${e instanceof Error ? e.message : e}`, { cause: e })
       }
     }
-    await Promise.all(imagesOf(configs[id]).map(async (file) => void images.set(file.path, await load(file, decodeGif))))
-    const { polygon } = configs[id]
-    const saved = polygon && (await load(polygon, (bytes) => polygonFromSvg(new TextDecoder().decode(bytes))))
-    built.set(id, buildSpec(SPECS[id], configs[id], images, footprints, saved))
+    const { saved: beside } = configs[id]
+    const config: MapConfig = beside ? { ...configs[id], ...(await load(beside, (bytes) => JSON.parse(new TextDecoder().decode(bytes)) as Partial<MapConfig>)) } : configs[id]
+    for (const door of doorsOf(config, plans)) {
+      const to = door.to as RegionId
+      const way = { area: door.area, to, at: { x: 4, z: 7 }, facing: 'N' as const }
+      const there = SPECS[id].exits.findIndex((e) => e.to === to)
+      SPECS[id].exits.splice(there < 0 ? SPECS[id].exits.length : there, there < 0 ? 0 : 1, way)
+      for (const exit of SPECS[to].exits) if (exit.to === id) exit.at = door.outside
+    }
+    await Promise.all(imagesOf(config).map(async (file) => void images.set(file.path, await load(file, decodeGif))))
+    const { polygon } = config
+    const ground = polygon && (await load(polygon, (bytes) => polygonFromSvg(new TextDecoder().decode(bytes))))
+    built.set(id, buildSpec(SPECS[id], config, images, footprints, ground))
   }))
   ready.clear()
   // a drawing decides where one can be, so its ways out, the start there and the ways into it move onto its ground

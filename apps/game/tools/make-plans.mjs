@@ -1,9 +1,13 @@
 // Builds a .glb for every house in src/world/plans.json. Run: npm run make:plans
 //
 // A plan has three layers, all counted in tiles, with z = 0 at the back:
-//   foundation [width, depth]
-//   rooms      [x1, z1, x2, z2] per room, both ends included
-//   roofs      { type, area: [x1, z1, x2, z2], pitch } where `pitch` (default 1) makes it steeper or flatter
+//   foundation [width, depth], and `floor`: stones, wood or tiles; floorProps.textureType is white, gray, checker,
+//              terracotta or motif tiles
+//   rooms      [x1, z1, x2, z2] per room, both ends included, with `walls`: woodwall, brickwall or stonewall
+//   roofs      { type, area: [x1, z1, x2, z2], pitch, props } where `pitch` (default 1) makes it steeper or flatter,
+//              and props.textureType is terracotta, mossy, dark, glazed-red, old or
+//              patched; props['y-shift'] raises (or lowers) a
+//              roof and props['y-scale'] stretches its height, so that neighbours fit. Walls and columns reach up to it
 //   items      { item, at: [x, z], facing } add-ons such as doors and chairs, see house-items.mjs. `at` is a
 //              point measured in tiles from the back left corner, so [0.5, 0.5] is the middle of the first tile.
 //              facing is N, NE, E, SE, S, SW, W or NW. A plan with a double-door gets no automatic doors.
@@ -13,16 +17,25 @@ import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { writeGlb } from './glb.mjs'
 import { addItem } from './house-items.mjs'
-import { board, clay, column, DARK, EAVE, finial, FLOOR, parts, ridge, ROOF, shutters, start, STONE, stone, tiles, TOP_OF_WALL, WOOD, wood } from './house-parts.mjs'
+import {
+  board, BRICK, brick, clay, column, DARK, EAVE, finial, FLOOR, FLOOR_TILES, FLOOR_WOOD, parts,
+  ridge, roofing, shutters, start, STONE, stone, tiles, TILES, TOP_OF_WALL, trim, useRoof, vary, WALL_STONE, WOOD, wood,
+} from './house-parts.mjs'
 
 const EAVE_Y = TOP_OF_WALL // every roof meets its area's edge at this height, so neighbours join up
 const OVER = 0.35
 const SIDES = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }
+// the walls that are one face of masonry between the timbers; a wooden wall is made of planks instead
+const MASONRY = { woodwall: null, brickwall: BRICK, stonewall: WALL_STONE }
+const FLOORS = ['stones', 'wood', 'tiles']
 const v = (x, y, z) => new THREE.Vector3(x, y, z)
 
 const inside = ([x1, z1, x2, z2], x, z) => x >= x1 && x <= x2 && z >= z1 && z <= z2
 
-function check(name, { foundation: [w, d], rooms, roofs }) {
+function check(name, { foundation: [w, d], floor, floorProps, walls, rooms, roofs }) {
+  if (!FLOORS.includes(floor)) throw new Error(`${name}: no floor called ${floor}`)
+  if (floor === 'tiles' && !(floorProps?.textureType in TILES)) throw new Error(`${name}: no tiles called ${floorProps?.textureType}`)
+  if (!(walls in MASONRY)) throw new Error(`${name}: no walls called ${walls}`)
   for (const [label, areas] of [['rooms', rooms], ['roofs', roofs.map((r) => r.area)]]) {
     for (const [i, a] of areas.entries()) {
       const [x1, z1, x2, z2] = a
@@ -51,7 +64,13 @@ function panel(points) {
 }
 
 /** Walls go on the tile edges around each room. Touching rooms share them. */
-function walls({ foundation: [w, d], rooms, items = [] }, at) {
+function walls({ foundation: [w, d], walls: style, rooms, roofs, items = [] }, at) {
+  const masonry = MASONRY[style]
+  // a wall reaches up to the higher of the roofs over its two tiles: below a roof that isn't shifted it is the usual height
+  const topOf = (e) => {
+    const shifts = [e.a, e.b].flatMap((t) => roofs.filter((r) => inside(r.area, ...t)).map(shiftOf))
+    return TOP_OF_WALL + (shifts.length ? Math.max(...shifts) : 0)
+  }
   // the stretches of wall a double door stands in front of: 2 tiles, along the way it does not face
   const listed = items.filter((i) => i.item === 'double-door').map(({ at: [x, z], facing }) => {
     if (!'NESW'.includes(facing) || facing.length !== 1) throw new Error(`A door faces N, E, S or W, not ${facing}`)
@@ -86,7 +105,15 @@ function walls({ foundation: [w, d], rooms, items = [] }, at) {
     doors.add(choices[Math.floor((choices.length - 1) / 2)][0])
   })
 
-  const posts = new Set()
+  // the ways the walls run into each point: a post stands where they turn or end
+  const ways = new Map()
+  for (const e of edges.values()) {
+    for (const t of [0, 1]) {
+      const p = e.axis === 'x' ? `${e.x + t},${e.z}` : `${e.x},${e.z + t}`
+      ways.set(p, [...(ways.get(p) ?? []), e.axis])
+    }
+  }
+  const posts = new Map() // by their point, the height of the highest wall there
   for (const [key, e] of edges) {
     const along = e.axis === 'x' ? [1, 0] : [0, 1]
     const turnY = e.axis === 'x' ? 0 : -Math.PI / 2
@@ -95,33 +122,42 @@ function walls({ foundation: [w, d], rooms, items = [] }, at) {
     for (const t of [0, 1]) {
       // no post in the middle of a double door
       if (covered?.inside((e.axis === 'x' ? e.x : e.z) + t)) continue
-      posts.add(`${e.x + along[0] * t},${e.z + along[1] * t}`)
+      const p = `${e.x + along[0] * t},${e.z + along[1] * t}`
+      posts.set(p, Math.max(posts.get(p) ?? 0, topOf(e)))
     }
-    const high = TOP_OF_WALL - FLOOR
+    const top = topOf(e)
+    const high = top - FLOOR
     if (doors.has(key)) {
       board(DARK, [0.72, 1.7, 0.05], point(0.5, FLOOR + 0.85), { turnY, tint: 0.55 })
       board(WOOD, [0.62, 1.62, 0.09], point(0.5, FLOOR + 0.82), { turnY, tint: 1.15 })
       for (const t of [0.09, 0.91]) board(DARK, [0.14, high - 0.02, 0.13], point(t, FLOOR + (high - 0.02) / 2), { turnY })
-      board(WOOD, [0.7, high - 1.75, 0.07], point(0.5, FLOOR + 1.7 + (high - 1.75) / 2), { turnY })
+      // a wall trimmed by a lowered roof has no room above the door
+      if (high > 1.77) board(WOOD, [0.7, high - 1.75, 0.07], point(0.5, FLOOR + 1.7 + (high - 1.75) / 2), { turnY })
+    } else if (masonry) {
+      const laid = { turnY, tint: 1, scale: style === 'brickwall' ? 1 : 0.7, grain: 0, offset: false }
+      board(masonry, [1, high - 0.02, 0.1], point(0.5, FLOOR + (high - 0.02) / 2), laid)
     } else {
       for (let i = 0; i < 4; i++) board(WOOD, [0.232, high - 0.03, 0.07], point((i + 0.5) / 4, FLOOR + (high - 0.03) / 2), { turnY })
       board(DARK, [1, high - 0.02, 0.03], point(0.5, FLOOR + (high - 0.02) / 2), { turnY, tint: 0.45 })
     }
-    for (const [y, h] of [[FLOOR + 0.09, 0.18], [TOP_OF_WALL - 0.09, 0.16]]) {
+    for (const [y, h] of [[FLOOR + 0.09, 0.18], [top - 0.09, 0.16]]) {
       if (y < 1 && (doors.has(key) || covered?.whole)) continue
       board(DARK, [1, h, 0.15], point(0.5, y), { turnY })
     }
-    // a window on every other outside stretch
+    // a window on every other outside stretch, and fewer in masonry, so that it shows
     const outward = [e.a, e.b].find((t) => roomAt(...t) < 0)
-    if (outward && !doors.has(key) && !covered && (e.x + e.z) % 2 === 1) {
+    if (outward && !doors.has(key) && !covered && (e.x + e.z) % (masonry ? 3 : 2) === 1) {
       const sign = outward === e.b ? 1 : -1
       const [x, , z] = point(0.5, 0)
       shutters(x, z, e.axis === 'x' ? [0, sign] : [sign, 0], -0.05, 0.62)
     }
   }
-  for (const p of posts) {
+  for (const [p, top] of posts) {
+    // a timber wall has a post at every tile; masonry stands by itself between its corners
+    const met = ways.get(p)
+    if (masonry && met.length === 2 && met[0] === met[1]) continue
     const [x, z] = p.split(',').map(Number)
-    board(DARK, [0.2, TOP_OF_WALL - FLOOR, 0.2], at(x, (TOP_OF_WALL + FLOOR) / 2, z))
+    board(DARK, [0.2, top - FLOOR, 0.2], at(x, (top + FLOOR) / 2, z))
   }
 }
 
@@ -140,12 +176,14 @@ function columns({ rooms, roofs }, at) {
       // pulled in a little, so it stands under the roof
       const lean = [0, 1].map((axis) => Math.sign(around.filter((t) => roofed(...t)).reduce((s, t) => s + t[axis] + 0.5 - [x, z][axis], 0)))
       const [px, , pz] = at(x + lean[0] * 0.15, 0, z + lean[1] * 0.15)
-      column(px, pz, EAVE_Y)
+      const over = roofs.filter((r) => around.some((t) => inside(r.area, ...t)))
+      column(px, pz, EAVE_Y + Math.min(...over.map(shiftOf)))
     }
   }
 }
 
-function roof({ type, area, pitch = 1 }, roofs, at) {
+function roof({ type, area, pitch = 1, props }, roofs, at) {
+  useRoof(props?.textureType)
   const [x1, z1, x2, z2] = area
   const [L, , B] = at(x1, 0, z1)
   const [R, , F] = at(x2 + 1, 0, z2 + 1)
@@ -188,7 +226,7 @@ function roof({ type, area, pitch = 1 }, roofs, at) {
     const top = rings.at(-1)
     // the steps stop just short of the middle, so close what is left open
     const gap = [top[1].x - top[0].x, top[0].z - top[3].z]
-    if (Math.min(...gap) > 0.01) board(ROOF, [gap[0] + 0.04, 0.05, gap[1] + 0.04], [mx, top[0].y, mz], { tint: 0.7 })
+    if (Math.min(...gap) > 0.01) board(roofing.material, [gap[0] + 0.04, 0.05, gap[1] + 0.04], [mx, top[0].y, mz], { tint: trim(0.75) })
     const [a, b] = R - L >= F - B ? [top[0].clone().lerp(top[3], 0.5), top[1].clone().lerp(top[2], 0.5)] : [top[0].clone().lerp(top[1], 0.5), top[3].clone().lerp(top[2], 0.5)]
     if (a.distanceTo(b) > 0.2) ridge(a, b, 0.1)
     finial(a, 0.2, 0.8)
@@ -271,14 +309,35 @@ function roof({ type, area, pitch = 1 }, roofs, at) {
   }
 }
 
+/** The raised floor: stone all through, or a stone base with planks or tiles on top. */
+function floor({ foundation: [w, d], floor: kind, floorProps }) {
+  const top = kind === 'stones' ? 0 : 0.04
+  board(STONE, [w + 0.2, FLOOR + 0.3 - top, d + 0.2], [0, (FLOOR - 0.3 - top) / 2, 0], { tint: 0.95, scale: 0.42 })
+  if (kind === 'tiles') board(FLOOR_TILES[floorProps.textureType], [w + 0.12, top, d + 0.12], [0, FLOOR - top / 2, 0], { tint: 1, scale: 1, grain: 0, offset: false })
+  if (kind === 'wood') {
+    const planks = Math.round((d + 0.12) / 0.25)
+    const wide = (d + 0.12) / planks
+    for (let i = 0; i < planks; i++) board(FLOOR_WOOD, [w + 0.12, top, wide - 0.012], [0, FLOOR - top / 2, -(d + 0.12) / 2 + (i + 0.5) * wide], { tint: vary(0.14) })
+  }
+}
+
+const shiftOf = (roof) => roof.props?.['y-shift'] ?? 0
+
+/** A roof, built at the usual eave and then stretched and shifted as its props say. */
+function fitted(r, roofs, at) {
+  const first = parts.count()
+  roof(r, roofs, at)
+  parts.stretch(first, EAVE_Y, r.props?.['y-scale'] ?? 1, shiftOf(r))
+}
+
 function build(plan) {
   const [w, d] = plan.foundation
   const at = (x, y, z) => [x - w / 2, y, z - d / 2]
   start(101)
-  board(STONE, [w + 0.2, FLOOR + 0.3, d + 0.2], [0, (FLOOR - 0.3) / 2, 0], { tint: 0.95, scale: 0.42 })
+  floor(plan)
   walls(plan, at)
   columns(plan, at)
-  for (const r of plan.roofs) roof(r, plan.roofs, at)
+  for (const r of plan.roofs) fitted(r, plan.roofs, at)
   for (const i of plan.items) {
     const [x, , z] = at(i.at[0], 0, i.at[1])
     addItem(i, x, z)
@@ -286,11 +345,20 @@ function build(plan) {
   return parts.build('Plan')
 }
 
+// the picture on each material that has one
+const TEXTURES = {
+  wood, darkwood: wood, roofwood: wood, stone, 'floor-wood': wood, 'wall-brick': brick,
+  ...Object.fromEntries(Object.entries(TILES).map(([kind, image]) => [`floor-tiles-${kind}`, image])),
+  'wall-stone': stone, roof: clay, 'roof-mossy': clay, 'roof-dark': clay, 'roof-glazed': clay, 'roof-old': clay, 'roof-patched': clay,
+}
+
 const plans = JSON.parse(readFileSync(new URL('../src/world/plans.json', import.meta.url), 'utf8'))
 for (const [name, plan] of Object.entries(plans)) {
   check(name, plan)
-  const size = await writeGlb(new URL(`../public/models/${name}.glb`, import.meta.url), build(plan), {
-    textures: { wood, darkwood: wood, roofwood: wood, stone, roof: clay },
+  const house = build(plan)
+  const used = new Set(house.children.map((mesh) => mesh.material.name))
+  const size = await writeGlb(new URL(`../public/models/${name}.glb`, import.meta.url), house, {
+    textures: Object.fromEntries(Object.entries(TEXTURES).filter(([material]) => used.has(material))),
   })
   console.log(`public/models/${name}.glb: ${plan.foundation.join('x')} tiles, ${Math.round(size / 1024)} KB`)
 }

@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import plans from '../world/plans.json'
 
 /** Objects that have a file in public/models. Add a name here once its .glb is there. */
-export const MODELED = [...Object.keys(plans), 'trees']
+export const MODELED = [...Object.keys(plans), 'trees', 'fences']
 
 export type Model = { scene: THREE.Group; clips: THREE.AnimationClip[] }
 

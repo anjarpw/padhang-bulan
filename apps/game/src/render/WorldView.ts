@@ -254,7 +254,7 @@ export class WorldView {
       i.visible = overlaps(i.data, area)
       if (i.visible && !i.model) this.world.add((i.model = buildObject(i.data, this.models.get(i.data.model ?? i.data.kind))))
       if (i.model) i.model.visible = i.visible
-      if (i.model && i.data.kind === 'house') showRoof(i.model, !contains(i.data, this.center))
+      if (i.model && i.data.kind === 'house') showRoof(i.model, !(i.data.floored ?? [i.data]).some((r) => contains(r, this.center)))
     }
     setLine(this.border, [[area.x, area.z], [area.x + area.w, area.z], [area.x + area.w, area.z + area.d], [area.x, area.z + area.d]])
     this.report()
@@ -434,16 +434,16 @@ export class WorldView {
   }
 }
 
-/** A file is one model, except trees.glb, which holds several side by side. */
+/** A file is one model, except trees.glb and fences.glb, which hold several side by side. */
 function modelsIn(name: string, scene: THREE.Group): Map<string, THREE.Object3D> {
-  if (name !== 'trees') return new Map([[name, scene]])
-  const trees: THREE.Object3D[] = []
+  if (name !== 'trees' && name !== 'fences') return new Map([[name, scene]])
+  const named: THREE.Object3D[] = []
   scene.traverse((o) => {
-    if (/^tree_\d+x\d+$/.test(o.name)) trees.push(o)
+    if (/^(tree_\d+x\d+|fence_[a-z]+_\d)$/.test(o.name)) named.push(o)
   })
-  return new Map(trees.map((t) => {
-    t.position.set(0, 0, 0) // each tree's own origin is at the foot of its trunk
-    return [t.name, t]
+  return new Map(named.map((o) => {
+    o.position.set(0, 0, 0) // each model's own origin is where it stands
+    return [o.name, o]
   }))
 }
 

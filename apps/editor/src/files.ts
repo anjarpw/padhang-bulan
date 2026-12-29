@@ -3,7 +3,7 @@ import { heightsFromContours, traceContours } from '@padhang/terrain/contours'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { flatHeights, heightsFromImage, type Heights } from '@padhang/terrain/heights'
-import { fromPictures } from '@padhang/terrain/importMap'
+import { evened, fromPictures } from '@padhang/terrain/importMap'
 import { blankMask, maskFromImage } from '@padhang/terrain/pathMask'
 import { frameOf, sizeFrom, type Frame, type MapSize } from '@padhang/terrain/size'
 import { gridOf, readSvg, writeSvg, type VectorMap } from '@padhang/terrain/svgMap'
@@ -56,10 +56,11 @@ export function importArea(name: string, files: AreaFiles): Area {
   const corners = (found: Image | null) =>
     found && found.width === zoning.width + 1 && found.height === zoning.height + 1 ? heightsFromImage(found) : null
   const elevation = files.elevation ? image(files.elevation) : null
-  const heights =
+  const heights = evened(
     (files.heights ? corners(image(files.heights)) : null) ??
-    corners(elevation && gamePicture(elevation, 1, game, wanted)) ??
-    flatHeights(zoning)
+      corners(elevation && gamePicture(elevation, 1, game, wanted)) ??
+      flatHeights(zoning),
+  )
   const within = boxOf(wanted)
   const map = { frame: wanted, ...fromPictures(path, zones, within), contours: traceContours(heights) }
   return { frame: wanted, within, sized: size !== null, map, own, heights: heightsFromContours(map.contours, heights.width, heights.height), imported: true }
