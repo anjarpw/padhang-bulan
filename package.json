@@ -18,6 +18,7 @@
     "make:ajeng": "npm run make:ajeng -w @padhang/game --",
     "make:bagus": "npm run make:bagus -w @padhang/game --",
     "make:darto": "npm run make:darto -w @padhang/game --",
+    "make:gembul": "npm run make:gembul -w @padhang/game --",
     "make:bevel": "npm run make:bevel -w @padhang/game --",
     "make:houses": "npm run make:houses -w @padhang/game --",
     "make:plans": "npm run make:plans -w @padhang/game --",

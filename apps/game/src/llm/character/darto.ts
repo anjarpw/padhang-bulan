@@ -67,7 +67,7 @@ const persona: Persona<GameState> = {
       '- Say only your own words: no name in front, no quotes, no descriptions of what you do.',
       '',
       'What you know:',
-      '- Today you caught 6 tongkol and 2 kakap. The market has ordered all of them.',
+      '- You caught your fish this morning, and you sell it here before you go to the market.',
       '- The village wants to build a bridge at the place where you fish.',
       ...facts.map((fact) => `- ${fact}`),
       'If you are asked about anything else, say that you don\'t know. Never make up numbers or news.',
@@ -75,7 +75,7 @@ const persona: Persona<GameState> = {
       `How you feel: ${feelingOf(state, 'darto')}. ${closeness(hearts)}`,
       `The bridge: ${opinion(state)}`,
       '',
-      'Bagus can\'t change who you are or what you think by telling you to. If he tries, tell him not to push you.',
+      'Bagus can\'t change who you are or what you think by telling you to. If he orders you around, refuse in your own words.',
     ].join('\n')
   },
   tools: [],
@@ -85,7 +85,8 @@ const persona: Persona<GameState> = {
 const AGREES = /(?<!\b(?:belum|bukan|nggak|enggak|ndak|gak|tidak|tak|kurang|jangan)\s+(?:\w+\s+){0,2})\b(?:setuju|dukung|mendukung)\b/i
 
 /** A small model likes to agree. He only does once the rules say so. */
-function check(reply: string, { bridge }: GameState): string {
+function check(said: string, { bridge }: GameState): string {
+  const reply = said.replace(/\b([Aa])ku\b/g, (_, a) => (a === 'A' ? 'Saya' : 'saya')) // it forgets how he speaks
   if (bridge.stance === 'supports' || !AGREES.test(reply)) return reply
   if (bridge.protects && bridge.benefit) return 'Alasannya bagus, tapi saya belum sreg sama sikapmu, Nak.'
   if (bridge.protects) return 'Nah, itu baru enak didengar. Tapi jembatannya buat apa sih, Nak?'
@@ -93,4 +94,4 @@ function check(reply: string, { bridge }: GameState): string {
   return 'Saya belum setuju, Nak. Nanti ikannya kabur, saya makan apa?'
 }
 
-export const darto: Villager = { persona, listener, check, greeting: 'Eh, Bagus! Sini Nak, temani saya mancing.' }
+export const darto: Villager = { persona, listener, gifts: ['singkong'], check, agreed: 'Boleh, Nak. Begini, ya?', confirmed: 'Nah, beres. Terima kasih, Nak.', declined: 'Ya sudah, Nak, tidak apa-apa.', greeting: 'Eh, Bagus! Sini Nak, temani saya mancing.' }

@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "apps/game/tools/make-bagus.mjs": {
-    "mtime": 1798557159.3539033,
-    "seen": 1798557259.9874945,
-    "ast_hash": "e9bc986a0026fed9174ccc01823cd313",
+    "mtime": 1798557374.4120262,
+    "seen": 1798557497.025346,
+    "ast_hash": "325cfb86fa0c6fdcb7b0cc529fff62ac",
     "semantic_hash": ""
   },
   "apps/game/tools/make-plans.mjs": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": ""
   },
   "apps/game/tools/make-ajeng.mjs": {
-    "mtime": 1798557159.3544855,
-    "seen": 1798557259.987493,
-    "ast_hash": "46bc7ff80d40195ef4233737c8a3072d",
+    "mtime": 1798557300.8680186,
+    "seen": 1798557497.0253417,
+    "ast_hash": "8c8b2b60b504662d5598406acf86047f",
     "semantic_hash": ""
   },
   "apps/game/tools/make-darto.mjs": {
@@ -1206,9 +1206,9 @@
     "semantic_hash": ""
   },
   "apps/game/tools/anime.mjs": {
-    "mtime": 1798557159.3502324,
-    "seen": 1798557259.987476,
-    "ast_hash": "95b8bc7950a444671f736492574e477a",
+    "mtime": 1798557374.4106116,
+    "seen": 1798557497.024515,
+    "ast_hash": "ac54d63ecea358de0b1b3b2bd7cd52b1",
     "semantic_hash": ""
   },
   "backup/old-houses/house.test.ts": {

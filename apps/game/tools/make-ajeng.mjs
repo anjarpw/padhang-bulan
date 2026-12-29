@@ -1,11 +1,13 @@
 // Builds public/models/ajeng.glb. Run it again after a change: npm run make:ajeng
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { around, blink, face, hand, lock, shapeOf, together } from './anime.mjs'
-import { ball, joint, limb, materialsOf, move, putter, save, turn } from './figure.mjs'
+import { hand } from './anime.mjs'
+import { ball, joint, limb, materialsOf, move, putter, turn } from './figure.mjs'
+import { writeGlb } from './glb.mjs'
+import { paintedHead } from './painted-head.mjs'
 
 const COLORS = {
-  skin: 0xd9a374, crease: 0xb07a55, blush: 0xe99c80, hair: 0x211a1b, brow: 0x2a1d1a, iris: 0x33201a, glow: 0x7a4c30, white: 0xffffff, ink: 0x1d1512, lip: 0x7a2f2a, tongue: 0xe08078,
+  skin: 0xcf9d7e,
   kebaya: 0xe59aa8, lace: 0xf7cdd2, trim: 0xf8ead0, jarik: 0x5e3a26, motif: 0xd9ab68, sandal: 0x7a4a30, gold: 0xe0b040, jasmine: 0xfffaf0,
 }
 const put = putter(materialsOf(COLORS))
@@ -82,32 +84,10 @@ for (let n = 0; n < 15; n++) for (let leaf = 0; leaf < 5; leaf++) {
 put(torso, mergeGeometries(flowers), 'lace')
 
 const head = joint('Head', torso, 0, 0.295, 0)
-const shape = shapeOf({ h: 0.138 })
-face(put, head, shape, { eye: { wide: 11.8, high: 9 }, lashes: true, ears: 0.9, grin: true })
-// long straight hair, parted on her right with the fringe swept to the left, over her shoulders and down her back
-const { front } = shape
-put(head, shape.cap(0.024, around([[0, 0.8], [0.6, 0.9], [1.1, 1.45], [1.7, 1.75], [2.2, 2.2], [Math.PI, 2.35]]), (a) => 0.0018 * Math.sin(a * 13)), 'hair')
-const fringe = [
-  [[[-0.034, 0.281], [-0.012, 0.264], [0.014, 0.23], [0.036, 0.19]], 0.019],
-  [[[-0.034, 0.284], [0.006, 0.27], [0.044, 0.234], [0.07, 0.182]], 0.022],
-  [[[-0.032, 0.287], [0.022, 0.275], [0.07, 0.234], [0.095, 0.172]], 0.025],
-  [[[-0.026, 0.289], [0.042, 0.276], [0.09, 0.226], [0.108, 0.14]], 0.025],
-  [[[-0.036, 0.286], [-0.066, 0.265], [-0.096, 0.215], [-0.108, 0.14]], 0.021],
-]
-put(head, together(fringe.map(([line, wide]) => lock(line.map(([x, y]) => front(x, y, 0.017)), wide, { flat: 0.42, root: 0.4, tip: 0.9 }))), 'hair')
-const falls = []
-for (const s of [-1, 1]) {
-  falls.push(lock([[s * 0.092, 0.25, 0.062], [s * 0.126, 0.17, 0.05], [s * 0.124, 0.08, 0.052], [s * 0.117, -0.01, 0.07], [s * 0.112, -0.08, 0.088], [s * 0.092, -0.155, 0.097]], 0.029, { flat: 0.5, seen: 40, tip: 0.8 }))
-  falls.push(lock([[s * 0.1, 0.25, 0.02], [s * 0.137, 0.16, 0.012], [s * 0.136, 0.07, 0.02], [s * 0.136, -0.01, 0.045], [s * 0.138, -0.07, 0.064], [s * 0.122, -0.135, 0.076]], 0.033, { flat: 0.55, seen: 40, tip: 0.8 }))
-}
-for (let n = -4; n <= 4; n++) {
-  const a = Math.PI + n * 0.31
-  const line = [[0.24, 0.105], [0.16, 0.135], [0.06, 0.131], [-0.03, 0.124], [-0.1, 0.123], [-0.17 - 0.02 * Math.cos(n), 0.11]]
-  falls.push(lock(line.map(([y, far]) => [Math.sin(a) * far, y, Math.cos(a) * far]), 0.036, { flat: 0.6, seen: 40, tip: 0.7 }))
-}
-put(head, together(falls), 'hair')
-// three jasmine flowers over one ear
-for (const [x, y, z] of [[0.126, 0.215, 0.066], [0.138, 0.19, 0.056], [0.139, 0.222, 0.042]]) {
+const { face, pictures } = paintedHead(head, 'ajeng', { scale: 1.25, chin: 0.012, back: 0.012, neck: 0.66, long: 1.55, lean: 0.022 })
+
+// three jasmine flowers in her hair, over one ear
+for (const [x, y, z] of [[0.107, 0.183, 0.022], [0.112, 0.158, 0.012], [0.11, 0.186, -0.003]]) {
   for (let leaf = 0; leaf < 5; leaf++) {
     const a = (leaf / 5) * Math.PI * 2
     put(head, new THREE.SphereGeometry(1, 10, 7).scale(0.004, 0.0075, 0.0075), 'jasmine', x, y + 0.0085 * Math.sin(a), z + 0.0085 * Math.cos(a))
@@ -156,6 +136,9 @@ function walk(seconds) {
   return new THREE.AnimationClip('Walk', seconds, tracks)
 }
 
+/** A blink at a moment: the lids close and open again. */
+const blink = (at, seconds) => new THREE.NumberKeyframeTrack(`${face.name}.morphTargetInfluences[Blink]`, [0, at, at + 0.08, at + 0.16, seconds], [0, 0, 1, 0, 0])
+
 /** Standing with her hands together, breathing, looking around and blinking. */
 function idle(seconds) {
   const still = [0, 0, 0]
@@ -178,4 +161,5 @@ function idle(seconds) {
   return new THREE.AnimationClip('Idle', seconds, tracks)
 }
 
-await save('ajeng', root, [idle(4.4), walk(0.8)])
+const size = await writeGlb(new URL('../public/models/ajeng.glb', import.meta.url), root, { animations: [idle(4.4), walk(0.8)], textures: pictures })
+console.log(`public/models/ajeng.glb: ${Math.round(size / 1024)} KB`)

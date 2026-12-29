@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BAGUS, inBag, told } from '../game/items'
 import { minuteOfDay, newGame, today } from '../game/state'
 import type { ChatMessage, VillagerId } from '../game/types'
 import { VILLAGERS } from '../llm/character/villagers'
@@ -35,6 +36,10 @@ export default function App() {
               </span>
             </li>
           ))}
+        </ul>
+        <h2 id="bag">Tas Bagus</h2>
+        <ul aria-labelledby="bag">
+          {inBag(game.bags[BAGUS]).map((thing) => <li key={thing.item}>{told(thing)}</li>)}
         </ul>
       </header>
       {near && villager && !settings && (

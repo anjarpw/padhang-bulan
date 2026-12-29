@@ -8,12 +8,22 @@ const WAIST = 0.47 // the lowest height in the picture, in units
 const TALL = 0.8 // units from there to the top of it
 const ROOM = 0.24 // units that each needs on both sides
 const OUTLINE = 0.006
+const WIDEST = 0.4 // how far lips open in a talk, as a share of a wide open mouth
 const SMALL = 0.05 // parts of a face are no bigger than this, and get no outline
-const PATTERN = /_(lace|motif|stripe|seam)_/ // nor does what is on a cloth
-const INK = new THREE.MeshBasicMaterial({ color: 0x1c1410, side: THREE.BackSide })
-INK.onBeforeCompile = (shader) => {
-  shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${OUTLINE};`)
+const PATTERN = /_(lace|motif|stripe|seam)_|_(Eyes|Glasses)/ // nor does what is on a cloth, or on a painted face
+/** The ink of an outline. The further it is set `back`, in units, the fewer lines it leaves within the shape. */
+const inkSet = (back: number) => {
+  const ink = new THREE.MeshBasicMaterial({ color: 0x1c1410, side: THREE.BackSide })
+  ink.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${OUTLINE};`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\nmvPosition.xyz *= 1.0 - ${back.toFixed(3)} / mvPosition.z;\ngl_Position = projectionMatrix * mvPosition;`)
+  }
+  ink.customProgramCacheKey = () => `ink ${back}`
+  return ink
 }
+const INK = inkSet(0)
+const FACE_INK = inkSet(0.04) // a painted face has its own lines
 const STEPS = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat)
 STEPS.needsUpdate = true
 
@@ -22,17 +32,30 @@ function cartoon(of: THREE.Object3D) {
   const meshes: THREE.Mesh[] = []
   of.traverse((o) => { if (o instanceof THREE.Mesh) meshes.push(o) })
   for (const mesh of meshes) {
-    const { color } = mesh.material as THREE.MeshStandardMaterial
-    mesh.material = new THREE.MeshToonMaterial({ color, gradientMap: STEPS })
+    const { color, map, transparent, opacity, side } = mesh.material as THREE.MeshStandardMaterial
+    mesh.material = new THREE.MeshToonMaterial({ color, map, transparent, opacity, side, gradientMap: STEPS })
     mesh.geometry.computeBoundingSphere()
-    if (mesh.geometry.boundingSphere!.radius > SMALL && !PATTERN.test(mesh.name)) mesh.add(new THREE.Mesh(mesh.geometry, INK))
+    if (mesh.geometry.boundingSphere!.radius > SMALL && !PATTERN.test(mesh.name)) {
+      const outline = new THREE.Mesh(mesh.geometry, mesh.morphTargetInfluences ? FACE_INK : INK)
+      outline.morphTargetInfluences = mesh.morphTargetInfluences // so that it follows the lips and the lids
+      mesh.add(outline)
+    }
   }
 }
 
-/** The models have two mouths, of which one is shown: `Smile`, and `Talk`, which opens from 0 to 1. */
+/**
+ * Opens the mouth from 0 to 1. A painted face has the shape `Talk` for it. The others have two mouths, of which one is
+ * shown: `Smile`, and `Talk`, which opens.
+ */
 function mouthOf(figure: THREE.Object3D) {
   const [smile, talk] = ['Smile', 'Talk'].map((name) => figure.getObjectByName(name))
+  const lips: { all: number[]; at: number }[] = []
+  figure.traverse((o) => {
+    const at = o instanceof THREE.Mesh ? o.morphTargetDictionary?.Talk : undefined
+    if (at !== undefined) lips.push({ all: (o as THREE.Mesh).morphTargetInfluences!, at })
+  })
   return (much: number) => {
+    for (const { all, at } of lips) all[at] = much * WIDEST
     const open = much > 0.15
     if (smile) smile.visible = !open
     if (talk) talk.scale.set(open ? 0.75 + 0.25 * much : 0.01, open ? 0.3 + 0.7 * much : 0.01, 1)
@@ -109,7 +132,7 @@ export class Duet {
     this.gone = true
     cancelAnimationFrame(this.frame)
     this.observer.disconnect()
-    this.scene.traverse((o) => { if (o instanceof THREE.Mesh && o.material !== INK) (o.material as THREE.Material).dispose() })
+    this.scene.traverse((o) => { if (o instanceof THREE.Mesh && o.material !== INK && o.material !== FACE_INK) (o.material as THREE.Material).dispose() })
     this.renderer.dispose()
     this.renderer.forceContextLoss()
     this.renderer.domElement.remove()

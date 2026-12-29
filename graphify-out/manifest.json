@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798555123.7783277,
-    "seen": 1798556172.6698453,
-    "ast_hash": "e14f0b0e85d3cdec66b2fd575151dc2a",
+    "mtime": 1798561325.3329902,
+    "seen": 1798561822.9003823,
+    "ast_hash": "0c39be14b8a973b71fe39271b5eeaf5d",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-25-village-conversation.md": {
@@ -48,15 +48,15 @@
     "semantic_hash": ""
   },
   "apps/game/src/game/state.ts": {
-    "mtime": 1798179458.2286947,
-    "seen": 1798195037.8274708,
-    "ast_hash": "64f47569f0b2b722a83f7dda5122db8f",
+    "mtime": 1798561078.5131974,
+    "seen": 1798561822.9001608,
+    "ast_hash": "1e9819dd228338b2be9ae6b9dcee6d10",
     "semantic_hash": ""
   },
   "apps/game/src/game/types.ts": {
-    "mtime": 1798179458.2322228,
-    "seen": 1798195037.8274722,
-    "ast_hash": "2746e7653af06c6a0655ea63302ea4ff",
+    "mtime": 1798561078.5086868,
+    "seen": 1798561822.9001617,
+    "ast_hash": "dd7f75eaafa91aab70d7ce51ba67490f",
     "semantic_hash": ""
   },
   "apps/game/src/main.tsx": {
@@ -138,15 +138,15 @@
     "semantic_hash": ""
   },
   "apps/game/src/ui/App.test.tsx": {
-    "mtime": 1798530237.9465592,
-    "seen": 1798530392.6816773,
-    "ast_hash": "cd599a3e2fe3c50a0c08aa10fc65a23a",
+    "mtime": 1798560749.316542,
+    "seen": 1798561822.9002142,
+    "ast_hash": "ec64b95cb94820357a94780a25bcf2b2",
     "semantic_hash": ""
   },
   "apps/game/src/ui/App.tsx": {
-    "mtime": 1798556240.8084762,
-    "seen": 1798556402.6032348,
-    "ast_hash": "52136e0f5c545016b9b3acd65e423b56",
+    "mtime": 1798560207.3601537,
+    "seen": 1798561822.9002156,
+    "ast_hash": "3d7e3b52101506901bc1a0a112676e58",
     "semantic_hash": ""
   },
   "apps/game/src/ui/NumberField.tsx": {
@@ -1122,15 +1122,15 @@
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/ajeng.ts": {
-    "mtime": 1798534332.6607645,
-    "seen": 1798534758.059293,
-    "ast_hash": "76fa27332b8ed379f506a1d6d78792a5",
+    "mtime": 1798561325.3274772,
+    "seen": 1798561822.900164,
+    "ast_hash": "1d36737f9968732f7d17142f67154787",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/conversation.ts": {
-    "mtime": 1798534414.356495,
-    "seen": 1798534758.0593023,
-    "ast_hash": "91d26c70391caecfef85391f8776975e",
+    "mtime": 1798561325.324925,
+    "seen": 1798561822.9001667,
+    "ast_hash": "d256250d724b905418dbd5d292816cc7",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/darto.test.ts": {
@@ -1140,9 +1140,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/darto.ts": {
-    "mtime": 1798534414.356495,
-    "seen": 1798534758.0593097,
-    "ast_hash": "9a971c6e8917b0ac43c35b8245825af5",
+    "mtime": 1798561325.3294668,
+    "seen": 1798561822.9001694,
+    "ast_hash": "114dd5ce53854e32c4b1c5ac67591bf7",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/villagers.ts": {
@@ -1158,15 +1158,15 @@
     "semantic_hash": ""
   },
   "apps/game/src/ui/Chat.test.tsx": {
-    "mtime": 1798534529.8924322,
-    "seen": 1798534758.0594337,
-    "ast_hash": "08cb4f25b1e69c24e2e0785ce869894e",
+    "mtime": 1798561116.37538,
+    "seen": 1798561822.9002166,
+    "ast_hash": "22ac28227959e6412737c0f1def7ad30",
     "semantic_hash": ""
   },
   "apps/game/src/ui/Chat.tsx": {
-    "mtime": 1798534529.8924322,
-    "seen": 1798534758.059438,
-    "ast_hash": "cdab932f071a33338c77346296ce49c0",
+    "mtime": 1798561078.5405896,
+    "seen": 1798561822.9002178,
+    "ast_hash": "0902a592782d21d8e00db97e44dc275a",
     "semantic_hash": ""
   },
   "apps/game/src/ui/trouble.ts": {
@@ -1257,6 +1257,30 @@
     "mtime": 1798557126.453972,
     "seen": 1798557259.9874878,
     "ast_hash": "45474837ffef20a3e4d8fae29d880dd2",
+    "semantic_hash": ""
+  },
+  "apps/game/src/game/items.test.ts": {
+    "mtime": 1798561078.5535192,
+    "seen": 1798561822.9001546,
+    "ast_hash": "70ef45d3394bda7da0bdcaa674f3de08",
+    "semantic_hash": ""
+  },
+  "apps/game/src/game/items.ts": {
+    "mtime": 1798561078.5012836,
+    "seen": 1798561822.9001572,
+    "ast_hash": "7cd4969b5440fb7590ad550b050d7cc4",
+    "semantic_hash": ""
+  },
+  "apps/game/src/llm/character/defaultTools.test.ts": {
+    "mtime": 1798561325.330478,
+    "seen": 1798561822.9001708,
+    "ast_hash": "72eb45903f2d0b48d1df666650b06973",
+    "semantic_hash": ""
+  },
+  "apps/game/src/llm/character/defaultTools.ts": {
+    "mtime": 1798561325.3264766,
+    "seen": 1798561822.9001722,
+    "ast_hash": "9f16a9445a2efcb7041546944933f629",
     "semantic_hash": ""
   }
 }

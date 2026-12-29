@@ -27,12 +27,13 @@ function pixelsOf(png: Buffer) {
   return { pixels, width }
 }
 
+const PEOPLE = ['bagus.glb', 'ajeng.glb', 'darto.glb', 'gembul.glb'] // a face may be painted
 const THE_TREES = ['leaf', 'sprig', 'bark'] // what the rest is modelled on
 
 /** Every picture on the village's models, by the name of its material. */
 function pictures() {
   const found = new Map<string, Buffer>()
-  for (const name of readdirSync('public/models').filter((f) => f.endsWith('.glb') && f !== 'bagus.glb')) {
+  for (const name of readdirSync('public/models').filter((f) => f.endsWith('.glb') && !PEOPLE.includes(f))) {
     const file = readFileSync(`public/models/${name}`)
     const length = file.readUInt32LE(12)
     const json = JSON.parse(file.toString('utf8', 20, 20 + length))

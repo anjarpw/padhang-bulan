@@ -5,7 +5,9 @@ Put `.glb` files here, named after the object they replace:
 | File | Object | Size in tiles (west-east x north-south) |
 |---|---|---|
 | `bagus.glb` | Bagus, about 1.2 tall, with animations `Idle` and `Walk` | 1x1 |
-| `ajeng.glb`, `darto.glb` | Ajeng and Pak Darto, made like Bagus by `npm run make:ajeng` and `make:darto`. Their heads come from `tools/anime.mjs`, built on the outlines traced in `tools/guides.mjs`: `GIRL` for Ajeng, `MAN` for the men. A talk shows either the joint `Smile` or `Talk`, the open mouth | 1x1 |
+| `darto.glb` | Pak Darto, made like Bagus by `npm run make:darto`. The men's heads come from `tools/anime.mjs`, built on the outline `MAN` traced in `tools/guides.mjs`. A talk shows either the joint `Smile` or `Talk`, the open mouth | 1x1 |
+| `ajeng.glb` | Ajeng, made by `npm run make:ajeng`. Her body is built in that script, and her painted head is `tools/heads/ajeng.glb`, put on by `tools/painted-head.mjs`. It has the shape keys `Talk` and `Blink` | 1x1 |
+| `gembul.glb` | A chubby man in a batik shirt, made by `npm run make:gembul` in the same way, with the head `tools/heads/gembul.glb`. He is not in the village yet: to add him, put him in `PEOPLE` in `src/render/assets.ts` and among the `people` of `desa.ts` | 1x1 |
 | `house.glb` | House facing south: rooms in the back 5 rows, terrace in the front 3, a double door in the middle of the front wall. Name roof meshes with "roof" so they can fade | 6x8 |
 | `tree.glb` | Tree, about 2.5 tall | 1x1 |
 | `palm.glb` | Palm tree, about 3.5 tall | 1x1 |
@@ -33,6 +35,8 @@ Note where each downloaded model came from and its license here:
 | File | Source | License |
 |---|---|---|
 | `bagus.glb` | Made for this game by `tools/make-bagus.mjs` | Your own |
+| `tools/heads/ajeng.glb` | Shaped and painted after a picture supplied for this game, on the base mesh of MakeHuman | Mesh: CC0. Picture: check that you may use it, and the face in it |
+| `tools/heads/gembul.glb` | Shaped and painted after a picture supplied for this game, on the base mesh of MakeHuman | Mesh: CC0. Picture: check that you may use it, and the face in it |
 | `house*.glb` | Made for this game by `tools/make-plans.mjs` | Your own |
 
 ## Houses

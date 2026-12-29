@@ -1,3 +1,4 @@
+import { newBags } from './items'
 import type { Analysis, FeelingKind, GameState, Villager, VillagerId } from './types'
 
 const DAY = 24 * 60
@@ -13,6 +14,8 @@ export function newGame(): GameState {
     clock: MORNING,
     villagers: { darto: villager('darto', 2), desi: villager('desi', 1), ratna: villager('ratna', 1) },
     bridge: { stance: 'against', protects: false, benefit: false, status: 'planned' },
+    bags: newBags(),
+    offer: null,
     outings: [],
     plannedWith: null,
   }

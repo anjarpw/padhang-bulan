@@ -11,6 +11,7 @@
     "make:ajeng": "node tools/make-ajeng.mjs",
     "make:bagus": "node tools/make-bagus.mjs",
     "make:darto": "node tools/make-darto.mjs",
+    "make:gembul": "node tools/make-gembul.mjs",
     "make:bevel": "node tools/make-bevel.mjs",
     "make:fences": "node tools/make-fences.mjs",
     "make:houses": "node tools/make-houses.mjs",

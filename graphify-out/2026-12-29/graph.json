@@ -56,6 +56,19 @@
       "source_location": "L4"
     },
     {
+      "id": "packages_terrain_src_gif_image",
+      "label": "Image",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "files.ts",
+      "file_type": "code",
+      "norm_label": "image",
+      "source_file": "packages/terrain/src/gif.ts",
+      "source_location": "L2"
+    },
+    {
       "id": "packages_terrain_src_contours_line",
       "label": "Line",
       "_callable": true,
@@ -67,19 +80,6 @@
       "norm_label": "line",
       "source_file": "packages/terrain/src/contours.ts",
       "source_location": "L15"
-    },
-    {
-      "id": "packages_terrain_src_blocks_block",
-      "label": "Block",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 15,
-      "community_name": "blocks.test.ts",
-      "file_type": "code",
-      "norm_label": "block",
-      "source_file": "packages/terrain/src/blocks.ts",
-      "source_location": "L29"
     },
     {
       "id": "packages_terrain_src_blocks_test_vertex",
@@ -95,6 +95,19 @@
       "source_location": "L25"
     },
     {
+      "id": "packages_terrain_src_heights_heights",
+      "label": "Heights",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 15,
+      "community_name": "blocks.test.ts",
+      "file_type": "code",
+      "norm_label": "heights",
+      "source_file": "packages/terrain/src/heights.ts",
+      "source_location": "L8"
+    },
+    {
       "id": "apps_game_src_world_build_areainfo",
       "label": "AreaInfo",
       "_callable": true,
@@ -108,17 +121,43 @@
       "source_location": "L15"
     },
     {
-      "id": "apps_game_src_world_map_regionspec",
-      "label": "RegionSpec",
+      "id": "apps_game_src_render_assets_model",
+      "label": "Model",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "community": 2,
-      "community_name": "index.ts",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
-      "norm_label": "regionspec",
-      "source_file": "apps/game/src/world/map.ts",
-      "source_location": "L6"
+      "norm_label": "model",
+      "source_file": "apps/game/src/render/assets.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "apps_game_src_render_character_character",
+      "label": "Character",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "character",
+      "source_file": "apps/game/src/render/Character.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "apps_game_src_render_duet_duet",
+      "label": "Duet",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "duet",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L42"
     },
     {
       "id": "apps_game_src_world_loading_progress",
@@ -127,7 +166,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "progress",
       "source_file": "apps/game/src/world/loading.ts",
@@ -140,7 +179,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "report",
       "source_file": "apps/game/src/world/loading.ts",
@@ -153,37 +192,11 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "stage",
       "source_file": "apps/game/src/world/loading.ts",
       "source_location": "L10"
-    },
-    {
-      "id": "apps_game_src_world_size_read",
-      "label": "Read",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "read",
-      "source_file": "apps/game/src/world/size.ts",
-      "source_location": "L23"
-    },
-    {
-      "id": "apps_game_src_render_bagus_test_gltf",
-      "label": "Gltf",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "models.ts",
-      "file_type": "code",
-      "norm_label": "gltf",
-      "source_file": "apps/game/src/render/bagus.test.ts",
-      "source_location": "L4"
     },
     {
       "id": "apps_game_src_render_models_vec",
@@ -275,6 +288,19 @@
       "norm_label": "door",
       "source_file": "apps/game/src/world/build.ts",
       "source_location": "L23"
+    },
+    {
+      "id": "apps_game_src_world_map_regionspec",
+      "label": "RegionSpec",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 33,
+      "community_name": "build.ts",
+      "file_type": "code",
+      "norm_label": "regionspec",
+      "source_file": "apps/game/src/world/map.ts",
+      "source_location": "L6"
     },
     {
       "id": "packages_terrain_src_polygonground_polygon",
@@ -420,19 +446,6 @@
       "source_location": "L10"
     },
     {
-      "id": "packages_terrain_src_gif_image",
-      "label": "Image",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "heights.ts",
-      "file_type": "code",
-      "norm_label": "image",
-      "source_file": "packages/terrain/src/gif.ts",
-      "source_location": "L2"
-    },
-    {
       "id": "packages_terrain_src_heights_change",
       "label": "Change",
       "_callable": true,
@@ -444,19 +457,6 @@
       "norm_label": "change",
       "source_file": "packages/terrain/src/heights.ts",
       "source_location": "L84"
-    },
-    {
-      "id": "packages_terrain_src_heights_heights",
-      "label": "Heights",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "heights.ts",
-      "file_type": "code",
-      "norm_label": "heights",
-      "source_file": "packages/terrain/src/heights.ts",
-      "source_location": "L8"
     },
     {
       "id": "packages_terrain_src_heights_test_brush",
@@ -537,6 +537,19 @@
       "source_location": "L6"
     },
     {
+      "id": "apps_game_src_render_camera_camerasettings",
+      "label": "CameraSettings",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "camerasettings",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L1"
+    },
+    {
       "id": "apps_game_src_render_camera_direction",
       "label": "Direction",
       "_callable": true,
@@ -548,32 +561,6 @@
       "norm_label": "direction",
       "source_file": "apps/game/src/render/camera.ts",
       "source_location": "L12"
-    },
-    {
-      "id": "apps_game_src_render_worldview_mode",
-      "label": "Mode",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "World.tsx",
-      "file_type": "code",
-      "norm_label": "mode",
-      "source_file": "apps/game/src/render/WorldView.ts",
-      "source_location": "L16"
-    },
-    {
-      "id": "apps_game_src_render_worldview_stats",
-      "label": "Stats",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "World.tsx",
-      "file_type": "code",
-      "norm_label": "stats",
-      "source_file": "apps/game/src/render/WorldView.ts",
-      "source_location": "L17"
     },
     {
       "id": "apps_game_src_ui_numberfield_props",
@@ -600,19 +587,6 @@
       "norm_label": "props",
       "source_file": "apps/game/src/ui/World.tsx",
       "source_location": "L30"
-    },
-    {
-      "id": "apps_game_src_world_layout_person",
-      "label": "Person",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "World.tsx",
-      "file_type": "code",
-      "norm_label": "person",
-      "source_file": "apps/game/src/world/layout.ts",
-      "source_location": "L43"
     },
     {
       "id": "apps_game_src_world_layout_exit",
@@ -732,19 +706,6 @@
       "source_location": "L21"
     },
     {
-      "id": "apps_game_src_render_camera_camerasettings",
-      "label": "CameraSettings",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "WorldView",
-      "file_type": "code",
-      "norm_label": "camerasettings",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L1"
-    },
-    {
       "id": "apps_game_src_render_worldview_worldview",
       "label": "WorldView",
       "_callable": true,
@@ -784,6 +745,19 @@
       "source_location": "L3"
     },
     {
+      "id": "apps_game_src_game_bridge_argument",
+      "label": "Argument",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 46,
+      "community_name": "ui/App.tsx",
+      "file_type": "code",
+      "norm_label": "argument",
+      "source_file": "apps/game/src/game/bridge.ts",
+      "source_location": "L5"
+    },
+    {
       "id": "apps_game_src_game_types_analysis",
       "label": "Analysis",
       "_callable": true,
@@ -797,6 +771,19 @@
       "source_location": "L47"
     },
     {
+      "id": "apps_game_src_game_types_chatmessage",
+      "label": "ChatMessage",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 46,
+      "community_name": "ui/App.tsx",
+      "file_type": "code",
+      "norm_label": "chatmessage",
+      "source_file": "apps/game/src/game/types.ts",
+      "source_location": "L5"
+    },
+    {
       "id": "apps_game_src_game_types_feelingkind",
       "label": "FeelingKind",
       "_callable": true,
@@ -808,6 +795,19 @@
       "norm_label": "feelingkind",
       "source_file": "apps/game/src/game/types.ts",
       "source_location": "L3"
+    },
+    {
+      "id": "apps_game_src_game_types_gamestate",
+      "label": "GameState",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 46,
+      "community_name": "ui/App.tsx",
+      "file_type": "code",
+      "norm_label": "gamestate",
+      "source_file": "apps/game/src/game/types.ts",
+      "source_location": "L31"
     },
     {
       "id": "apps_game_src_game_types_girl",
@@ -1044,6 +1044,19 @@
       "source_location": "L10"
     },
     {
+      "id": "packages_terrain_src_blocks_block",
+      "label": "Block",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "blocks.ts",
+      "file_type": "code",
+      "norm_label": "block",
+      "source_file": "packages/terrain/src/blocks.ts",
+      "source_location": "L29"
+    },
+    {
       "id": "packages_terrain_src_blocks_blockindex",
       "label": "BlockIndex",
       "_callable": true,
@@ -1109,84 +1122,6 @@
       "source_location": "L21"
     },
     {
-      "id": "apps_game_src_render_mapconfig_func",
-      "label": "Func",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 50,
-      "community_name": "drawn.ts",
-      "file_type": "code",
-      "norm_label": "func",
-      "source_file": "apps/game/src/render/mapConfig.ts",
-      "source_location": "L15"
-    },
-    {
-      "id": "apps_game_src_render_mapconfig_housemodel",
-      "label": "HouseModel",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 50,
-      "community_name": "drawn.ts",
-      "file_type": "code",
-      "norm_label": "housemodel",
-      "source_file": "apps/game/src/render/mapConfig.ts",
-      "source_location": "L76"
-    },
-    {
-      "id": "apps_game_src_render_mapconfig_mapconfigtransition",
-      "label": "MapConfigTransition",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 50,
-      "community_name": "drawn.ts",
-      "file_type": "code",
-      "norm_label": "mapconfigtransition",
-      "source_file": "apps/game/src/render/mapConfig.ts",
-      "source_location": "L62"
-    },
-    {
-      "id": "apps_game_src_render_mapconfig_rectangle",
-      "label": "Rectangle",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 50,
-      "community_name": "drawn.ts",
-      "file_type": "code",
-      "norm_label": "rectangle",
-      "source_file": "apps/game/src/render/mapConfig.ts",
-      "source_location": "L8"
-    },
-    {
-      "id": "apps_game_src_render_mapconfig_rectfloorplan",
-      "label": "RectFloorPlan",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 50,
-      "community_name": "drawn.ts",
-      "file_type": "code",
-      "norm_label": "rectfloorplan",
-      "source_file": "apps/game/src/render/mapConfig.ts",
-      "source_location": "L70"
-    },
-    {
-      "id": "apps_game_src_world_drawn_crossing",
-      "label": "Crossing",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 50,
-      "community_name": "drawn.ts",
-      "file_type": "code",
-      "norm_label": "crossing",
-      "source_file": "apps/game/src/world/drawn.ts",
-      "source_location": "L10"
-    },
-    {
       "id": "apps_game_src_world_drawn_found",
       "label": "Found",
       "_callable": true,
@@ -1250,58 +1185,6 @@
       "norm_label": "gridmark",
       "source_file": "apps/editor/src/grid.ts",
       "source_location": "L5"
-    },
-    {
-      "id": "apps_game_src_game_bridge_argument",
-      "label": "Argument",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "darto.ts",
-      "file_type": "code",
-      "norm_label": "argument",
-      "source_file": "apps/game/src/game/bridge.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "apps_game_src_game_types_chatmessage",
-      "label": "ChatMessage",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "darto.ts",
-      "file_type": "code",
-      "norm_label": "chatmessage",
-      "source_file": "apps/game/src/game/types.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "apps_game_src_game_types_gamestate",
-      "label": "GameState",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "darto.ts",
-      "file_type": "code",
-      "norm_label": "gamestate",
-      "source_file": "apps/game/src/game/types.ts",
-      "source_location": "L31"
-    },
-    {
-      "id": "apps_game_src_llm_character_conversation_turn",
-      "label": "Turn",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "darto.ts",
-      "file_type": "code",
-      "norm_label": "turn",
-      "source_file": "apps/game/src/llm/character/conversation.ts",
-      "source_location": "L19"
     },
     {
       "id": "apps_game_src_llm_character_conversation_villager",
@@ -1434,6 +1317,19 @@
       "source_location": "L35"
     },
     {
+      "id": "apps_game_src_render_worldview_mode",
+      "label": "Mode",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 6,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "mode",
+      "source_file": "apps/game/src/render/WorldView.ts",
+      "source_location": "L16"
+    },
+    {
       "id": "apps_game_src_render_worldview_point",
       "label": "Point",
       "_callable": true,
@@ -1445,6 +1341,45 @@
       "norm_label": "point",
       "source_file": "apps/game/src/render/WorldView.ts",
       "source_location": "L34"
+    },
+    {
+      "id": "apps_game_src_render_worldview_stats",
+      "label": "Stats",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 6,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "stats",
+      "source_file": "apps/game/src/render/WorldView.ts",
+      "source_location": "L17"
+    },
+    {
+      "id": "apps_game_src_render_mapconfig_func",
+      "label": "Func",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 61,
+      "community_name": "areas.ts",
+      "file_type": "code",
+      "norm_label": "func",
+      "source_file": "apps/game/src/render/mapConfig.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "apps_game_src_render_mapconfig_housemodel",
+      "label": "HouseModel",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 61,
+      "community_name": "areas.ts",
+      "file_type": "code",
+      "norm_label": "housemodel",
+      "source_file": "apps/game/src/render/mapConfig.ts",
+      "source_location": "L76"
     },
     {
       "id": "apps_game_src_render_mapconfig_mapconfig",
@@ -1460,6 +1395,19 @@
       "source_location": "L48"
     },
     {
+      "id": "apps_game_src_render_mapconfig_mapconfigtransition",
+      "label": "MapConfigTransition",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 61,
+      "community_name": "areas.ts",
+      "file_type": "code",
+      "norm_label": "mapconfigtransition",
+      "source_file": "apps/game/src/render/mapConfig.ts",
+      "source_location": "L62"
+    },
+    {
       "id": "apps_game_src_render_mapconfig_objectdescription",
       "label": "ObjectDescription",
       "_callable": true,
@@ -1471,6 +1419,32 @@
       "norm_label": "objectdescription",
       "source_file": "apps/game/src/render/mapConfig.ts",
       "source_location": "L26"
+    },
+    {
+      "id": "apps_game_src_render_mapconfig_rectangle",
+      "label": "Rectangle",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 61,
+      "community_name": "areas.ts",
+      "file_type": "code",
+      "norm_label": "rectangle",
+      "source_file": "apps/game/src/render/mapConfig.ts",
+      "source_location": "L8"
+    },
+    {
+      "id": "apps_game_src_render_mapconfig_rectfloorplan",
+      "label": "RectFloorPlan",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 61,
+      "community_name": "areas.ts",
+      "file_type": "code",
+      "norm_label": "rectfloorplan",
+      "source_file": "apps/game/src/render/mapConfig.ts",
+      "source_location": "L70"
     },
     {
       "id": "apps_game_src_render_mapconfig_sourcefile",
@@ -1512,6 +1486,19 @@
       "source_location": "L42"
     },
     {
+      "id": "apps_game_src_world_drawn_crossing",
+      "label": "Crossing",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 61,
+      "community_name": "areas.ts",
+      "file_type": "code",
+      "norm_label": "crossing",
+      "source_file": "apps/game/src/world/drawn.ts",
+      "source_location": "L10"
+    },
+    {
       "id": "apps_editor_server_areafiles_areafiles",
       "label": "AreaFiles",
       "_callable": true,
@@ -1525,17 +1512,82 @@
       "source_location": "L2"
     },
     {
-      "id": "apps_game_src_render_duet_duet",
-      "label": "Duet",
+      "id": "apps_game_src_llm_character_conversation_turn",
+      "label": "Turn",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": "duet",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L42"
+      "norm_label": "turn",
+      "source_file": "apps/game/src/llm/character/conversation.ts",
+      "source_location": "L19"
+    },
+    {
+      "id": "apps_game_src_llm_model_modelerror",
+      "label": "ModelError",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "modelerror",
+      "source_file": "apps/game/src/llm/model.ts",
+      "source_location": "L12"
+    },
+    {
+      "id": "apps_game_src_llm_model_modelmessage",
+      "label": "ModelMessage",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "modelmessage",
+      "source_file": "apps/game/src/llm/model.ts",
+      "source_location": "L2"
+    },
+    {
+      "id": "apps_game_src_llm_model_modelrequest",
+      "label": "ModelRequest",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "modelrequest",
+      "source_file": "apps/game/src/llm/model.ts",
+      "source_location": "L3"
+    },
+    {
+      "id": "apps_game_src_llm_model_villagermodel",
+      "label": "VillagerModel",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "villagermodel",
+      "source_file": "apps/game/src/llm/model.ts",
+      "source_location": "L5"
+    },
+    {
+      "id": "apps_game_src_llm_ollama_options",
+      "label": "Options",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "options",
+      "source_file": "apps/game/src/llm/ollama.ts",
+      "source_location": "L4"
     },
     {
       "id": "packages_terrain_src_ground_ground",
@@ -1616,19 +1668,6 @@
       "source_location": "L19"
     },
     {
-      "id": "apps_game_src_llm_model_modelerror",
-      "label": "ModelError",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "modelerror",
-      "source_file": "apps/game/src/llm/model.ts",
-      "source_location": "L12"
-    },
-    {
       "id": "apps_game_src_llm_model_modelerrorkind",
       "label": "ModelErrorKind",
       "_callable": true,
@@ -1640,58 +1679,6 @@
       "norm_label": "modelerrorkind",
       "source_file": "apps/game/src/llm/model.ts",
       "source_location": "L10"
-    },
-    {
-      "id": "apps_game_src_llm_model_modelmessage",
-      "label": "ModelMessage",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "modelmessage",
-      "source_file": "apps/game/src/llm/model.ts",
-      "source_location": "L2"
-    },
-    {
-      "id": "apps_game_src_llm_model_modelrequest",
-      "label": "ModelRequest",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "modelrequest",
-      "source_file": "apps/game/src/llm/model.ts",
-      "source_location": "L3"
-    },
-    {
-      "id": "apps_game_src_llm_model_villagermodel",
-      "label": "VillagerModel",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "villagermodel",
-      "source_file": "apps/game/src/llm/model.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "apps_game_src_llm_ollama_options",
-      "label": "Options",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "options",
-      "source_file": "apps/game/src/llm/ollama.ts",
-      "source_location": "L4"
     },
     {
       "id": "apps_game_src_storage_settings_modelsettings",
@@ -1746,6 +1733,19 @@
       "source_location": "L7"
     },
     {
+      "id": "apps_game_src_world_size_read",
+      "label": "Read",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 70,
+      "community_name": "world/size.ts",
+      "file_type": "code",
+      "norm_label": "read",
+      "source_file": "apps/game/src/world/size.ts",
+      "source_location": "L23"
+    },
+    {
       "id": "apps_game_src_render_mapconfig_deck",
       "label": "Deck",
       "_callable": true,
@@ -1772,30 +1772,30 @@
       "source_location": "L25"
     },
     {
-      "id": "apps_game_src_render_assets_model",
-      "label": "Model",
+      "id": "packages_terrain_src_shapes_region",
+      "label": "Region",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 74,
-      "community_name": "assets.ts",
+      "community_name": "Region",
       "file_type": "code",
-      "norm_label": "model",
-      "source_file": "apps/game/src/render/assets.ts",
-      "source_location": "L11"
+      "norm_label": "region",
+      "source_file": "packages/terrain/src/shapes.ts",
+      "source_location": "L10"
     },
     {
-      "id": "apps_game_src_render_character_character",
-      "label": "Character",
+      "id": "apps_game_src_world_layout_person",
+      "label": "Person",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
+      "community": 75,
+      "community_name": "people.test.ts",
       "file_type": "code",
-      "norm_label": "character",
-      "source_file": "apps/game/src/render/Character.ts",
-      "source_location": "L10"
+      "norm_label": "person",
+      "source_file": "apps/game/src/world/layout.ts",
+      "source_location": "L43"
     },
     {
       "id": "packages_terrain_src_grid_rect",
@@ -1889,17 +1889,17 @@
       "source_location": "L12"
     },
     {
-      "id": "packages_terrain_src_shapes_region",
-      "label": "Region",
+      "id": "apps_game_src_render_bagus_test_gltf",
+      "label": "Gltf",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "community": 80,
-      "community_name": "shapes.ts",
+      "community": 81,
+      "community_name": "bagus.test.ts",
       "file_type": "code",
-      "norm_label": "region",
-      "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L10"
+      "norm_label": "gltf",
+      "source_file": "apps/game/src/render/bagus.test.ts",
+      "source_location": "L4"
     },
     {
       "id": "apps_editor_src_keys_key",
@@ -1908,7 +1908,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "key",
       "source_file": "apps/editor/src/keys.ts",
@@ -1921,7 +1921,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "viewmove",
       "source_file": "apps/editor/src/keys.ts",
@@ -2288,18 +2288,6 @@
       "source_location": "L48"
     },
     {
-      "id": "packages_terrain_src_kinds_palette",
-      "label": "palette()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "files.ts",
-      "file_type": "code",
-      "norm_label": "palette()",
-      "source_file": "packages/terrain/src/kinds.ts",
-      "source_location": "L24"
-    },
-    {
       "id": "packages_terrain_src_kinds_zonesfrom",
       "label": "zonesFrom()",
       "_callable": true,
@@ -2334,6 +2322,18 @@
       "norm_label": "maskfromimage()",
       "source_file": "packages/terrain/src/pathMask.ts",
       "source_location": "L44"
+    },
+    {
+      "id": "packages_terrain_src_svgmap_test_map",
+      "label": "map()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "files.ts",
+      "file_type": "code",
+      "norm_label": "map()",
+      "source_file": "packages/terrain/src/svgMap.test.ts",
+      "source_location": "L60"
     },
     {
       "id": "packages_terrain_src_zones_test_image",
@@ -2597,7 +2597,7 @@
       "file_type": "code",
       "norm_label": "blink()",
       "source_file": "apps/game/tools/anime.mjs",
-      "source_location": "L171"
+      "source_location": "L179"
     },
     {
       "id": "apps_game_tools_anime_face",
@@ -2621,7 +2621,7 @@
       "file_type": "code",
       "norm_label": "hand()",
       "source_file": "apps/game/tools/anime.mjs",
-      "source_location": "L177"
+      "source_location": "L185"
     },
     {
       "id": "apps_game_tools_anime_lock",
@@ -2801,7 +2801,7 @@
       "file_type": "code",
       "norm_label": "idle()",
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L161"
+      "source_location": "L160"
     },
     {
       "id": "apps_game_tools_make_ajeng_neck",
@@ -2849,7 +2849,7 @@
       "file_type": "code",
       "norm_label": "walk()",
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L138"
+      "source_location": "L137"
     },
     {
       "id": "apps_game_tools_make_bagus_idle",
@@ -2861,7 +2861,7 @@
       "file_type": "code",
       "norm_label": "idle()",
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L100"
+      "source_location": "L90"
     },
     {
       "id": "apps_game_tools_make_bagus_walk",
@@ -2873,7 +2873,7 @@
       "file_type": "code",
       "norm_label": "walk()",
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L78"
+      "source_location": "L68"
     },
     {
       "id": "apps_game_tools_make_darto_idle",
@@ -3020,40 +3020,76 @@
       "source_location": "L15"
     },
     {
-      "id": "apps_game_src_ui_chat_test_constructor",
-      "label": "constructor()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 16,
-      "community_name": "Chat.test.tsx",
-      "file_type": "code",
-      "norm_label": "constructor()",
-      "source_file": "apps/game/src/ui/Chat.test.tsx",
-      "source_location": "L11"
-    },
-    {
-      "id": "apps_game_src_ui_chat_test_open",
-      "label": "open()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 16,
-      "community_name": "Chat.test.tsx",
-      "file_type": "code",
-      "norm_label": "open()",
-      "source_file": "apps/game/src/ui/Chat.test.tsx",
-      "source_location": "L16"
-    },
-    {
       "id": "apps_game_src_ui_musicbutton_test_constructor",
       "label": "constructor()",
       "_callable": true,
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "constructor()",
       "source_file": "apps/game/src/ui/MusicButton.test.tsx",
       "source_location": "L18"
+    },
+    {
+      "id": "apps_game_src_ui_setup_setup",
+      "label": "Setup()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "Setup.test.tsx",
+      "file_type": "code",
+      "norm_label": "setup()",
+      "source_file": "apps/game/src/ui/Setup.tsx",
+      "source_location": "L11"
+    },
+    {
+      "id": "apps_game_src_ui_setup_test_fake",
+      "label": "fake()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "Setup.test.tsx",
+      "file_type": "code",
+      "norm_label": "fake()",
+      "source_file": "apps/game/src/ui/Setup.test.tsx",
+      "source_location": "L7"
+    },
+    {
+      "id": "apps_game_src_ui_setup_test_find",
+      "label": "find()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "Setup.test.tsx",
+      "file_type": "code",
+      "norm_label": "find()",
+      "source_file": "apps/game/src/ui/Setup.test.tsx",
+      "source_location": "L19"
+    },
+    {
+      "id": "apps_game_src_ui_setup_test_open",
+      "label": "open()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "Setup.test.tsx",
+      "file_type": "code",
+      "norm_label": "open()",
+      "source_file": "apps/game/src/ui/Setup.test.tsx",
+      "source_location": "L13"
+    },
+    {
+      "id": "apps_game_src_ui_setup_test_trial",
+      "label": "trial()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "Setup.test.tsx",
+      "file_type": "code",
+      "norm_label": "trial()",
+      "source_file": "apps/game/src/ui/Setup.test.tsx",
+      "source_location": "L20"
     },
     {
       "id": "apps_game_src_ui_world_test_dispose",
@@ -3061,7 +3097,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "dispose()",
       "source_file": "apps/game/src/ui/World.test.tsx",
@@ -3073,7 +3109,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "setcenter()",
       "source_file": "apps/game/src/ui/World.test.tsx",
@@ -3085,7 +3121,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "tileat()",
       "source_file": "apps/game/src/ui/World.test.tsx",
@@ -3145,7 +3181,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "prepare()",
       "source_file": "apps/game/src/main.tsx",
@@ -3157,7 +3193,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "read()",
       "source_file": "apps/game/src/main.tsx",
@@ -3169,11 +3205,35 @@
       "_callable": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "report()",
       "source_file": "apps/game/src/main.tsx",
       "source_location": "L19"
+    },
+    {
+      "id": "apps_game_src_render_assets_fetchmodel",
+      "label": "fetchModel()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "fetchmodel()",
+      "source_file": "apps/game/src/render/assets.ts",
+      "source_location": "L33"
+    },
+    {
+      "id": "apps_game_src_render_assets_loadmodel",
+      "label": "loadModel()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "loadmodel()",
+      "source_file": "apps/game/src/render/assets.ts",
+      "source_location": "L16"
     },
     {
       "id": "apps_game_src_render_assets_loadmodels",
@@ -3181,23 +3241,131 @@
       "_callable": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "loadmodels()",
       "source_file": "apps/game/src/render/assets.ts",
       "source_location": "L23"
     },
     {
-      "id": "apps_game_src_test_setup_read",
-      "label": "read()",
+      "id": "apps_game_src_render_character_character_constructor",
+      "label": ".constructor()",
       "_callable": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
-      "norm_label": "read()",
-      "source_file": "apps/game/src/test-setup.ts",
-      "source_location": "L7"
+      "norm_label": ".constructor()",
+      "source_file": "apps/game/src/render/Character.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "apps_game_src_render_character_character_dispose",
+      "label": ".dispose()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": ".dispose()",
+      "source_file": "apps/game/src/render/Character.ts",
+      "source_location": "L49"
+    },
+    {
+      "id": "apps_game_src_render_character_character_update",
+      "label": ".update()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": ".update()",
+      "source_file": "apps/game/src/render/Character.ts",
+      "source_location": "L40"
+    },
+    {
+      "id": "apps_game_src_render_duet_cartoon",
+      "label": "cartoon()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "cartoon()",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "apps_game_src_render_duet_duet_constructor",
+      "label": ".constructor()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": ".constructor()",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L54"
+    },
+    {
+      "id": "apps_game_src_render_duet_duet_dispose",
+      "label": ".dispose()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": ".dispose()",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L108"
+    },
+    {
+      "id": "apps_game_src_render_duet_duet_fit",
+      "label": ".fit()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": ".fit()",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L82"
+    },
+    {
+      "id": "apps_game_src_render_duet_duet_tick",
+      "label": ".tick()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": ".tick()",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L95"
+    },
+    {
+      "id": "apps_game_src_render_duet_mouthof",
+      "label": "mouthOf()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "mouthof()",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L33"
+    },
+    {
+      "id": "apps_game_src_render_models_addsilhouette",
+      "label": "addSilhouette()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "addsilhouette()",
+      "source_file": "apps/game/src/render/models.ts",
+      "source_location": "L249"
     },
     {
       "id": "apps_game_src_ui_loading_loading",
@@ -3205,95 +3373,11 @@
       "_callable": true,
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "loading()",
       "source_file": "apps/game/src/ui/Loading.tsx",
       "source_location": "L4"
-    },
-    {
-      "id": "apps_game_src_world_drawn_mainground",
-      "label": "mainGround()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "mainground()",
-      "source_file": "apps/game/src/world/drawn.ts",
-      "source_location": "L104"
-    },
-    {
-      "id": "apps_game_src_world_regions_index_loadmaps",
-      "label": "loadMaps()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "loadmaps()",
-      "source_file": "apps/game/src/world/regions/index.ts",
-      "source_location": "L40"
-    },
-    {
-      "id": "apps_game_src_world_size_applysizes",
-      "label": "applySizes()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "applysizes()",
-      "source_file": "apps/game/src/world/size.ts",
-      "source_location": "L44"
-    },
-    {
-      "id": "apps_game_src_world_size_mover",
-      "label": "mover()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "mover()",
-      "source_file": "apps/game/src/world/size.ts",
-      "source_location": "L10"
-    },
-    {
-      "id": "apps_game_src_world_size_resized",
-      "label": "resized()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "resized()",
-      "source_file": "apps/game/src/world/size.ts",
-      "source_location": "L16"
-    },
-    {
-      "id": "apps_game_src_world_size_savedsize",
-      "label": "savedSize()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "savedsize()",
-      "source_file": "apps/game/src/world/size.ts",
-      "source_location": "L25"
-    },
-    {
-      "id": "packages_terrain_src_size_sizefrom",
-      "label": "sizeFrom()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "sizefrom()",
-      "source_file": "packages/terrain/src/size.ts",
-      "source_location": "L12"
     },
     {
       "id": "apps_game_src_render_models_buildbagus",
@@ -3356,6 +3440,18 @@
       "source_location": "L130"
     },
     {
+      "id": "apps_game_src_render_models_disposeobject",
+      "label": "disposeObject()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 24,
+      "community_name": "models.ts",
+      "file_type": "code",
+      "norm_label": "disposeobject()",
+      "source_file": "apps/game/src/render/models.ts",
+      "source_location": "L228"
+    },
+    {
       "id": "apps_game_src_render_models_material",
       "label": "material()",
       "_callable": true,
@@ -3390,6 +3486,18 @@
       "norm_label": "plant()",
       "source_file": "apps/game/src/render/models.ts",
       "source_location": "L33"
+    },
+    {
+      "id": "apps_game_src_render_models_showroof",
+      "label": "showRoof()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 24,
+      "community_name": "models.ts",
+      "file_type": "code",
+      "norm_label": "showroof()",
+      "source_file": "apps/game/src/render/models.ts",
+      "source_location": "L212"
     },
     {
       "id": "apps_game_src_render_models_turn",
@@ -3932,18 +4040,6 @@
       "source_location": "L202"
     },
     {
-      "id": "apps_game_src_world_build_deckobject",
-      "label": "deckObject()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 33,
-      "community_name": "build.ts",
-      "file_type": "code",
-      "norm_label": "deckobject()",
-      "source_file": "apps/game/src/world/build.ts",
-      "source_location": "L173"
-    },
-    {
       "id": "apps_game_src_world_build_doorsof",
       "label": "doorsOf()",
       "_callable": true,
@@ -4160,18 +4256,6 @@
       "source_location": "L23"
     },
     {
-      "id": "packages_terrain_src_importmap_frompictures",
-      "label": "fromPictures()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 34,
-      "community_name": "bevel.ts",
-      "file_type": "code",
-      "norm_label": "frompictures()",
-      "source_file": "packages/terrain/src/importMap.ts",
-      "source_location": "L64"
-    },
-    {
       "id": "packages_terrain_src_importmap_outline",
       "label": "outline()",
       "_callable": true,
@@ -4218,18 +4302,6 @@
       "norm_label": "insideof()",
       "source_file": "packages/terrain/src/shapes.ts",
       "source_location": "L79"
-    },
-    {
-      "id": "packages_terrain_src_shapes_ringarea",
-      "label": "ringArea()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 34,
-      "community_name": "bevel.ts",
-      "file_type": "code",
-      "norm_label": "ringarea()",
-      "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L59"
     },
     {
       "id": "packages_terrain_src_shapes_tidy",
@@ -4470,6 +4542,18 @@
       "norm_label": "stroke()",
       "source_file": "packages/terrain/src/heights.test.ts",
       "source_location": "L8"
+    },
+    {
+      "id": "packages_terrain_src_kinds_palette",
+      "label": "palette()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 35,
+      "community_name": "heights.ts",
+      "file_type": "code",
+      "norm_label": "palette()",
+      "source_file": "packages/terrain/src/kinds.ts",
+      "source_location": "L24"
     },
     {
       "id": "packages_terrain_src_vectorize_faceat",
@@ -5108,6 +5192,126 @@
       "source_location": "L82"
     },
     {
+      "id": "apps_game_src_render_camera_anglesof",
+      "label": "anglesOf()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "anglesof()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L18"
+    },
+    {
+      "id": "apps_game_src_render_camera_cameradistance",
+      "label": "cameraDistance()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "cameradistance()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L32"
+    },
+    {
+      "id": "apps_game_src_render_camera_cameraoffset",
+      "label": "cameraOffset()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "cameraoffset()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L37"
+    },
+    {
+      "id": "apps_game_src_render_camera_deg",
+      "label": "deg()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "deg()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "apps_game_src_render_camera_directionof",
+      "label": "directionOf()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "directionof()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L23"
+    },
+    {
+      "id": "apps_game_src_render_camera_keyquarters",
+      "label": "keyQuarters()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "keyquarters()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L73"
+    },
+    {
+      "id": "apps_game_src_render_camera_rad",
+      "label": "rad()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "rad()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L14"
+    },
+    {
+      "id": "apps_game_src_render_camera_reachof",
+      "label": "reachOf()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "reachof()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L47"
+    },
+    {
+      "id": "apps_game_src_render_camera_test_reach",
+      "label": "reach()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "reach()",
+      "source_file": "apps/game/src/render/camera.test.ts",
+      "source_location": "L37"
+    },
+    {
+      "id": "apps_game_src_render_camera_viewheightfor",
+      "label": "viewHeightFor()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "viewheightfor()",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L67"
+    },
+    {
       "id": "apps_game_src_render_worldview_worldview_setvertices",
       "label": ".setVertices()",
       "_callable": true,
@@ -5190,18 +5394,6 @@
       "norm_label": "world()",
       "source_file": "apps/game/src/ui/World.tsx",
       "source_location": "L32"
-    },
-    {
-      "id": "apps_game_src_world_people_personnear",
-      "label": "personNear()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "World.tsx",
-      "file_type": "code",
-      "norm_label": "personnear()",
-      "source_file": "apps/game/src/world/people.ts",
-      "source_location": "L8"
     },
     {
       "id": "apps_game_src_render_cartoon_test_flatness",
@@ -5816,6 +6008,18 @@
       "source_location": "L280"
     },
     {
+      "id": "apps_game_src_render_worldview_worldview_fetchmodel",
+      "label": ".fetchModel()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 45,
+      "community_name": "WorldView",
+      "file_type": "code",
+      "norm_label": ".fetchmodel()",
+      "source_file": "apps/game/src/render/WorldView.ts",
+      "source_location": "L121"
+    },
+    {
       "id": "apps_game_src_render_worldview_worldview_fitted",
       "label": ".fitted()",
       "_callable": true,
@@ -5946,18 +6150,6 @@
       "norm_label": ".setcenter()",
       "source_file": "apps/game/src/render/WorldView.ts",
       "source_location": "L176"
-    },
-    {
-      "id": "apps_game_src_render_worldview_worldview_setmode",
-      "label": ".setMode()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 45,
-      "community_name": "WorldView",
-      "file_type": "code",
-      "norm_label": ".setmode()",
-      "source_file": "apps/game/src/render/WorldView.ts",
-      "source_location": "L182"
     },
     {
       "id": "apps_game_src_render_worldview_worldview_setsettings",
@@ -6092,18 +6284,6 @@
       "source_location": "L26"
     },
     {
-      "id": "apps_game_src_game_state_newgame",
-      "label": "newGame()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 46,
-      "community_name": "ui/App.tsx",
-      "file_type": "code",
-      "norm_label": "newgame()",
-      "source_file": "apps/game/src/game/state.ts",
-      "source_location": "L10"
-    },
-    {
       "id": "apps_game_src_game_state_today",
       "label": "today()",
       "_callable": true,
@@ -6114,18 +6294,6 @@
       "norm_label": "today()",
       "source_file": "apps/game/src/game/state.ts",
       "source_location": "L22"
-    },
-    {
-      "id": "apps_game_src_game_state_villager",
-      "label": "villager()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 46,
-      "community_name": "ui/App.tsx",
-      "file_type": "code",
-      "norm_label": "villager()",
-      "source_file": "apps/game/src/game/state.ts",
-      "source_location": "L6"
     },
     {
       "id": "apps_game_src_ui_app_app",
@@ -6656,6 +6824,18 @@
       "source_location": "L33"
     },
     {
+      "id": "apps_game_src_world_build_imagesof",
+      "label": "imagesOf()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 50,
+      "community_name": "drawn.ts",
+      "file_type": "code",
+      "norm_label": "imagesof()",
+      "source_file": "apps/game/src/world/build.ts",
+      "source_location": "L18"
+    },
+    {
       "id": "apps_game_src_world_drawn_best",
       "label": "best()",
       "_callable": true,
@@ -6690,6 +6870,18 @@
       "norm_label": "cuts()",
       "source_file": "apps/game/src/world/drawn.ts",
       "source_location": "L64"
+    },
+    {
+      "id": "apps_game_src_world_drawn_mainground",
+      "label": "mainGround()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 50,
+      "community_name": "drawn.ts",
+      "file_type": "code",
+      "norm_label": "mainground()",
+      "source_file": "apps/game/src/world/drawn.ts",
+      "source_location": "L104"
     },
     {
       "id": "apps_game_src_world_drawn_settler",
@@ -6774,6 +6966,18 @@
       "norm_label": "wayout()",
       "source_file": "apps/game/src/world/drawn.ts",
       "source_location": "L160"
+    },
+    {
+      "id": "apps_game_src_world_regions_index_loadmaps",
+      "label": "loadMaps()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 50,
+      "community_name": "drawn.ts",
+      "file_type": "code",
+      "norm_label": "loadmaps()",
+      "source_file": "apps/game/src/world/regions/index.ts",
+      "source_location": "L40"
     },
     {
       "id": "apps_editor_src_colours_darker",
@@ -7052,6 +7256,30 @@
       "source_location": "L10"
     },
     {
+      "id": "apps_game_src_game_state_newgame",
+      "label": "newGame()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 54,
+      "community_name": "darto.ts",
+      "file_type": "code",
+      "norm_label": "newgame()",
+      "source_file": "apps/game/src/game/state.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "apps_game_src_game_state_villager",
+      "label": "villager()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 54,
+      "community_name": "darto.ts",
+      "file_type": "code",
+      "norm_label": "villager()",
+      "source_file": "apps/game/src/game/state.ts",
+      "source_location": "L6"
+    },
+    {
       "id": "apps_game_src_llm_character_ajeng_partofday",
       "label": "partOfDay()",
       "_callable": true,
@@ -7112,6 +7340,30 @@
       "source_location": "L8"
     },
     {
+      "id": "apps_game_src_ui_chat_test_constructor",
+      "label": "constructor()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 54,
+      "community_name": "darto.ts",
+      "file_type": "code",
+      "norm_label": "constructor()",
+      "source_file": "apps/game/src/ui/Chat.test.tsx",
+      "source_location": "L11"
+    },
+    {
+      "id": "apps_game_src_ui_chat_test_open",
+      "label": "open()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 54,
+      "community_name": "darto.ts",
+      "file_type": "code",
+      "norm_label": "open()",
+      "source_file": "apps/game/src/ui/Chat.test.tsx",
+      "source_location": "L16"
+    },
+    {
       "id": "apps_editor_src_bounds_test_layers",
       "label": "layers()",
       "_callable": true,
@@ -7160,6 +7412,18 @@
       "source_location": "L18"
     },
     {
+      "id": "packages_terrain_src_importmap_frompictures",
+      "label": "fromPictures()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "box",
+      "file_type": "code",
+      "norm_label": "frompictures()",
+      "source_file": "packages/terrain/src/importMap.ts",
+      "source_location": "L64"
+    },
+    {
       "id": "packages_terrain_src_reshape_test_gapsandoverlaps",
       "label": "gapsAndOverlaps()",
       "_callable": true,
@@ -7182,18 +7446,6 @@
       "norm_label": "layers()",
       "source_file": "packages/terrain/src/reshape.test.ts",
       "source_location": "L8"
-    },
-    {
-      "id": "packages_terrain_src_shapes_areaof",
-      "label": "areaOf()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 55,
-      "community_name": "box",
-      "file_type": "code",
-      "norm_label": "areaof()",
-      "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L64"
     },
     {
       "id": "packages_terrain_src_shapes_box",
@@ -7220,28 +7472,40 @@
       "source_location": "L53"
     },
     {
-      "id": "packages_terrain_src_shapes_regionofpiece",
-      "label": "regionOfPiece()",
+      "id": "packages_terrain_src_shapes_pieces",
+      "label": "pieces()",
       "_callable": true,
       "_origin": "ast",
       "community": 55,
       "community_name": "box",
       "file_type": "code",
-      "norm_label": "regionofpiece()",
+      "norm_label": "pieces()",
       "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L56"
+      "source_location": "L34"
     },
     {
-      "id": "packages_terrain_src_shapes_rings",
-      "label": "rings()",
+      "id": "packages_terrain_src_shapes_piecesof",
+      "label": "piecesOf()",
       "_callable": true,
       "_origin": "ast",
       "community": 55,
       "community_name": "box",
       "file_type": "code",
-      "norm_label": "rings()",
+      "norm_label": "piecesof()",
       "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L46"
+      "source_location": "L55"
+    },
+    {
+      "id": "packages_terrain_src_shapes_run",
+      "label": "run()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "box",
+      "file_type": "code",
+      "norm_label": "run()",
+      "source_file": "packages/terrain/src/shapes.ts",
+      "source_location": "L22"
     },
     {
       "id": "packages_terrain_src_shapes_subtract",
@@ -8048,18 +8312,6 @@
       "source_location": "L63"
     },
     {
-      "id": "apps_game_src_render_models_showroof",
-      "label": "showRoof()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 6,
-      "community_name": "WorldView.ts",
-      "file_type": "code",
-      "norm_label": "showroof()",
-      "source_file": "apps/game/src/render/models.ts",
-      "source_location": "L212"
-    },
-    {
       "id": "apps_game_src_render_worldview_chunklines",
       "label": "chunkLines()",
       "_callable": true,
@@ -8082,6 +8334,18 @@
       "norm_label": "line()",
       "source_file": "apps/game/src/render/WorldView.ts",
       "source_location": "L527"
+    },
+    {
+      "id": "apps_game_src_render_worldview_modelsin",
+      "label": "modelsIn()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 6,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": "modelsin()",
+      "source_file": "apps/game/src/render/WorldView.ts",
+      "source_location": "L505"
     },
     {
       "id": "apps_game_src_render_worldview_outline",
@@ -8154,6 +8418,18 @@
       "norm_label": ".addlines()",
       "source_file": "apps/game/src/render/WorldView.ts",
       "source_location": "L257"
+    },
+    {
+      "id": "apps_game_src_render_worldview_worldview_setmode",
+      "label": ".setMode()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 6,
+      "community_name": "WorldView.ts",
+      "file_type": "code",
+      "norm_label": ".setmode()",
+      "source_file": "apps/game/src/render/WorldView.ts",
+      "source_location": "L182"
     },
     {
       "id": "packages_terrain_src_terrainmesh_contourpoints",
@@ -8300,18 +8576,6 @@
       "source_location": "L31"
     },
     {
-      "id": "apps_game_src_world_build_imagesof",
-      "label": "imagesOf()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 61,
-      "community_name": "areas.ts",
-      "file_type": "code",
-      "norm_label": "imagesof()",
-      "source_file": "apps/game/src/world/build.ts",
-      "source_location": "L18"
-    },
-    {
       "id": "apps_game_src_world_fence_test_flat",
       "label": "flat()",
       "_callable": true,
@@ -8449,7 +8713,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
       "norm_label": "runnerof()",
       "source_file": "apps/game/src/llm/character/conversation.ts",
@@ -8461,95 +8725,107 @@
       "_callable": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
       "norm_label": "talk()",
       "source_file": "apps/game/src/llm/character/conversation.ts",
       "source_location": "L44"
     },
     {
-      "id": "apps_game_src_render_duet_cartoon",
-      "label": "cartoon()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 63,
-      "community_name": "Duet.ts",
-      "file_type": "code",
-      "norm_label": "cartoon()",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L21"
-    },
-    {
-      "id": "apps_game_src_render_duet_duet_constructor",
+      "id": "apps_game_src_llm_model_modelerror_constructor",
       "label": ".constructor()",
       "_callable": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
       "norm_label": ".constructor()",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L54"
+      "source_file": "apps/game/src/llm/model.ts",
+      "source_location": "L15"
     },
     {
-      "id": "apps_game_src_render_duet_duet_dispose",
-      "label": ".dispose()",
+      "id": "apps_game_src_llm_model_villagermodel_complete",
+      "label": ".complete()",
       "_callable": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": ".dispose()",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L108"
+      "norm_label": ".complete()",
+      "source_file": "apps/game/src/llm/model.ts",
+      "source_location": "L7"
     },
     {
-      "id": "apps_game_src_render_duet_duet_fit",
-      "label": ".fit()",
+      "id": "apps_game_src_llm_model_villagermodel_listmodels",
+      "label": ".listModels()",
       "_callable": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": ".fit()",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L82"
+      "norm_label": ".listmodels()",
+      "source_file": "apps/game/src/llm/model.ts",
+      "source_location": "L6"
     },
     {
-      "id": "apps_game_src_render_duet_duet_tick",
-      "label": ".tick()",
+      "id": "apps_game_src_llm_ollama_createollama",
+      "label": "createOllama()",
       "_callable": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": ".tick()",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L95"
+      "norm_label": "createollama()",
+      "source_file": "apps/game/src/llm/ollama.ts",
+      "source_location": "L6"
     },
     {
-      "id": "apps_game_src_render_duet_mouthof",
-      "label": "mouthOf()",
+      "id": "apps_game_src_llm_ollama_createollama_ask",
+      "label": "ask()",
       "_callable": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": "mouthof()",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L33"
+      "norm_label": "ask()",
+      "source_file": "apps/game/src/llm/ollama.ts",
+      "source_location": "L10"
     },
     {
-      "id": "apps_game_src_ui_chat_chat",
-      "label": "Chat()",
+      "id": "apps_game_src_llm_ollama_test_json",
+      "label": "json()",
       "_callable": true,
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": "chat()",
-      "source_file": "apps/game/src/ui/Chat.tsx",
-      "source_location": "L24"
+      "norm_label": "json()",
+      "source_file": "apps/game/src/llm/ollama.test.ts",
+      "source_location": "L5"
+    },
+    {
+      "id": "apps_game_src_llm_ollama_test_kindof",
+      "label": "kindOf()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "kindof()",
+      "source_file": "apps/game/src/llm/ollama.test.ts",
+      "source_location": "L18"
+    },
+    {
+      "id": "apps_game_src_llm_ollama_test_server",
+      "label": "server()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "server()",
+      "source_file": "apps/game/src/llm/ollama.test.ts",
+      "source_location": "L9"
     },
     {
       "id": "apps_game_src_render_worldview_worldview_build",
@@ -8648,16 +8924,28 @@
       "source_location": "L70"
     },
     {
-      "id": "packages_terrain_src_shapes_capsule",
-      "label": "capsule()",
+      "id": "packages_terrain_src_bevel_middleof",
+      "label": "middleOf()",
       "_callable": true,
       "_origin": "ast",
       "community": 65,
       "community_name": "svgMap.test.ts",
       "file_type": "code",
-      "norm_label": "capsule()",
+      "norm_label": "middleof()",
+      "source_file": "packages/terrain/src/bevel.ts",
+      "source_location": "L134"
+    },
+    {
+      "id": "packages_terrain_src_shapes_contains",
+      "label": "contains()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 65,
+      "community_name": "svgMap.test.ts",
+      "file_type": "code",
+      "norm_label": "contains()",
       "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L117"
+      "source_location": "L66"
     },
     {
       "id": "packages_terrain_src_svgmap_test_hills",
@@ -8670,18 +8958,6 @@
       "norm_label": "hills()",
       "source_file": "packages/terrain/src/svgMap.test.ts",
       "source_location": "L11"
-    },
-    {
-      "id": "packages_terrain_src_svgmap_test_map",
-      "label": "map()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "svgMap.test.ts",
-      "file_type": "code",
-      "norm_label": "map()",
-      "source_file": "packages/terrain/src/svgMap.test.ts",
-      "source_location": "L60"
     },
     {
       "id": "packages_terrain_src_svgmesh_polygonof",
@@ -8792,102 +9068,6 @@
       "source_location": "L10"
     },
     {
-      "id": "apps_game_src_llm_model_modelerror_constructor",
-      "label": ".constructor()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": ".constructor()",
-      "source_file": "apps/game/src/llm/model.ts",
-      "source_location": "L15"
-    },
-    {
-      "id": "apps_game_src_llm_model_villagermodel_complete",
-      "label": ".complete()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": ".complete()",
-      "source_file": "apps/game/src/llm/model.ts",
-      "source_location": "L7"
-    },
-    {
-      "id": "apps_game_src_llm_model_villagermodel_listmodels",
-      "label": ".listModels()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": ".listmodels()",
-      "source_file": "apps/game/src/llm/model.ts",
-      "source_location": "L6"
-    },
-    {
-      "id": "apps_game_src_llm_ollama_createollama",
-      "label": "createOllama()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "createollama()",
-      "source_file": "apps/game/src/llm/ollama.ts",
-      "source_location": "L6"
-    },
-    {
-      "id": "apps_game_src_llm_ollama_createollama_ask",
-      "label": "ask()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "ask()",
-      "source_file": "apps/game/src/llm/ollama.ts",
-      "source_location": "L10"
-    },
-    {
-      "id": "apps_game_src_llm_ollama_test_json",
-      "label": "json()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "json()",
-      "source_file": "apps/game/src/llm/ollama.test.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "apps_game_src_llm_ollama_test_kindof",
-      "label": "kindOf()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "kindof()",
-      "source_file": "apps/game/src/llm/ollama.test.ts",
-      "source_location": "L18"
-    },
-    {
-      "id": "apps_game_src_llm_ollama_test_server",
-      "label": "server()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "server()",
-      "source_file": "apps/game/src/llm/ollama.test.ts",
-      "source_location": "L9"
-    },
-    {
       "id": "apps_game_src_storage_settings_loadsettings",
       "label": "loadSettings()",
       "_callable": true,
@@ -8912,64 +9092,100 @@
       "source_location": "L17"
     },
     {
-      "id": "apps_game_src_ui_setup_setup",
-      "label": "Setup()",
+      "id": "apps_game_src_ui_chat_chat",
+      "label": "Chat()",
       "_callable": true,
       "_origin": "ast",
       "community": 7,
       "community_name": "Chat.tsx",
       "file_type": "code",
-      "norm_label": "setup()",
-      "source_file": "apps/game/src/ui/Setup.tsx",
-      "source_location": "L11"
+      "norm_label": "chat()",
+      "source_file": "apps/game/src/ui/Chat.tsx",
+      "source_location": "L24"
     },
     {
-      "id": "apps_game_src_ui_setup_test_fake",
-      "label": "fake()",
+      "id": "apps_game_src_test_setup_read",
+      "label": "read()",
       "_callable": true,
       "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
+      "community": 70,
+      "community_name": "world/size.ts",
       "file_type": "code",
-      "norm_label": "fake()",
-      "source_file": "apps/game/src/ui/Setup.test.tsx",
+      "norm_label": "read()",
+      "source_file": "apps/game/src/test-setup.ts",
       "source_location": "L7"
     },
     {
-      "id": "apps_game_src_ui_setup_test_find",
-      "label": "find()",
+      "id": "apps_game_src_world_size_applysizes",
+      "label": "applySizes()",
       "_callable": true,
       "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
+      "community": 70,
+      "community_name": "world/size.ts",
       "file_type": "code",
-      "norm_label": "find()",
-      "source_file": "apps/game/src/ui/Setup.test.tsx",
-      "source_location": "L19"
+      "norm_label": "applysizes()",
+      "source_file": "apps/game/src/world/size.ts",
+      "source_location": "L44"
     },
     {
-      "id": "apps_game_src_ui_setup_test_open",
-      "label": "open()",
+      "id": "apps_game_src_world_size_mover",
+      "label": "mover()",
       "_callable": true,
       "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
+      "community": 70,
+      "community_name": "world/size.ts",
       "file_type": "code",
-      "norm_label": "open()",
-      "source_file": "apps/game/src/ui/Setup.test.tsx",
-      "source_location": "L13"
+      "norm_label": "mover()",
+      "source_file": "apps/game/src/world/size.ts",
+      "source_location": "L10"
     },
     {
-      "id": "apps_game_src_ui_setup_test_trial",
-      "label": "trial()",
+      "id": "apps_game_src_world_size_resized",
+      "label": "resized()",
       "_callable": true,
       "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
+      "community": 70,
+      "community_name": "world/size.ts",
       "file_type": "code",
-      "norm_label": "trial()",
-      "source_file": "apps/game/src/ui/Setup.test.tsx",
-      "source_location": "L20"
+      "norm_label": "resized()",
+      "source_file": "apps/game/src/world/size.ts",
+      "source_location": "L16"
+    },
+    {
+      "id": "apps_game_src_world_size_savedsize",
+      "label": "savedSize()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 70,
+      "community_name": "world/size.ts",
+      "file_type": "code",
+      "norm_label": "savedsize()",
+      "source_file": "apps/game/src/world/size.ts",
+      "source_location": "L25"
+    },
+    {
+      "id": "packages_terrain_src_size_sizefrom",
+      "label": "sizeFrom()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 70,
+      "community_name": "world/size.ts",
+      "file_type": "code",
+      "norm_label": "sizefrom()",
+      "source_file": "packages/terrain/src/size.ts",
+      "source_location": "L12"
+    },
+    {
+      "id": "apps_game_src_world_build_deckobject",
+      "label": "deckObject()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 71,
+      "community_name": "Region",
+      "file_type": "code",
+      "norm_label": "deckobject()",
+      "source_file": "apps/game/src/world/build.ts",
+      "source_location": "L173"
     },
     {
       "id": "apps_game_src_world_decks_test_across",
@@ -9128,232 +9344,28 @@
       "source_location": "L52"
     },
     {
-      "id": "apps_game_src_render_assets_fetchmodel",
-      "label": "fetchModel()",
+      "id": "packages_terrain_src_raster_test_cells",
+      "label": "cells()",
       "_callable": true,
       "_origin": "ast",
       "community": 74,
-      "community_name": "assets.ts",
+      "community_name": "Region",
       "file_type": "code",
-      "norm_label": "fetchmodel()",
-      "source_file": "apps/game/src/render/assets.ts",
-      "source_location": "L33"
+      "norm_label": "cells()",
+      "source_file": "packages/terrain/src/raster.test.ts",
+      "source_location": "L9"
     },
     {
-      "id": "apps_game_src_render_assets_loadmodel",
-      "label": "loadModel()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
-      "file_type": "code",
-      "norm_label": "loadmodel()",
-      "source_file": "apps/game/src/render/assets.ts",
-      "source_location": "L16"
-    },
-    {
-      "id": "apps_game_src_render_character_character_constructor",
-      "label": ".constructor()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
-      "file_type": "code",
-      "norm_label": ".constructor()",
-      "source_file": "apps/game/src/render/Character.ts",
-      "source_location": "L20"
-    },
-    {
-      "id": "apps_game_src_render_character_character_dispose",
-      "label": ".dispose()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
-      "file_type": "code",
-      "norm_label": ".dispose()",
-      "source_file": "apps/game/src/render/Character.ts",
-      "source_location": "L49"
-    },
-    {
-      "id": "apps_game_src_render_character_character_update",
-      "label": ".update()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
-      "file_type": "code",
-      "norm_label": ".update()",
-      "source_file": "apps/game/src/render/Character.ts",
-      "source_location": "L40"
-    },
-    {
-      "id": "apps_game_src_render_models_addsilhouette",
-      "label": "addSilhouette()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
-      "file_type": "code",
-      "norm_label": "addsilhouette()",
-      "source_file": "apps/game/src/render/models.ts",
-      "source_location": "L249"
-    },
-    {
-      "id": "apps_game_src_render_models_disposeobject",
-      "label": "disposeObject()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
-      "file_type": "code",
-      "norm_label": "disposeobject()",
-      "source_file": "apps/game/src/render/models.ts",
-      "source_location": "L228"
-    },
-    {
-      "id": "apps_game_src_render_worldview_modelsin",
-      "label": "modelsIn()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
-      "file_type": "code",
-      "norm_label": "modelsin()",
-      "source_file": "apps/game/src/render/WorldView.ts",
-      "source_location": "L505"
-    },
-    {
-      "id": "apps_game_src_render_worldview_worldview_fetchmodel",
-      "label": ".fetchModel()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
-      "file_type": "code",
-      "norm_label": ".fetchmodel()",
-      "source_file": "apps/game/src/render/WorldView.ts",
-      "source_location": "L121"
-    },
-    {
-      "id": "apps_game_src_render_camera_anglesof",
-      "label": "anglesOf()",
+      "id": "apps_game_src_world_people_personnear",
+      "label": "personNear()",
       "_callable": true,
       "_origin": "ast",
       "community": 75,
-      "community_name": "camera.ts",
+      "community_name": "people.test.ts",
       "file_type": "code",
-      "norm_label": "anglesof()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L18"
-    },
-    {
-      "id": "apps_game_src_render_camera_cameradistance",
-      "label": "cameraDistance()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "cameradistance()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L32"
-    },
-    {
-      "id": "apps_game_src_render_camera_cameraoffset",
-      "label": "cameraOffset()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "cameraoffset()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L37"
-    },
-    {
-      "id": "apps_game_src_render_camera_deg",
-      "label": "deg()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "deg()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L15"
-    },
-    {
-      "id": "apps_game_src_render_camera_directionof",
-      "label": "directionOf()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "directionof()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L23"
-    },
-    {
-      "id": "apps_game_src_render_camera_keyquarters",
-      "label": "keyQuarters()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "keyquarters()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L73"
-    },
-    {
-      "id": "apps_game_src_render_camera_rad",
-      "label": "rad()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "rad()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L14"
-    },
-    {
-      "id": "apps_game_src_render_camera_reachof",
-      "label": "reachOf()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "reachof()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L47"
-    },
-    {
-      "id": "apps_game_src_render_camera_test_reach",
-      "label": "reach()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "reach()",
-      "source_file": "apps/game/src/render/camera.test.ts",
-      "source_location": "L37"
-    },
-    {
-      "id": "apps_game_src_render_camera_viewheightfor",
-      "label": "viewHeightFor()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "viewheightfor()",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L67"
+      "norm_label": "personnear()",
+      "source_file": "apps/game/src/world/people.ts",
+      "source_location": "L8"
     },
     {
       "id": "apps_game_tools_house_items_bench",
@@ -9572,18 +9584,6 @@
       "source_location": "L8"
     },
     {
-      "id": "packages_terrain_src_bevel_middleof",
-      "label": "middleOf()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "shapes.ts",
-      "file_type": "code",
-      "norm_label": "middleof()",
-      "source_file": "packages/terrain/src/bevel.ts",
-      "source_location": "L134"
-    },
-    {
       "id": "packages_terrain_src_contours_rounded",
       "label": "rounded()",
       "_callable": true,
@@ -9596,28 +9596,28 @@
       "source_location": "L79"
     },
     {
-      "id": "packages_terrain_src_raster_test_cells",
-      "label": "cells()",
+      "id": "packages_terrain_src_shapes_areaof",
+      "label": "areaOf()",
       "_callable": true,
       "_origin": "ast",
       "community": 80,
       "community_name": "shapes.ts",
       "file_type": "code",
-      "norm_label": "cells()",
-      "source_file": "packages/terrain/src/raster.test.ts",
-      "source_location": "L9"
+      "norm_label": "areaof()",
+      "source_file": "packages/terrain/src/shapes.ts",
+      "source_location": "L64"
     },
     {
-      "id": "packages_terrain_src_shapes_contains",
-      "label": "contains()",
+      "id": "packages_terrain_src_shapes_capsule",
+      "label": "capsule()",
       "_callable": true,
       "_origin": "ast",
       "community": 80,
       "community_name": "shapes.ts",
       "file_type": "code",
-      "norm_label": "contains()",
+      "norm_label": "capsule()",
       "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L66"
+      "source_location": "L117"
     },
     {
       "id": "packages_terrain_src_shapes_offset",
@@ -9632,40 +9632,40 @@
       "source_location": "L101"
     },
     {
-      "id": "packages_terrain_src_shapes_pieces",
-      "label": "pieces()",
+      "id": "packages_terrain_src_shapes_regionofpiece",
+      "label": "regionOfPiece()",
       "_callable": true,
       "_origin": "ast",
       "community": 80,
       "community_name": "shapes.ts",
       "file_type": "code",
-      "norm_label": "pieces()",
+      "norm_label": "regionofpiece()",
       "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L34"
+      "source_location": "L56"
     },
     {
-      "id": "packages_terrain_src_shapes_piecesof",
-      "label": "piecesOf()",
+      "id": "packages_terrain_src_shapes_ringarea",
+      "label": "ringArea()",
       "_callable": true,
       "_origin": "ast",
       "community": 80,
       "community_name": "shapes.ts",
       "file_type": "code",
-      "norm_label": "piecesof()",
+      "norm_label": "ringarea()",
       "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L55"
+      "source_location": "L59"
     },
     {
-      "id": "packages_terrain_src_shapes_run",
-      "label": "run()",
+      "id": "packages_terrain_src_shapes_rings",
+      "label": "rings()",
       "_callable": true,
       "_origin": "ast",
       "community": 80,
       "community_name": "shapes.ts",
       "file_type": "code",
-      "norm_label": "run()",
+      "norm_label": "rings()",
       "source_file": "packages/terrain/src/shapes.ts",
-      "source_location": "L22"
+      "source_location": "L46"
     },
     {
       "id": "packages_terrain_src_shapes_topaths",
@@ -9697,7 +9697,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "blocksview()",
       "source_file": "apps/editor/src/BlocksView.tsx",
@@ -9709,7 +9709,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "border()",
       "source_file": "apps/editor/src/BlocksView.tsx",
@@ -9721,7 +9721,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "shape()",
       "source_file": "apps/editor/src/BlocksView.tsx",
@@ -9733,7 +9733,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "onviewkeys()",
       "source_file": "apps/editor/src/keys.ts",
@@ -9745,7 +9745,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "takeskeys()",
       "source_file": "apps/editor/src/keys.ts",
@@ -9757,7 +9757,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "key()",
       "source_file": "apps/editor/src/keys.test.ts",
@@ -9769,7 +9769,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "viewkey()",
       "source_file": "apps/editor/src/keys.ts",
@@ -9781,7 +9781,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "mapview()",
       "source_file": "apps/editor/src/MapView.tsx",
@@ -9793,7 +9793,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "litscene()",
       "source_file": "apps/editor/src/orbit.ts",
@@ -9805,7 +9805,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "orbitcamera()",
       "source_file": "apps/editor/src/orbit.ts",
@@ -9865,6 +9865,17 @@
       "norm_label": "padding",
       "source_file": "packages/terrain/src/size.ts",
       "source_location": "L7"
+    },
+    {
+      "id": "packages_terrain_src_size_step",
+      "label": "STEP",
+      "_origin": "ast",
+      "community": 0,
+      "community_name": "bounds.ts",
+      "file_type": "code",
+      "norm_label": "step",
+      "source_file": "packages/terrain/src/size.ts",
+      "source_location": "L5"
     },
     {
       "id": "packages_terrain_src_size_test",
@@ -10953,7 +10964,7 @@
       "file_type": "code",
       "norm_label": "limbs",
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L119"
+      "source_location": "L118"
     },
     {
       "id": "apps_game_tools_make_ajeng_open",
@@ -11096,7 +11107,7 @@
       "file_type": "code",
       "norm_label": "limbs",
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L53"
+      "source_location": "L43"
     },
     {
       "id": "apps_game_tools_make_bagus_put",
@@ -11132,6 +11143,17 @@
       "source_location": "L30"
     },
     {
+      "id": "apps_game_tools_make_bagus_sweep",
+      "label": "sweep",
+      "_origin": "ast",
+      "community": 14,
+      "community_name": "make-ajeng.mjs",
+      "file_type": "code",
+      "norm_label": "sweep",
+      "source_file": "apps/game/tools/make-bagus.mjs",
+      "source_location": "L35"
+    },
+    {
       "id": "apps_game_tools_make_bagus_torso",
       "label": "torso",
       "_origin": "ast",
@@ -11141,17 +11163,6 @@
       "norm_label": "torso",
       "source_file": "apps/game/tools/make-bagus.mjs",
       "source_location": "L23"
-    },
-    {
-      "id": "apps_game_tools_make_bagus_tufts",
-      "label": "tufts",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "make-ajeng.mjs",
-      "file_type": "code",
-      "norm_label": "tufts",
-      "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L35"
     },
     {
       "id": "apps_game_tools_make_darto",
@@ -11334,40 +11345,18 @@
       "label": "App.test.tsx",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "app.test.tsx",
       "source_file": "apps/game/src/ui/App.test.tsx",
       "source_location": "L1"
     },
     {
-      "id": "apps_game_src_ui_chat_test",
-      "label": "Chat.test.tsx",
-      "_origin": "ast",
-      "community": 16,
-      "community_name": "Chat.test.tsx",
-      "file_type": "code",
-      "norm_label": "chat.test.tsx",
-      "source_file": "apps/game/src/ui/Chat.test.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_ui_chat_test_ajeng",
-      "label": "ajeng",
-      "_origin": "ast",
-      "community": 16,
-      "community_name": "Chat.test.tsx",
-      "file_type": "code",
-      "norm_label": "ajeng",
-      "source_file": "apps/game/src/ui/Chat.test.tsx",
-      "source_location": "L13"
-    },
-    {
       "id": "apps_game_src_ui_musicbutton_test",
       "label": "MusicButton.test.tsx",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "musicbutton.test.tsx",
       "source_file": "apps/game/src/ui/MusicButton.test.tsx",
@@ -11378,7 +11367,7 @@
       "label": "context",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "context",
       "source_file": "apps/game/src/ui/MusicButton.test.tsx",
@@ -11389,18 +11378,29 @@
       "label": "source",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "source",
       "source_file": "apps/game/src/ui/MusicButton.test.tsx",
       "source_location": "L5"
     },
     {
+      "id": "apps_game_src_ui_setup_test",
+      "label": "Setup.test.tsx",
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "Setup.test.tsx",
+      "file_type": "code",
+      "norm_label": "setup.test.tsx",
+      "source_file": "apps/game/src/ui/Setup.test.tsx",
+      "source_location": "L1"
+    },
+    {
       "id": "apps_game_src_ui_world_test",
       "label": "World.test.tsx",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "world.test.tsx",
       "source_file": "apps/game/src/ui/World.test.tsx",
@@ -11411,7 +11411,7 @@
       "label": "setMode",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "setmode",
       "source_file": "apps/game/src/ui/World.test.tsx",
@@ -11422,7 +11422,7 @@
       "label": "setSettings",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "setsettings",
       "source_file": "apps/game/src/ui/World.test.tsx",
@@ -11433,7 +11433,7 @@
       "label": "setVertices",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "code",
       "norm_label": "setvertices",
       "source_file": "apps/game/src/ui/World.test.tsx",
@@ -11444,7 +11444,7 @@
       "label": "@testing-library/react",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "concept",
       "norm_label": "@testing-library/react",
       "source_file": "package.json",
@@ -11455,7 +11455,7 @@
       "label": "@testing-library/user-event",
       "_origin": "ast",
       "community": 16,
-      "community_name": "Chat.test.tsx",
+      "community_name": "Setup.test.tsx",
       "file_type": "concept",
       "norm_label": "@testing-library/user-event",
       "source_file": "package.json",
@@ -12363,7 +12363,7 @@
       "label": "game/src/main.tsx",
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "game/src/main.tsx",
       "source_file": "apps/game/src/main.tsx",
@@ -12374,29 +12374,117 @@
       "label": "root",
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "root",
       "source_file": "apps/game/src/main.tsx",
       "source_location": "L17"
     },
     {
-      "id": "apps_game_src_test_setup",
-      "label": "test-setup.ts",
+      "id": "apps_game_src_render_assets",
+      "label": "assets.ts",
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
-      "norm_label": "test-setup.ts",
-      "source_file": "apps/game/src/test-setup.ts",
+      "norm_label": "assets.ts",
+      "source_file": "apps/game/src/render/assets.ts",
       "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_render_assets_asked",
+      "label": "asked",
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "asked",
+      "source_file": "apps/game/src/render/assets.ts",
+      "source_location": "L13"
+    },
+    {
+      "id": "apps_game_src_render_assets_modeled",
+      "label": "MODELED",
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "modeled",
+      "source_file": "apps/game/src/render/assets.ts",
+      "source_location": "L6"
+    },
+    {
+      "id": "apps_game_src_render_assets_people",
+      "label": "PEOPLE",
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "people",
+      "source_file": "apps/game/src/render/assets.ts",
+      "source_location": "L9"
+    },
+    {
+      "id": "apps_game_src_render_character",
+      "label": "Character.ts",
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "character.ts",
+      "source_file": "apps/game/src/render/Character.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_render_character_test",
+      "label": "Character.test.ts",
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "character.test.ts",
+      "source_file": "apps/game/src/render/Character.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_render_duet",
+      "label": "Duet.ts",
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "duet.ts",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_render_duet_ink",
+      "label": "INK",
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "ink",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L13"
+    },
+    {
+      "id": "apps_game_src_render_duet_steps",
+      "label": "STEPS",
+      "_origin": "ast",
+      "community": 22,
+      "community_name": "game/src/main.tsx",
+      "file_type": "code",
+      "norm_label": "steps",
+      "source_file": "apps/game/src/render/Duet.ts",
+      "source_location": "L17"
     },
     {
       "id": "apps_game_src_ui_loading",
       "label": "Loading.tsx",
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "loading.tsx",
       "source_file": "apps/game/src/ui/Loading.tsx",
@@ -12407,7 +12495,7 @@
       "label": "Loading.test.tsx",
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "loading.test.tsx",
       "source_file": "apps/game/src/ui/Loading.test.tsx",
@@ -12418,7 +12506,7 @@
       "label": "loading.ts",
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "loading.ts",
       "source_file": "apps/game/src/world/loading.ts",
@@ -12429,33 +12517,11 @@
       "label": "STAGES",
       "_origin": "ast",
       "community": 22,
-      "community_name": "world/size.ts",
+      "community_name": "game/src/main.tsx",
       "file_type": "code",
       "norm_label": "stages",
       "source_file": "apps/game/src/world/loading.ts",
       "source_location": "L2"
-    },
-    {
-      "id": "apps_game_src_world_regions_index_specs",
-      "label": "SPECS",
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "specs",
-      "source_file": "apps/game/src/world/regions/index.ts",
-      "source_location": "L29"
-    },
-    {
-      "id": "apps_game_src_world_size",
-      "label": "world/size.ts",
-      "_origin": "ast",
-      "community": 22,
-      "community_name": "world/size.ts",
-      "file_type": "code",
-      "norm_label": "world/size.ts",
-      "source_file": "apps/game/src/world/size.ts",
-      "source_location": "L1"
     },
     {
       "id": "tsconfig",
@@ -12489,39 +12555,6 @@
       "norm_label": "references",
       "source_file": "tsconfig.json",
       "source_location": "L3"
-    },
-    {
-      "id": "apps_game_src_render_bagus_test",
-      "label": "bagus.test.ts",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "models.ts",
-      "file_type": "code",
-      "norm_label": "bagus.test.ts",
-      "source_file": "apps/game/src/render/bagus.test.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_render_bagus_test_file",
-      "label": "file",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "models.ts",
-      "file_type": "code",
-      "norm_label": "file",
-      "source_file": "apps/game/src/render/bagus.test.ts",
-      "source_location": "L11"
-    },
-    {
-      "id": "apps_game_src_render_bagus_test_jsonlength",
-      "label": "jsonLength",
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "models.ts",
-      "file_type": "code",
-      "norm_label": "jsonlength",
-      "source_file": "apps/game/src/render/bagus.test.ts",
-      "source_location": "L12"
     },
     {
       "id": "apps_game_src_render_models",
@@ -13994,6 +14027,17 @@
       "source_location": "L6"
     },
     {
+      "id": "packages_terrain_src_terrain_sea_level",
+      "label": "SEA_LEVEL",
+      "_origin": "ast",
+      "community": 33,
+      "community_name": "build.ts",
+      "file_type": "code",
+      "norm_label": "sea_level",
+      "source_file": "packages/terrain/src/terrain.ts",
+      "source_location": "L5"
+    },
+    {
       "id": "packages_terrain_src_bevel",
       "label": "bevel.ts",
       "_origin": "ast",
@@ -14654,6 +14698,61 @@
       "source_location": "L67"
     },
     {
+      "id": "apps_game_src_render_camera",
+      "label": "camera.ts",
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "camera.ts",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_render_camera_game_camera",
+      "label": "GAME_CAMERA",
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "game_camera",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "apps_game_src_render_camera_game_direction",
+      "label": "GAME_DIRECTION",
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "game_direction",
+      "source_file": "apps/game/src/render/camera.ts",
+      "source_location": "L29"
+    },
+    {
+      "id": "apps_game_src_render_camera_test",
+      "label": "camera.test.ts",
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "camera.test.ts",
+      "source_file": "apps/game/src/render/camera.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_render_camera_test_screens",
+      "label": "SCREENS",
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "World.tsx",
+      "file_type": "code",
+      "norm_label": "screens",
+      "source_file": "apps/game/src/render/camera.test.ts",
+      "source_location": "L54"
+    },
+    {
       "id": "apps_game_src_ui_camerastore",
       "label": "cameraStore.ts",
       "_origin": "ast",
@@ -14740,39 +14839,6 @@
       "norm_label": "ways",
       "source_file": "apps/game/src/ui/World.tsx",
       "source_location": "L15"
-    },
-    {
-      "id": "apps_game_src_world_people",
-      "label": "people.ts",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "World.tsx",
-      "file_type": "code",
-      "norm_label": "people.ts",
-      "source_file": "apps/game/src/world/people.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_world_people_talking",
-      "label": "TALKING",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "World.tsx",
-      "file_type": "code",
-      "norm_label": "talking",
-      "source_file": "apps/game/src/world/people.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "apps_game_src_world_people_test",
-      "label": "people.test.ts",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "World.tsx",
-      "file_type": "code",
-      "norm_label": "people.test.ts",
-      "source_file": "apps/game/src/world/people.test.ts",
-      "source_location": "L1"
     },
     {
       "id": "apps_game_src_render_cartoon_test",
@@ -14992,17 +15058,6 @@
       "file_type": "code",
       "norm_label": "facings",
       "source_file": "apps/game/src/world/walk.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "packages_terrain_src_terrain_sea_level",
-      "label": "SEA_LEVEL",
-      "_origin": "ast",
-      "community": 42,
-      "community_name": "map.test.ts",
-      "file_type": "code",
-      "norm_label": "sea_level",
-      "source_file": "packages/terrain/src/terrain.ts",
       "source_location": "L5"
     },
     {
@@ -15261,6 +15316,17 @@
       "norm_label": "today",
       "source_file": "docs/superpowers/specs/2026-12-29-house-model-runtime-design.md",
       "source_location": "L10"
+    },
+    {
+      "id": "apps_game_src_game_bridge",
+      "label": "bridge.ts",
+      "_origin": "ast",
+      "community": 46,
+      "community_name": "ui/App.tsx",
+      "file_type": "code",
+      "norm_label": "bridge.ts",
+      "source_file": "apps/game/src/game/bridge.ts",
+      "source_location": "L1"
     },
     {
       "id": "apps_game_src_game_state",
@@ -15670,17 +15736,6 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_game_src_render_mapconfig",
-      "label": "mapConfig.ts",
-      "_origin": "ast",
-      "community": 50,
-      "community_name": "drawn.ts",
-      "file_type": "code",
-      "norm_label": "mapconfig.ts",
-      "source_file": "apps/game/src/render/mapConfig.ts",
-      "source_location": "L1"
-    },
-    {
       "id": "apps_game_src_world_drawn",
       "label": "drawn.ts",
       "_origin": "ast",
@@ -15802,28 +15857,6 @@
       "source_location": "L1"
     },
     {
-      "id": "packages_terrain_src_size_step",
-      "label": "STEP",
-      "_origin": "ast",
-      "community": 52,
-      "community_name": "draw.ts",
-      "file_type": "code",
-      "norm_label": "step",
-      "source_file": "packages/terrain/src/size.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "ref_vitest",
-      "label": "vitest",
-      "_origin": "ast",
-      "community": 52,
-      "community_name": "draw.ts",
-      "file_type": "concept",
-      "norm_label": "vitest",
-      "source_file": "package.json",
-      "source_location": "L39"
-    },
-    {
       "id": "apps_game_tools_house_parts_parts",
       "label": "parts",
       "_origin": "ast",
@@ -15934,17 +15967,6 @@
       "source_location": "L14"
     },
     {
-      "id": "apps_game_src_game_bridge",
-      "label": "bridge.ts",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "darto.ts",
-      "file_type": "code",
-      "norm_label": "bridge.ts",
-      "source_file": "apps/game/src/game/bridge.ts",
-      "source_location": "L1"
-    },
-    {
       "id": "apps_game_src_llm_character_ajeng",
       "label": "ajeng.ts",
       "_origin": "ast",
@@ -15976,17 +15998,6 @@
       "norm_label": "persona",
       "source_file": "apps/game/src/llm/character/ajeng.ts",
       "source_location": "L9"
-    },
-    {
-      "id": "apps_game_src_llm_character_conversation",
-      "label": "conversation.ts",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "darto.ts",
-      "file_type": "code",
-      "norm_label": "conversation.ts",
-      "source_file": "apps/game/src/llm/character/conversation.ts",
-      "source_location": "L1"
     },
     {
       "id": "apps_game_src_llm_character_darto",
@@ -16077,6 +16088,28 @@
       "source_location": "L6"
     },
     {
+      "id": "apps_game_src_ui_chat_test",
+      "label": "Chat.test.tsx",
+      "_origin": "ast",
+      "community": 54,
+      "community_name": "darto.ts",
+      "file_type": "code",
+      "norm_label": "chat.test.tsx",
+      "source_file": "apps/game/src/ui/Chat.test.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_ui_chat_test_ajeng",
+      "label": "ajeng",
+      "_origin": "ast",
+      "community": 54,
+      "community_name": "darto.ts",
+      "file_type": "code",
+      "norm_label": "ajeng",
+      "source_file": "apps/game/src/ui/Chat.test.tsx",
+      "source_location": "L13"
+    },
+    {
       "id": "ref_anjarpw_agentic_persona",
       "label": "@anjarpw/agentic-persona",
       "_origin": "ast",
@@ -16119,39 +16152,6 @@
       "norm_label": "square",
       "source_file": "packages/terrain/src/reshape.test.ts",
       "source_location": "L6"
-    },
-    {
-      "id": "packages_terrain_src_tin_test",
-      "label": "tin.test.ts",
-      "_origin": "ast",
-      "community": 55,
-      "community_name": "box",
-      "file_type": "code",
-      "norm_label": "tin.test.ts",
-      "source_file": "packages/terrain/src/tin.test.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "packages_terrain_src_tin_test_flat",
-      "label": "flat",
-      "_origin": "ast",
-      "community": 55,
-      "community_name": "box",
-      "file_type": "code",
-      "norm_label": "flat",
-      "source_file": "packages/terrain/src/tin.test.ts",
-      "source_location": "L7"
-    },
-    {
-      "id": "packages_terrain_src_tin_test_frame",
-      "label": "frame",
-      "_origin": "ast",
-      "community": 55,
-      "community_name": "box",
-      "file_type": "code",
-      "norm_label": "frame",
-      "source_file": "packages/terrain/src/tin.test.ts",
-      "source_location": "L8"
     },
     {
       "id": "packages_terrain_src_vectorpaint",
@@ -16616,6 +16616,17 @@
       "source_location": "L20"
     },
     {
+      "id": "apps_game_src_render_mapconfig",
+      "label": "mapConfig.ts",
+      "_origin": "ast",
+      "community": 61,
+      "community_name": "areas.ts",
+      "file_type": "code",
+      "norm_label": "mapconfig.ts",
+      "source_file": "apps/game/src/render/mapConfig.ts",
+      "source_location": "L1"
+    },
+    {
       "id": "apps_game_src_world_areas",
       "label": "areas.ts",
       "_origin": "ast",
@@ -16715,37 +16726,59 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_game_src_render_duet",
-      "label": "Duet.ts",
+      "id": "apps_game_src_llm_character_conversation",
+      "label": "conversation.ts",
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": "duet.ts",
-      "source_file": "apps/game/src/render/Duet.ts",
+      "norm_label": "conversation.ts",
+      "source_file": "apps/game/src/llm/character/conversation.ts",
       "source_location": "L1"
     },
     {
-      "id": "apps_game_src_render_duet_ink",
-      "label": "INK",
+      "id": "apps_game_src_llm_model",
+      "label": "model.ts",
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": "ink",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L13"
+      "norm_label": "model.ts",
+      "source_file": "apps/game/src/llm/model.ts",
+      "source_location": "L1"
     },
     {
-      "id": "apps_game_src_render_duet_steps",
-      "label": "STEPS",
+      "id": "apps_game_src_llm_ollama",
+      "label": "ollama.ts",
       "_origin": "ast",
       "community": 63,
-      "community_name": "Duet.ts",
+      "community_name": "conversation.ts",
       "file_type": "code",
-      "norm_label": "steps",
-      "source_file": "apps/game/src/render/Duet.ts",
-      "source_location": "L17"
+      "norm_label": "ollama.ts",
+      "source_file": "apps/game/src/llm/ollama.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_llm_ollama_test",
+      "label": "ollama.test.ts",
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "ollama.test.ts",
+      "source_file": "apps/game/src/llm/ollama.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_llm_ollama_test_hello",
+      "label": "hello",
+      "_origin": "ast",
+      "community": 63,
+      "community_name": "conversation.ts",
+      "file_type": "code",
+      "norm_label": "hello",
+      "source_file": "apps/game/src/llm/ollama.test.ts",
+      "source_location": "L6"
     },
     {
       "id": "packages_terrain_src_puddles",
@@ -17320,50 +17353,6 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_game_src_llm_model",
-      "label": "model.ts",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "model.ts",
-      "source_file": "apps/game/src/llm/model.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_llm_ollama",
-      "label": "ollama.ts",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "ollama.ts",
-      "source_file": "apps/game/src/llm/ollama.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_llm_ollama_test",
-      "label": "ollama.test.ts",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "ollama.test.ts",
-      "source_file": "apps/game/src/llm/ollama.test.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_llm_ollama_test_hello",
-      "label": "hello",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "hello",
-      "source_file": "apps/game/src/llm/ollama.test.ts",
-      "source_location": "L6"
-    },
-    {
       "id": "apps_game_src_storage_settings",
       "label": "settings.ts",
       "_origin": "ast",
@@ -17430,17 +17419,6 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_game_src_ui_setup_test",
-      "label": "Setup.test.tsx",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "Chat.tsx",
-      "file_type": "code",
-      "norm_label": "setup.test.tsx",
-      "source_file": "apps/game/src/ui/Setup.test.tsx",
-      "source_location": "L1"
-    },
-    {
       "id": "apps_game_src_ui_trouble",
       "label": "trouble.ts",
       "_origin": "ast",
@@ -17461,6 +17439,39 @@
       "norm_label": "trouble",
       "source_file": "apps/game/src/ui/trouble.ts",
       "source_location": "L4"
+    },
+    {
+      "id": "apps_game_src_test_setup",
+      "label": "test-setup.ts",
+      "_origin": "ast",
+      "community": 70,
+      "community_name": "world/size.ts",
+      "file_type": "code",
+      "norm_label": "test-setup.ts",
+      "source_file": "apps/game/src/test-setup.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_world_regions_index_specs",
+      "label": "SPECS",
+      "_origin": "ast",
+      "community": 70,
+      "community_name": "world/size.ts",
+      "file_type": "code",
+      "norm_label": "specs",
+      "source_file": "apps/game/src/world/regions/index.ts",
+      "source_location": "L29"
+    },
+    {
+      "id": "apps_game_src_world_size",
+      "label": "world/size.ts",
+      "_origin": "ast",
+      "community": 70,
+      "community_name": "world/size.ts",
+      "file_type": "code",
+      "norm_label": "world/size.ts",
+      "source_file": "apps/game/src/world/size.ts",
+      "source_location": "L1"
     },
     {
       "id": "apps_game_src_world_decks_test",
@@ -17606,125 +17617,81 @@
       "source_location": "L38"
     },
     {
-      "id": "apps_game_src_render_assets",
-      "label": "assets.ts",
+      "id": "packages_terrain_src_raster_test",
+      "label": "raster.test.ts",
       "_origin": "ast",
       "community": 74,
-      "community_name": "assets.ts",
+      "community_name": "Region",
       "file_type": "code",
-      "norm_label": "assets.ts",
-      "source_file": "apps/game/src/render/assets.ts",
+      "norm_label": "raster.test.ts",
+      "source_file": "packages/terrain/src/raster.test.ts",
       "source_location": "L1"
     },
     {
-      "id": "apps_game_src_render_assets_asked",
-      "label": "asked",
+      "id": "packages_terrain_src_raster_test_frame",
+      "label": "frame",
       "_origin": "ast",
       "community": 74,
-      "community_name": "assets.ts",
+      "community_name": "Region",
       "file_type": "code",
-      "norm_label": "asked",
-      "source_file": "apps/game/src/render/assets.ts",
-      "source_location": "L13"
+      "norm_label": "frame",
+      "source_file": "packages/terrain/src/raster.test.ts",
+      "source_location": "L4"
     },
     {
-      "id": "apps_game_src_render_assets_modeled",
-      "label": "MODELED",
+      "id": "packages_terrain_src_raster_test_holed",
+      "label": "holed",
       "_origin": "ast",
       "community": 74,
-      "community_name": "assets.ts",
+      "community_name": "Region",
       "file_type": "code",
-      "norm_label": "modeled",
-      "source_file": "apps/game/src/render/assets.ts",
+      "norm_label": "holed",
+      "source_file": "packages/terrain/src/raster.test.ts",
       "source_location": "L6"
     },
     {
-      "id": "apps_game_src_render_assets_people",
-      "label": "PEOPLE",
+      "id": "packages_terrain_src_raster_test_triangle",
+      "label": "triangle",
       "_origin": "ast",
       "community": 74,
-      "community_name": "assets.ts",
+      "community_name": "Region",
       "file_type": "code",
-      "norm_label": "people",
-      "source_file": "apps/game/src/render/assets.ts",
-      "source_location": "L9"
+      "norm_label": "triangle",
+      "source_file": "packages/terrain/src/raster.test.ts",
+      "source_location": "L5"
     },
     {
-      "id": "apps_game_src_render_character",
-      "label": "Character.ts",
+      "id": "apps_game_src_world_people",
+      "label": "people.ts",
       "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
+      "community": 75,
+      "community_name": "people.test.ts",
       "file_type": "code",
-      "norm_label": "character.ts",
-      "source_file": "apps/game/src/render/Character.ts",
+      "norm_label": "people.ts",
+      "source_file": "apps/game/src/world/people.ts",
       "source_location": "L1"
     },
     {
-      "id": "apps_game_src_render_character_test",
-      "label": "Character.test.ts",
+      "id": "apps_game_src_world_people_talking",
+      "label": "TALKING",
       "_origin": "ast",
-      "community": 74,
-      "community_name": "assets.ts",
+      "community": 75,
+      "community_name": "people.test.ts",
       "file_type": "code",
-      "norm_label": "character.test.ts",
-      "source_file": "apps/game/src/render/Character.test.ts",
+      "norm_label": "talking",
+      "source_file": "apps/game/src/world/people.ts",
+      "source_location": "L5"
+    },
+    {
+      "id": "apps_game_src_world_people_test",
+      "label": "people.test.ts",
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "people.test.ts",
+      "file_type": "code",
+      "norm_label": "people.test.ts",
+      "source_file": "apps/game/src/world/people.test.ts",
       "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_render_camera",
-      "label": "camera.ts",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "camera.ts",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_render_camera_game_camera",
-      "label": "GAME_CAMERA",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "game_camera",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L30"
-    },
-    {
-      "id": "apps_game_src_render_camera_game_direction",
-      "label": "GAME_DIRECTION",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "game_direction",
-      "source_file": "apps/game/src/render/camera.ts",
-      "source_location": "L29"
-    },
-    {
-      "id": "apps_game_src_render_camera_test",
-      "label": "camera.test.ts",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "camera.test.ts",
-      "source_file": "apps/game/src/render/camera.test.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_game_src_render_camera_test_screens",
-      "label": "SCREENS",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "camera.ts",
-      "file_type": "code",
-      "norm_label": "screens",
-      "source_file": "apps/game/src/render/camera.test.ts",
-      "source_location": "L54"
     },
     {
       "id": "apps_game_tools_house_items",
@@ -18233,50 +18200,6 @@
       "source_location": "L37"
     },
     {
-      "id": "packages_terrain_src_raster_test",
-      "label": "raster.test.ts",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "shapes.ts",
-      "file_type": "code",
-      "norm_label": "raster.test.ts",
-      "source_file": "packages/terrain/src/raster.test.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "packages_terrain_src_raster_test_frame",
-      "label": "frame",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "shapes.ts",
-      "file_type": "code",
-      "norm_label": "frame",
-      "source_file": "packages/terrain/src/raster.test.ts",
-      "source_location": "L4"
-    },
-    {
-      "id": "packages_terrain_src_raster_test_holed",
-      "label": "holed",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "shapes.ts",
-      "file_type": "code",
-      "norm_label": "holed",
-      "source_file": "packages/terrain/src/raster.test.ts",
-      "source_location": "L6"
-    },
-    {
-      "id": "packages_terrain_src_raster_test_triangle",
-      "label": "triangle",
-      "_origin": "ast",
-      "community": 80,
-      "community_name": "shapes.ts",
-      "file_type": "code",
-      "norm_label": "triangle",
-      "source_file": "packages/terrain/src/raster.test.ts",
-      "source_location": "L5"
-    },
-    {
       "id": "packages_terrain_src_shapes",
       "label": "shapes.ts",
       "_origin": "ast",
@@ -18310,11 +18233,77 @@
       "source_location": "L1"
     },
     {
+      "id": "packages_terrain_src_tin_test",
+      "label": "tin.test.ts",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "shapes.ts",
+      "file_type": "code",
+      "norm_label": "tin.test.ts",
+      "source_file": "packages/terrain/src/tin.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "packages_terrain_src_tin_test_flat",
+      "label": "flat",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "shapes.ts",
+      "file_type": "code",
+      "norm_label": "flat",
+      "source_file": "packages/terrain/src/tin.test.ts",
+      "source_location": "L7"
+    },
+    {
+      "id": "packages_terrain_src_tin_test_frame",
+      "label": "frame",
+      "_origin": "ast",
+      "community": 80,
+      "community_name": "shapes.ts",
+      "file_type": "code",
+      "norm_label": "frame",
+      "source_file": "packages/terrain/src/tin.test.ts",
+      "source_location": "L8"
+    },
+    {
+      "id": "apps_game_src_render_bagus_test",
+      "label": "bagus.test.ts",
+      "_origin": "ast",
+      "community": 81,
+      "community_name": "bagus.test.ts",
+      "file_type": "code",
+      "norm_label": "bagus.test.ts",
+      "source_file": "apps/game/src/render/bagus.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_game_src_render_bagus_test_file",
+      "label": "file",
+      "_origin": "ast",
+      "community": 81,
+      "community_name": "bagus.test.ts",
+      "file_type": "code",
+      "norm_label": "file",
+      "source_file": "apps/game/src/render/bagus.test.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "apps_game_src_render_bagus_test_jsonlength",
+      "label": "jsonLength",
+      "_origin": "ast",
+      "community": 81,
+      "community_name": "bagus.test.ts",
+      "file_type": "code",
+      "norm_label": "jsonlength",
+      "source_file": "apps/game/src/render/bagus.test.ts",
+      "source_location": "L12"
+    },
+    {
       "id": "apps_editor_src_blocksview",
       "label": "BlocksView.tsx",
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "blocksview.tsx",
       "source_file": "apps/editor/src/BlocksView.tsx",
@@ -18325,7 +18314,7 @@
       "label": "keys.ts",
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "keys.ts",
       "source_file": "apps/editor/src/keys.ts",
@@ -18336,7 +18325,7 @@
       "label": "PANS",
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "pans",
       "source_file": "apps/editor/src/keys.ts",
@@ -18347,7 +18336,7 @@
       "label": "keys.test.ts",
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "keys.test.ts",
       "source_file": "apps/editor/src/keys.test.ts",
@@ -18358,7 +18347,7 @@
       "label": "ZOOMS",
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "zooms",
       "source_file": "apps/editor/src/keys.ts",
@@ -18369,11 +18358,22 @@
       "label": "orbit.ts",
       "_origin": "ast",
       "community": 82,
-      "community_name": "keys.ts",
+      "community_name": "vitest",
       "file_type": "code",
       "norm_label": "orbit.ts",
       "source_file": "apps/editor/src/orbit.ts",
       "source_location": "L1"
+    },
+    {
+      "id": "ref_vitest",
+      "label": "vitest",
+      "_origin": "ast",
+      "community": 82,
+      "community_name": "vitest",
+      "file_type": "concept",
+      "norm_label": "vitest",
+      "source_file": "package.json",
+      "source_location": "L39"
     },
     {
       "id": "apps_editor_vite_config",
@@ -23246,6 +23246,18 @@
       "weight": 1.0
     },
     {
+      "source": "apps_game_tools_anime_face",
+      "target": "apps_game_tools_anime_surface",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "apps/game/tools/anime.mjs",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
       "source": "apps_game_tools_anime_hand",
       "target": "apps_game_tools_figure_ball",
       "relation": "calls",
@@ -23254,7 +23266,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/anime.mjs",
-      "source_location": "L178",
+      "source_location": "L186",
       "weight": 1.0
     },
     {
@@ -23698,7 +23710,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L164",
+      "source_location": "L163",
       "weight": 1.0
     },
     {
@@ -23710,7 +23722,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L165",
+      "source_location": "L164",
       "weight": 1.0
     },
     {
@@ -23722,7 +23734,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L169",
+      "source_location": "L168",
       "weight": 1.0
     },
     {
@@ -23746,7 +23758,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L140",
+      "source_location": "L139",
       "weight": 1.0
     },
     {
@@ -23758,7 +23770,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L141",
+      "source_location": "L140",
       "weight": 1.0
     },
     {
@@ -23770,7 +23782,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L102",
+      "source_location": "L92",
       "weight": 1.0
     },
     {
@@ -23782,7 +23794,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L103",
+      "source_location": "L93",
       "weight": 1.0
     },
     {
@@ -23794,7 +23806,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L106",
+      "source_location": "L96",
       "weight": 1.0
     },
     {
@@ -23806,7 +23818,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L80",
+      "source_location": "L70",
       "weight": 1.0
     },
     {
@@ -23818,7 +23830,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L81",
+      "source_location": "L71",
       "weight": 1.0
     },
     {
@@ -54424,7 +54436,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/game/tools/anime.mjs",
-      "source_location": "L171",
+      "source_location": "L179",
       "weight": 1.0
     },
     {
@@ -54435,7 +54447,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/game/tools/anime.mjs",
-      "source_location": "L177",
+      "source_location": "L185",
       "weight": 1.0
     },
     {
@@ -55271,7 +55283,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L119",
+      "source_location": "L118",
       "weight": 1.0
     },
     {
@@ -55282,7 +55294,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L138",
+      "source_location": "L137",
       "weight": 1.0
     },
     {
@@ -55304,7 +55316,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/game/tools/make-ajeng.mjs",
-      "source_location": "L161",
+      "source_location": "L160",
       "weight": 1.0
     },
     {
@@ -55507,17 +55519,6 @@
     },
     {
       "source": "apps_game_tools_make_bagus",
-      "target": "apps_game_tools_make_bagus_idle",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L100",
-      "weight": 1.0
-    },
-    {
-      "source": "apps_game_tools_make_bagus",
       "target": "apps_game_tools_make_bagus_put",
       "relation": "contains",
       "_origin": "ast",
@@ -55595,7 +55596,7 @@
     },
     {
       "source": "apps_game_tools_make_bagus",
-      "target": "apps_game_tools_make_bagus_tufts",
+      "target": "apps_game_tools_make_bagus_sweep",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -55612,7 +55613,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L53",
+      "source_location": "L43",
       "weight": 1.0
     },
     {
@@ -55623,7 +55624,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/game/tools/make-bagus.mjs",
-      "source_location": "L78",
+      "source_location": "L68",
       "weight": 1.0
     },
     {
@@ -55635,6 +55636,17 @@
       "confidence_score": 1.0,
       "source_file": "apps/game/tools/make-bagus.mjs",
       "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "apps_game_tools_make_bagus",
+      "target": "apps_game_tools_make_bagus_idle",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "apps/game/tools/make-bagus.mjs",
+      "source_location": "L90",
       "weight": 1.0
     },
     {

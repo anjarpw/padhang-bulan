@@ -1,3 +1,5 @@
+import type { Bags, Offer } from './items'
+
 export type VillagerId = 'darto' | 'desi' | 'ratna'
 export type Girl = 'desi' | 'ratna'
 export type FeelingKind = 'calm' | 'curious' | 'uneasy' | 'jealous' | 'hurt'
@@ -39,6 +41,10 @@ export type GameState = {
     benefit: boolean
     status: 'planned' | 'building' | 'built'
   }
+  /** What Bagus and the villagers have with them. */
+  bags: Bags
+  /** What a villager agreed to hand over or take, until Bagus confirms it. */
+  offer: Offer | null
   outings: Outing[]
   plannedWith: Girl | null
 }
