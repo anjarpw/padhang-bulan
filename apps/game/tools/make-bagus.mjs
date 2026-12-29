@@ -27,7 +27,7 @@ put(torso, new THREE.TorusGeometry(0.047, 0.008, 8, 24).rotateX(Math.PI / 2 + 0.
 
 // cropped hair, a little longer on top
 const head = joint('Head', torso, 0, 0.315, 0)
-const shape = shapeOf()
+const shape = shapeOf({ jaw: 0.08 })
 face(put, head, shape, { brow: 0.009 })
 const hairline = around([[0, 1.02], [0.55, 1.0], [0.95, 1.12], [1.2, 1.66], [1.42, 1.72], [1.75, 1.6], [2.2, 1.95], [Math.PI, 2.2]])
 put(head, shape.cap(0.017, (a) => hairline(a) + 0.025 * Math.sin(a * 17) * Math.max(0, Math.cos(a)), (a) => 0.0022 * Math.sin(a * 17)), 'hair')

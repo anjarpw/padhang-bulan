@@ -34,16 +34,16 @@ put(hat, new THREE.ConeGeometry(0.175, 0.085, 28).rotateX(-Math.PI / 2), 'straw'
 for (const [r, z] of [[0.172, 0.006], [0.115, -0.024], [0.06, -0.05]]) put(hat, new THREE.TorusGeometry(r, 0.005, 6, 28), 'rim', 0, 0, z)
 
 const head = joint('Head', torso, 0, 0.31, 0.012)
-const shape = shapeOf({ chin: 0.36 })
+const shape = shapeOf({ jaw: 0.14 })
 const { stroke, front, middle } = shape
-face(put, head, shape, { eye: [0.022, 0.024], brow: 0.017, smile: 0.018, ears: 1.15 })
+face(put, head, shape, { eye: [0.021, 0.021], brow: 0.017, smile: 0.015, ears: 1.15 })
 put(head, shape.cap(0.014, around([[0, 0.55], [0.7, 0.62], [1.25, 1.25], [1.45, 1.66], [1.8, 1.6], [2.3, 1.95], [Math.PI, 2.15]]), (a) => 0.002 * Math.sin(a * 15)), 'hair') // gone at the front
 for (const s of [-1, 1]) {
-  put(head, ball(0.026, 0.01, 0.012).rotateZ(s * -0.32), 'hair', ...front(s * 0.022, middle - 0.071, 0.002)) // moustache
-  for (const y of [-0.036, -0.046]) put(head, stroke([[s * 0.079, middle + y + 0.012], [s * 0.088, middle + y + 0.006], [s * 0.094, middle + y - 0.004]], (t) => 0.0025 * Math.sin(Math.PI * t) + 0.0002, 0.002), 'crease')
+  put(head, ball(0.022, 0.008, 0.01).rotateZ(s * -0.32), 'hair', ...front(s * 0.019, middle - 0.086, 0.002)) // moustache
+  for (const y of [-0.036, -0.046]) put(head, stroke([[s * 0.08, middle + y + 0.018], [s * 0.087, middle + y + 0.013], [s * 0.092, middle + y + 0.005]], (t) => 0.0025 * Math.sin(Math.PI * t) + 0.0002, 0.002), 'crease')
 }
 for (const y of [0.066, 0.08]) put(head, stroke([[-0.035, middle + y], [0, middle + y + 0.004], [0.035, middle + y]], (t) => 0.0025 * Math.sin(Math.PI * t) + 0.0002, 0.002), 'crease')
-put(head, ball(0.022, 0.027, 0.018), 'hair', 0, 0.012, 0.062) // a short beard
+put(head, ball(0.018, 0.025, 0.014), 'hair', 0, 0.01, 0.092) // a short beard
 
 const limbs = {}
 for (const [name, s] of [['L', 1], ['R', -1]]) {

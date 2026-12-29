@@ -82,8 +82,8 @@ for (let n = 0; n < 15; n++) for (let leaf = 0; leaf < 5; leaf++) {
 put(torso, mergeGeometries(flowers), 'lace')
 
 const head = joint('Head', torso, 0, 0.295, 0)
-const shape = shapeOf({ w: 0.119, h: 0.135, chin: 0.52 })
-face(put, head, shape, { eye: [0.031, 0.038], apart: 0.052, lashes: true, brow: 0.0055, smile: 0.017, ears: 0.85 })
+const shape = shapeOf({ h: 0.138 })
+face(put, head, shape, { eye: [0.029, 0.032], apart: 0.0555, lashes: true, brow: 0.0055, smile: 0.014, ears: 0.85 })
 // long wavy hair, parted to one side, over her shoulders and down her back
 const { front } = shape
 put(head, shape.cap(0.024, around([[0, 0.8], [0.6, 0.9], [1.1, 1.45], [1.7, 1.75], [2.2, 2.2], [Math.PI, 2.35]]), (a) => 0.0018 * Math.sin(a * 13)), 'hair')

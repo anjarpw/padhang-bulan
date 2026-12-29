@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/ui/App.tsx": {
-    "mtime": 1798534529.8924322,
-    "seen": 1798534758.0594304,
-    "ast_hash": "e1602e273817ce6e6cfbafb5ea881532",
+    "mtime": 1798556240.8084762,
+    "seen": 1798556402.6032348,
+    "ast_hash": "52136e0f5c545016b9b3acd65e423b56",
     "semantic_hash": ""
   },
   "apps/game/src/ui/NumberField.tsx": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "apps/game/tools/make-bagus.mjs": {
-    "mtime": 1798555653.7220714,
-    "seen": 1798556172.6696439,
-    "ast_hash": "3ead6bc0812b5c970186881a39286d8d",
+    "mtime": 1798556533.958406,
+    "seen": 1798556595.268391,
+    "ast_hash": "12e16994dc53665fc8208fc54318facc",
     "semantic_hash": ""
   },
   "apps/game/tools/make-plans.mjs": {
@@ -1194,21 +1194,21 @@
     "semantic_hash": ""
   },
   "apps/game/tools/make-ajeng.mjs": {
-    "mtime": 1798555653.7242775,
-    "seen": 1798556172.6696408,
-    "ast_hash": "a130275f861570e429891ff6a162cdb6",
+    "mtime": 1798556283.7799253,
+    "seen": 1798556402.6032925,
+    "ast_hash": "31108f33c40463b877643e9046f36bed",
     "semantic_hash": ""
   },
   "apps/game/tools/make-darto.mjs": {
-    "mtime": 1798555653.7286775,
-    "seen": 1798556172.6696494,
-    "ast_hash": "2faf47008bb12c97ee8e878f70ecc28b",
+    "mtime": 1798556534.165834,
+    "seen": 1798556595.2683964,
+    "ast_hash": "180b79f204ae81509048932bd8017cf7",
     "semantic_hash": ""
   },
   "apps/game/tools/anime.mjs": {
-    "mtime": 1798555653.7159696,
-    "seen": 1798556172.6696167,
-    "ast_hash": "43e656a8b761ac34de23732dfcd009c9",
+    "mtime": 1798556533.4167705,
+    "seen": 1798556595.2683654,
+    "ast_hash": "d8ed5dde01e3968a3997add2abe9d109",
     "semantic_hash": ""
   },
   "backup/old-houses/house.test.ts": {
@@ -1221,6 +1221,36 @@
     "mtime": 1798553621.9897525,
     "seen": 1798556172.6696734,
     "ast_hash": "25ca04518cf2ac9e17c3a12ec4b4d3ff",
+    "semantic_hash": ""
+  },
+  "apps/game/src/audio/music.ts": {
+    "mtime": 1798556240.0004165,
+    "seen": 1798556402.603191,
+    "ast_hash": "26d8ef04d2a10fe01c62766bf1683ed8",
+    "semantic_hash": ""
+  },
+  "apps/game/src/storage/music.ts": {
+    "mtime": 1798556240.4012911,
+    "seen": 1798556402.6032293,
+    "ast_hash": "29dc4964dd22e0fa5061fbc0ed936303",
+    "semantic_hash": ""
+  },
+  "apps/game/src/ui/MusicButton.test.tsx": {
+    "mtime": 1798556240.4809692,
+    "seen": 1798556402.603242,
+    "ast_hash": "69abc0f85dd4a7c527eb6adaa21c3837",
+    "semantic_hash": ""
+  },
+  "apps/game/src/ui/MusicButton.tsx": {
+    "mtime": 1798556240.446916,
+    "seen": 1798556402.603243,
+    "ast_hash": "a589c2c8ad73f82b0bb4084f0dbe3d0e",
+    "semantic_hash": ""
+  },
+  "apps/game/public/music/padhang-bulan.ogg": {
+    "mtime": 1798556239.5287921,
+    "seen": 1798556402.6033797,
+    "ast_hash": "0d3d79de2f23ab102548e9e819484abf",
     "semantic_hash": ""
   }
 }
