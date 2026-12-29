@@ -1,11 +1,12 @@
 // Builds public/models/bagus.glb. Run it again after a change: npm run make:bagus
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { around, blink, face, hand, shapeOf } from './anime.mjs'
+import { around, blink, face, hand, lock, shapeOf, together } from './anime.mjs'
 import { ball, joint, limb, materialsOf, move, putter, save, turn } from './figure.mjs'
+import { MAN } from './guides.mjs'
 
 const COLORS = {
-  skin: 0xd9a074, blush: 0xdc9470, hair: 0x33221a, brow: 0x33221a, iris: 0x4a2a1a, glow: 0x9a5f35, white: 0xffffff, ink: 0x1d1512, lip: 0x7a2f2a, tongue: 0xe08078,
+  skin: 0xd9a074, crease: 0xa9704a, blush: 0xdc9470, hair: 0x1f1919, brow: 0x261b18, iris: 0x4a2a1a, glow: 0x9a5f35, white: 0xffffff, ink: 0x1d1512, lip: 0x7a2f2a, tongue: 0xe08078,
   shirt: 0xe9e7e1, seam: 0xcfcabf, trousers: 0x7a7350, pocket: 0x6b6445, sandal: 0x6d4630,
 }
 const put = putter(materialsOf(COLORS))
@@ -25,12 +26,19 @@ put(torso, new THREE.LatheGeometry(new THREE.SplineCurve(body).getPoints(36).map
 put(torso, new THREE.TorusGeometry(0.1235, 0.002, 6, 36).rotateX(Math.PI / 2).scale(1, 1, DEEP), 'seam', 0, -0.036, 0)
 put(torso, new THREE.TorusGeometry(0.047, 0.008, 8, 24).rotateX(Math.PI / 2 + 0.16).scale(1, 1, 0.95), 'seam', 0, 0.284, 0.002)
 
-// cropped hair, a little longer on top
-const head = joint('Head', torso, 0, 0.315, 0)
-const shape = shapeOf({ jaw: 0.08 })
-face(put, head, shape, { brow: 0.009 })
-const hairline = around([[0, 1.02], [0.55, 1.0], [0.95, 1.12], [1.2, 1.66], [1.42, 1.72], [1.75, 1.6], [2.2, 1.95], [Math.PI, 2.2]])
-put(head, shape.cap(0.017, (a) => hairline(a) + 0.025 * Math.sin(a * 17) * Math.max(0, Math.cos(a)), (a) => 0.0022 * Math.sin(a * 17)), 'hair')
+const head = joint('Head', torso, 0, 0.32, 0)
+const shape = shapeOf({ guide: MAN })
+const { front } = shape
+face(put, head, shape, { brow: 5 })
+// short, neat hair, parted on his right and swept across to the left
+put(head, shape.cap(0.02, around([[0, 0.93], [0.6, 0.98], [0.95, 1.16], [1.2, 1.5], [1.45, 1.78], [1.8, 1.6], [2.25, 1.9], [Math.PI, 2.1]]), (a) => 0.0014 * Math.sin(a * 13)), 'hair')
+const sweep = [
+  [[[-0.078, 0.236], [-0.035, 0.249], [0.025, 0.25], [0.084, 0.212]], 0.02],
+  [[[-0.078, 0.248], [-0.03, 0.267], [0.035, 0.265], [0.096, 0.208]], 0.023],
+  [[[-0.07, 0.261], [-0.018, 0.281], [0.045, 0.274], [0.099, 0.224]], 0.024],
+  [[[-0.056, 0.273], [-0.004, 0.29], [0.052, 0.28], [0.097, 0.24]], 0.024],
+]
+put(head, together(sweep.map(([line, wide]) => lock(line.map(([x, y], n) => front(x, y, [0.012, 0.021, 0.021, 0.014][n])), wide, { flat: 0.5, root: 0.5, tip: 0.8 }))), 'hair')
 
 const limbs = {}
 for (const [name, side] of [['L', 1], ['R', -1]]) {
