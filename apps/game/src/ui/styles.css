@@ -12,17 +12,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid #f2c14e; outline-
 .world .labels { width: 100%; height: 100%; pointer-events: none; }
 .world-error { padding: 40vh 1.25rem 0; text-align: center; }
 
-header { position: fixed; top: 12px; left: 12px; width: 220px; padding: 10px 14px; background: var(--panel); border-radius: 10px; }
+header { position: fixed; top: 12px; right: 12px; width: 220px; padding: 10px 14px; background: var(--panel); border-radius: 10px; }
 h1 { margin: 0; color: #f2c14e; font: 700 1.3rem/1.2 Georgia, serif; }
 header p { margin: 0; }
 header ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
 header li { display: flex; justify-content: space-between; }
 [role='img'] { color: #e4715e; letter-spacing: 1px; }
 
-.mode { position: fixed; top: 12px; right: 12px; padding: 8px 14px; color: #23190a; background: #f2c14e; border: 0; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.minimap { position: fixed; top: 12px; left: 12px; width: 180px; height: 180px; border: 2px solid var(--line); border-radius: 10px; }
+@media (max-width: 460px) { .minimap { width: 120px; height: 120px; } }
+
+/* the buttons sit side by side at the bottom middle, clear of the map view's game picture at the bottom right */
+.mode { position: fixed; bottom: 12px; right: calc(50% + 6px); padding: 8px 14px; color: #23190a; background: #f2c14e; border: 0; border-radius: 8px; font-weight: 700; cursor: pointer; }
 .mode kbd { font: inherit; opacity: 0.65; }
 
-.debug { position: fixed; top: 164px; left: 12px; width: 220px; max-height: calc(100% - 176px); overflow-y: auto; padding: 12px 14px; background: var(--panel); border-radius: 10px; font-size: 0.8125rem; }
+.debug { position: fixed; top: 208px; left: 12px; width: 220px; max-height: calc(100% - 220px); overflow-y: auto; padding: 12px 14px; background: var(--panel); border-radius: 10px; font-size: 0.8125rem; }
 .debug .setting { display: grid; grid-template-columns: 1fr 64px; align-items: center; margin-bottom: 4px; }
 .debug [type='range'] { grid-column: 1 / -1; width: 100%; margin: 3px 0; accent-color: #f2c14e; }
 .debug [type='number'] { width: 100%; min-width: 0; padding: 3px 4px; color: inherit; background: #0b1224; border: 1px solid var(--line); border-radius: 5px; font-variant-numeric: tabular-nums; appearance: textfield; }
@@ -49,8 +53,8 @@ header li { display: flex; justify-content: space-between; }
 .debug label.setting { grid-template-columns: auto 1fr; gap: 10px; margin-bottom: 10px; }
 .debug select { font: inherit; min-width: 0; padding: 4px 6px; color: inherit; background: #0b1224; border: 1px solid var(--line); border-radius: 5px; }
 
-.settings { position: fixed; top: 58px; right: 12px; padding: 8px 14px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-weight: 700; cursor: pointer; }
-.setup { position: fixed; top: 104px; right: 12px; z-index: 1; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 116px); overflow-y: auto; padding: 12px 14px; background: rgb(16 24 44 / 96%); border-radius: 10px; font-size: 0.875rem; }
+.settings { position: fixed; bottom: 12px; left: calc(50% + 6px); padding: 8px 14px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-weight: 700; cursor: pointer; }
+.setup { position: fixed; bottom: 62px; left: 50%; translate: -50% 0; z-index: 1; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 74px); overflow-y: auto; padding: 12px 14px; background: rgb(16 24 44 / 96%); border-radius: 10px; font-size: 0.875rem; }
 .setup h2 { margin: 0 0 4px; color: #f2c14e; font: 700 1.1rem/1.3 Georgia, serif; }
 .setup p { margin: 0 0 10px; }
 .setup p:empty { margin: 0; }

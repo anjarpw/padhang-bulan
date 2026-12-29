@@ -17,7 +17,10 @@ vi.mock('../render/WorldView', () => ({
   },
 }))
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null) // the test browser can't draw
+})
 
 test('F2 and the button switch between game and debug', async () => {
   const user = userEvent.setup()
@@ -70,4 +73,9 @@ test('a button in debug mode shows and hides the terrain vertices', async () => 
   await user.click(button)
   expect(button).toHaveAttribute('aria-pressed', 'false')
   expect(setVertices).toHaveBeenLastCalledWith(false)
+})
+
+test('an overhead map is shown', () => {
+  render(<World />)
+  expect(screen.getByRole('img', { name: 'Peta' })).toBeInTheDocument()
 })

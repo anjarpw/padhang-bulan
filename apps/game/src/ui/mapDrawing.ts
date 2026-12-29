@@ -1,0 +1,55 @@
+/** The overhead map: the land seen from straight above, north up. */
+import type { Rect, Tile } from '@padhang/terrain/grid'
+import type { Face } from '@padhang/terrain/polygonGround'
+import { faceColor } from '@padhang/terrain/zones'
+import type { MapObject } from '../world/layout'
+import type { Region } from '../world/map'
+
+const SPAN = 80 // tiles across the map shows
+const FLOOR = '#8a7a5c' // of a room, which has no drawn ground
+const SHOWN: Partial<Record<MapObject['kind'], string>> = { house: '#b4552f', tree: '#2f5a22', fence: '#6b4a2b', deck: '#8d6a4a' }
+
+/** The square of land on the map: around Bagus, not past the edges of the land, and the whole of a small area. */
+export function shownArea(land: Rect, at: Tile): Rect {
+  const side = Math.min(SPAN, Math.max(land.w, land.d))
+  const along = (center: number, from: number, length: number) =>
+    length <= side ? from - (side - length) / 2 : Math.min(from + length - side, Math.max(from, center - side / 2))
+  return { x: along(at.x + 0.5, land.x, land.w), z: along(at.z + 0.5, land.z, land.d), w: side, d: side }
+}
+
+/** All of a region's land, `scale` pixels to a tile, from its north-west corner: its ground, and what stands on it. */
+export function paintLand(g: CanvasRenderingContext2D, region: Region, scale: number) {
+  const { land, spec, objects } = region
+  const px = (x: number) => (x - land.x) * scale
+  const pz = (z: number) => (z - land.z) * scale
+  const box = ({ x, z, w, d }: Rect) => g.fillRect(px(x), pz(z), w * scale, d * scale)
+
+  if (!spec.faces) {
+    g.fillStyle = FLOOR
+    box(spec.bounds)
+  }
+  // one path for each colour, which is quicker than one for each triangle and leaves no seams between them
+  const colored = new Map<string, Face[]>()
+  for (const face of spec.faces ?? []) {
+    const color = face.color ?? faceColor(face.kind, face.steepness)
+    if (!colored.has(color)) colored.set(color, [])
+    colored.get(color)!.push(face)
+  }
+  for (const [color, faces] of colored) {
+    g.fillStyle = color
+    g.beginPath()
+    for (const { points: [a, b, c] } of faces) {
+      g.moveTo(px(a[0]), pz(a[1]))
+      g.lineTo(px(b[0]), pz(b[1]))
+      g.lineTo(px(c[0]), pz(c[1]))
+      g.closePath()
+    }
+    g.fill()
+  }
+  for (const o of objects) {
+    const color = SHOWN[o.kind]
+    if (!color) continue
+    g.fillStyle = color
+    for (const part of o.kind === 'fence' ? (o.solid ?? [o]) : [o]) box(part)
+  }
+}

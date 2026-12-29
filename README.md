@@ -52,7 +52,7 @@ The village's bridges aren't listed there: the game builds one wherever water cu
 
 ## Villagers' model
 
-**Pengaturan**, at the top right of the game, connects it to a model on your own computer through [Ollama](https://ollama.com). **Cari model** lists what is installed, and **Tes & simpan** keeps the chosen one once it has answered a short message. The choice is saved in the browser; `loadSettings` and `createModel` give it to whatever speaks for a villager.
+**Pengaturan**, at the bottom of the game, connects it to a model on your own computer through [Ollama](https://ollama.com). **Cari model** lists what is installed, and **Tes & simpan** keeps the chosen one once it has answered a short message. The choice is saved in the browser; `loadSettings` and `createModel` give it to whatever speaks for a villager.
 
 ## Terrain editor
 

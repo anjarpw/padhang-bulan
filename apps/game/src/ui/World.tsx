@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { anglesOf, directionOf, GAME_CAMERA, GAME_DIRECTION, keyQuarters, type CameraSettings, type Direction } from '../render/camera'
 import { WorldView, type Mode, type Stats } from '../render/WorldView'
 import { loadCamera, saveCamera } from './cameraStore'
+import MiniMap from './MiniMap'
 import NumberField from './NumberField'
 import type { Tile } from '@padhang/terrain/grid'
 import type { Exit, RegionId } from '../world/layout'
@@ -165,6 +166,7 @@ export default function World() {
         onPointerMove={(e) => setHover(view.current?.tileAt(e.clientX, e.clientY) ?? null)}
         onWheel={zoom}
       />
+      <MiniMap region={regionOf(region)} at={bagus} />
       <p className="region" key={region} role="status">{SPECS[region].name}</p>
       <div className={dark ? 'fade dark' : 'fade'} />
       <button className="mode" type="button" onClick={(e) => { e.currentTarget.blur(); setMode(mode === 'game' ? 'debug' : 'game') }}>
