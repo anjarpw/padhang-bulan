@@ -22,7 +22,7 @@ const NAMED = new Set(['house', 'deck', 'cave', 'bed', 'table', 'stove', 'rug'])
 const INSET = { size: 0.3, margin: 16 }
 
 /** Ground is built the first time it is needed. */
-type Chunk = { area: Rect; ground: THREE.Mesh | null; water: THREE.Mesh | null; detail: THREE.InstancedMesh[] }
+type Chunk = { area: Rect; ground: THREE.Mesh | null; water: THREE.Mesh | null; detail: THREE.InstancedMesh[] | null }
 type Point = { x: number; y: number; z: number }
 type Item = { data: PlacedObject; model: THREE.Group | null; ghost: THREE.LineSegments | null; visible: boolean }
 const GHOST = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1))
@@ -126,7 +126,7 @@ export class WorldView {
     for (const c of this.chunks) {
       c.ground?.geometry.dispose()
       c.water?.geometry.dispose()
-      for (const mesh of c.detail) mesh.dispose()
+      for (const mesh of c.detail ?? []) mesh.dispose()
     }
     for (const i of this.items) if (i.model) disposeObject(i.model)
     this.clearLines()
@@ -138,7 +138,7 @@ export class WorldView {
     for (let x = land.x; x < land.x + land.w; x += CHUNK) {
       for (let z = land.z; z < land.z + land.d; z += CHUNK) {
         const area = { x, z, w: Math.min(CHUNK, land.x + land.w - x), d: Math.min(CHUNK, land.z + land.d - z) }
-        this.chunks.push({ area, ground: null, water: null, detail: [] })
+        this.chunks.push({ area, ground: null, water: null, detail: null })
       }
     }
     this.items = region.objects.map((data) => ({ data, model: null, ghost: null, visible: false }))
@@ -218,8 +218,6 @@ export class WorldView {
     dots.raycast = () => {} // a click has to hit the ground, not a dot
     c.ground.add(dots)
     this.world.add(c.ground)
-    c.detail = buildDetail(scatterDetail(this.region, c.area))
-    for (const mesh of c.detail) this.world.add(mesh)
     const surface = buildWater(this.region, c.area)
     if (surface) {
       c.water = new THREE.Mesh(surface, this.water)
@@ -247,9 +245,27 @@ export class WorldView {
   }
 
   /** The virtualization rule: draw whatever has at least one tile in the visible area. */
+  /** Grass, pebbles and scrub, too small to show on the far land, are kept only for the ground that is near. */
+  private dress(c: Chunk, near: boolean) {
+    if (near && !c.detail) {
+      c.detail = buildDetail(scatterDetail(this.region, c.area))
+      for (const mesh of c.detail) this.world.add(mesh)
+    } else if (!near && c.detail) {
+      for (const mesh of c.detail) {
+        this.world.remove(mesh)
+        mesh.dispose()
+      }
+      c.detail = null
+    }
+  }
+
   private updateVisible() {
     const area = visibleArea(this.center)
-    for (const c of this.chunks) if (!c.ground && overlaps(c.area, area)) this.build(c)
+    for (const c of this.chunks) {
+      const near = overlaps(c.area, area)
+      if (near && !c.ground) this.build(c)
+      this.dress(c, near)
+    }
     for (const i of this.items) {
       i.visible = overlaps(i.data, area)
       if (i.visible && !i.model) this.world.add((i.model = buildObject(i.data, this.models.get(i.data.model ?? i.data.kind))))
@@ -379,7 +395,6 @@ export class WorldView {
       const loaded = overlaps(c.area, area)
       c.ground.visible = loaded || debug
       c.ground.material = loaded ? this.near : this.far
-      for (const mesh of c.detail) mesh.visible = loaded // too small to show on the far land of the map
       if (c.water) {
         c.water.visible = c.ground.visible
         c.water.material = loaded ? this.water : this.farWater

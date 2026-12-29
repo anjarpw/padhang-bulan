@@ -1,7 +1,8 @@
 // @vitest-environment node
+import * as THREE from 'three'
 import type { Ground } from './ground'
 import { LEVEL_HEIGHT } from './terrain'
-import { scatterDetail } from './scatter'
+import { buildDetail, scatterDetail } from './scatter'
 
 /** Ground rising southwards by `rise` units per unit. */
 const slope = (rise: number, spec: object = {}) => ({ heightAt: (_x: number, z: number) => (z * rise) / LEVEL_HEIGHT, spec }) as unknown as Ground
@@ -41,4 +42,53 @@ test('nothing grows in water or on painted sand, and a cave has only stones', ()
 
 test('clean ground has nothing lying on it, however steep', () => {
   expect(scatterDetail(slope(1.2, { clean: true }), area)).toEqual([])
+})
+
+/** Four level squares of 10 x 10 tiles side by side: grass, gravel, rock and a map's own dark forest. */
+const painted = [[1], [3], [4], [6, '#005a28']].flatMap(([kind, color], i) => {
+  const [w, e] = [i * 10, i * 10 + 10]
+  const face = (...points: [number, number][]) => ({ points, kind: kind as number, steepness: 0, ...(color ? { color: color as string } : {}) })
+  return [face([w, 0], [w, 10], [e, 10]), face([w, 0], [e, 10], [e, 0])]
+})
+const fields = { heightAt: () => 0, spec: { faces: painted, clean: true } } as unknown as Ground
+const whole = { x: 0, z: 0, w: 40, d: 10 }
+
+test('grass stands in tufts on green ground and pebbles lie on gravel, even where the ground is kept clean', () => {
+  const items = scatterDetail(fields, whole)
+  const squares = (kind: string) => [0, 1, 2, 3].map((i) => items.filter((t) => t.kind === kind && Math.floor(t.x / 10) === i).length / 100)
+  const [tufts, pebbles] = [squares('tuft'), squares('pebble')]
+  expect(items.filter((t) => t.kind !== 'tuft' && t.kind !== 'pebble')).toEqual([])
+  for (const i of [0, 3]) expect(tufts[i]).toBeGreaterThanOrEqual(10) // a tile
+  expect([tufts[1], tufts[2]]).toEqual([0, 0])
+  expect(pebbles[1]).toBeGreaterThanOrEqual(20)
+  expect([pebbles[0], pebbles[2], pebbles[3]]).toEqual([0, 0, 0])
+})
+
+test('a tuft has the colour of the ground it grows on', () => {
+  const colors = (from: number) => new Set(scatterDetail(fields, { x: from, z: 0, w: 10, d: 10 }).map((t) => t.color))
+  expect(colors(0)).toEqual(new Set(['#7eac4c']))
+  expect(colors(30)).toEqual(new Set(['#005a28']))
+})
+
+test('tufts and pebbles are in the same places whichever piece of ground they are built with', () => {
+  const key = (items: { x: number; z: number }[]) => items.map((i) => `${i.x},${i.z}`).sort()
+  const halves = [0, 20].flatMap((x) => scatterDetail(fields, { x, z: 0, w: 20, d: 10 }))
+  expect(key(halves)).toEqual(key(scatterDetail(fields, whole)))
+})
+
+test('a tuft is blades standing up and a pebble has a body, each drawn many at a time', () => {
+  const meshes = buildDetail(scatterDetail(fields, whole))
+  expect(meshes).toHaveLength(2)
+  const sizes = meshes.map((mesh) => {
+    mesh.geometry.computeBoundingBox()
+    const size = mesh.geometry.boundingBox!.getSize(new THREE.Vector3())
+    return { wide: Math.max(size.x, size.z), high: size.y, count: mesh.count }
+  })
+  const [tuft, pebble] = sizes.sort((a, b) => b.high - a.high)
+  expect(tuft.high).toBeGreaterThan(0.18)
+  expect(tuft.high).toBeLessThan(0.35)
+  expect(tuft.wide).toBeLessThan(0.45)
+  expect(pebble.high).toBeGreaterThan(0.05)
+  expect(pebble.wide).toBeLessThan(0.2)
+  expect(Math.min(tuft.count, pebble.count)).toBeGreaterThan(500)
 })

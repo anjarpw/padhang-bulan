@@ -1,5 +1,6 @@
 // Builds public/models/trees.glb: big shade trees, one per footprint from 3x3 to 7x7 tiles. Run: npm run make:trees
 import * as THREE from 'three'
+import { foliage, LEAF, SPRIG } from './foliage.mjs'
 import { noise, Parts, png, randomFrom, writeGlb } from './glb.mjs'
 
 const SIZES = [3, 4, 5, 6, 7]
@@ -10,17 +11,8 @@ const bark = png(128, (u, v) => {
   const l = 0.45 + 0.5 * ridges(u, v) + 0.2 * (rough(u, v) - 0.5)
   return [l, l * 0.97, l * 0.93]
 })
-const clusters = noise(23, 10, 10)
-const fine = noise(24, 32, 32)
-const foliage = png(128, (u, v) => {
-  const l = 0.62 + 0.36 * clusters(u, v) + 0.3 * (fine(u, v) - 0.5)
-  return [l * 0.97, l, l * 0.9]
-})
-
 const mat = (name, color, side = THREE.FrontSide) => new THREE.MeshStandardMaterial({ name, color, roughness: 0.95, metalness: 0, vertexColors: true, side })
 const BARK = mat('bark', 0x8a6a4a)
-const LEAF = mat('leaf', 0x558f3f)
-const SPRIG = mat('sprig', 0x6aa348, THREE.DoubleSide)
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z)
 
