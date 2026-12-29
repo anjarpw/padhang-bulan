@@ -16,7 +16,7 @@ const RELEASE_MS = 60 // two keys are never let go at exactly the same time
 const SLIDERS: { key: keyof CameraSettings; label: string; min: number; max: number }[] = [
   { key: 'tilt', label: 'Tilt °', min: 15, max: 89 },
   { key: 'turn', label: 'Turn °', min: -180, max: 180 },
-  { key: 'viewHeight', label: 'View height, tiles', min: 6, max: 40 },
+  { key: 'viewHeight', label: 'View height at 16:9, tiles', min: 6, max: 40 },
   { key: 'fov', label: 'Lens (FOV) °', min: 4, max: 70 },
 ]
 const FADE_MS = 250
@@ -209,7 +209,7 @@ export default function World() {
           </dl>
           {stats && !stats.cameraFits && <p className="warning">The game camera sees past the visible area.</p>}
           <ul>
-            <li className="white">Visible area, 56x56</li>
+            <li className="white">Visible area, 5 x 5 blocks</li>
             <li className="yellow">Game camera view</li>
             <li className="ghost">Hidden object</li>
             <li className="exit">Way to another area</li>

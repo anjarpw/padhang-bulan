@@ -3,7 +3,7 @@ import { CHUNK, contains, overlaps, visibleArea, type Rect, type Tile } from '@p
 import type { Facing } from '../world/layout'
 import type { PlacedObject, Region } from '../world/map'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
-import { cameraDistance, cameraOffset, GAME_CAMERA, type CameraSettings } from './camera'
+import { cameraDistance, cameraOffset, GAME_CAMERA, viewHeightFor, type CameraSettings } from './camera'
 import { loadModel, MODELED } from './assets'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
@@ -297,9 +297,15 @@ export class WorldView {
     })
   }
 
+  /** The settings with the view height that suits the shape of the screen. */
+  private fitted(): CameraSettings {
+    return { ...this.settings, viewHeight: viewHeightFor(this.settings, this.size.w / this.size.h) }
+  }
+
   private placeGameCamera(t: Point) {
-    const { x, y, z } = cameraOffset(this.settings)
-    const distance = cameraDistance(this.settings)
+    const settings = this.fitted()
+    const { x, y, z } = cameraOffset(settings)
+    const distance = cameraDistance(settings)
     const c = this.gameCamera
     c.fov = this.settings.fov
     c.aspect = this.size.w / this.size.h
@@ -395,7 +401,7 @@ export class WorldView {
     const area = visibleArea(this.center)
     this.overlay.visible = debug
     this.vertices.visible = this.showVertices // switched in debug mode, and stays on in the game
-    const gap = h / (debug ? this.span : this.settings.viewHeight) / DETAIL // pixels between two vertices
+    const gap = h / (debug ? this.span : this.fitted().viewHeight) / DETAIL // pixels between two vertices
     this.vertices.size = gap < 5 ? 1 : 2 // bigger dots would black out a zoomed-out view
     this.scene.background = debug ? OUTSIDE : this.sky
     for (const i of this.items) if (i.ghost) i.ghost.visible = debug && !i.visible

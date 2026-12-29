@@ -3,7 +3,7 @@ export type CameraSettings = {
   tilt: number
   /** Degrees clockwise: 0 looks north, 90 looks east. */
   turn: number
-  /** How many tiles tall the view is at Bagus. */
+  /** How many tiles tall the view is at Bagus, on a screen of 16:9. Narrower ones are taller, see `viewHeightFor`. */
   viewHeight: number
   /** Lens angle in degrees. Small looks almost isometric. */
   fov: number
@@ -27,7 +27,7 @@ export function directionOf({ tilt, turn }: Pick<CameraSettings, 'tilt' | 'turn'
 
 /** The direction the game camera looks in. Only the direction matters, not the length. */
 export const GAME_DIRECTION: Direction = { x: 11.5, y: -40, z: -31.5 }
-export const GAME_CAMERA: CameraSettings = { ...anglesOf(GAME_DIRECTION), viewHeight: 10, fov: 25 }
+export const GAME_CAMERA: CameraSettings = { ...anglesOf(GAME_DIRECTION), viewHeight: 12, fov: 25 }
 
 export function cameraDistance({ viewHeight, fov }: CameraSettings): number {
   return viewHeight / (2 * Math.tan(rad(fov) / 2))
@@ -38,6 +38,35 @@ export function cameraOffset(s: CameraSettings): Direction {
   const distance = cameraDistance(s)
   const { x, y, z } = directionOf(s)
   return { x: -x * distance, y: -y * distance, z: -z * distance }
+}
+
+/**
+ * How far the flat ground in view reaches, east to west or north to south, whichever is more. Infinite when the
+ * camera sees the sky.
+ */
+function reachOf(s: CameraSettings, aspect: number): number {
+  const [distance, half] = [cameraDistance(s), Math.tan(rad(s.fov) / 2)]
+  const [down, level, turned, straight] = [Math.sin(rad(s.tilt)), Math.cos(rad(s.tilt)), Math.sin(rad(s.turn)), Math.cos(rad(s.turn))]
+  const xs: number[] = []
+  const zs: number[] = []
+  for (const [right, up] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
+    const falls = down - up * half * level // of the ray through this corner of the screen
+    if (falls <= 0) return Infinity
+    const far = (distance * down) / falls
+    const [across, ahead] = [far * right * aspect * half, far * (level + up * half * down) - distance * level]
+    xs.push(across * straight + ahead * turned)
+    zs.push(across * turned - ahead * straight)
+  }
+  return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
+}
+
+/**
+ * The view height for a screen of this shape, width over height: the ground in view reaches as far as it does at
+ * 16:9, so that every screen stays within the same 3 blocks of ground each way.
+ */
+export function viewHeightFor(s: CameraSettings, aspect: number): number {
+  const [widest, here] = [reachOf(s, 16 / 9), reachOf(s, aspect)]
+  return Number.isFinite(widest) && Number.isFinite(here) ? (s.viewHeight * widest) / here : s.viewHeight
 }
 
 /** Quarter turns to add to a key press, so the up arrow walks away from the camera. */
