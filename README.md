@@ -50,6 +50,10 @@ A bridge in `areas.ts` has a `length`, a `width` and a `transform` that places i
 
 The village's bridges aren't listed there: the game builds one wherever water cuts a road of its drawing, along the road, with its ends on the road. A road is ground he can walk on that isn't water, so a road painted through a river gets a bridge too. Each cut needs road on both sides, in line, and water no more than 30 tiles across. The village's four ways out move to where that ground reaches their edge of the area: onto the road nearest to where each is listed, as wide as the road, or nowhere if no road gets within 2 tiles of the edge. The other areas' paths bring him in just inside them. Where he starts in the village moves to the nearest walkable tile of its largest connected ground if it isn't on it.
 
+## Villagers' model
+
+**Pengaturan**, at the top right of the game, connects it to a model on your own computer through [Ollama](https://ollama.com). **Cari model** lists what is installed, and **Tes & simpan** keeps the chosen one once it has answered a short message. The choice is saved in the browser; `loadSettings` and `createModel` give it to whatever speaks for a villager.
+
 ## Terrain editor
 
 `npm run dev:editor` opens it at http://localhost:5180. It only works through this dev server, which reads and writes the game's map folders.
