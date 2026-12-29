@@ -1,6 +1,6 @@
 import type { Ground } from './ground'
 import type { Face } from './polygonGround'
-import { buildPuddles, inPuddle, puddlesIn } from './puddles'
+import { buildPuddles, inPuddle, puddlesIn, SOAKED } from './puddles'
 import { scatterDetail } from './scatter'
 import { LEVEL_HEIGHT } from './terrain'
 import { KINDS } from './zones'
@@ -29,17 +29,34 @@ test('each piece of ground has its own, which add up to those of the whole', () 
   expect(place(halves)).toEqual(place(puddlesIn(street(), area)))
 })
 
-test('water does not stay on a slope, nor lie in a house', () => {
-  expect(puddlesIn(street(0.3), area)).toEqual([])
+test('water does not stay on a slope, where it is only damp, nor lie in a house', () => {
+  const damp = puddlesIn(street(0.3), area)
+  expect(damp.filter((p) => p.soak < SOAKED).length).toBeGreaterThan(0)
+  for (const { soak, rim, edge } of damp) {
+    const rises = rim.map(([, z]) => z * 0.3 + 0.02)
+    if (soak < SOAKED) rises.forEach((y, n) => expect(edge[n]).toBeCloseTo(y))
+    else expect(Math.max(...rises) - Math.min(...rises)).toBeLessThan(0.13) // too small to run off
+  }
+  expect(puddlesIn(street(1), area)).toEqual([])
   expect(puddlesIn(street(0, { built: [[[6, 0], [14, 0], [14, 40], [6, 40]]] }), area)).toEqual([])
 })
 
-test('a puddle is flat, and no pebble sticks out of it', () => {
+test('some are soaked and others only damp, and none lies over another', () => {
+  const found = puddlesIn(street(), area)
+  const soaked = found.filter((p) => p.soak >= SOAKED)
+  expect(soaked.length).toBeGreaterThan(2)
+  expect(found.length - soaked.length).toBeGreaterThan(2)
+  for (const a of found) for (const b of found) if (a !== b) expect(b.rim.some(([x, z]) => inPuddle(a, x, z))).toBe(false)
+})
+
+test('a puddle is flat, and no pebble sticks out of it, but they do where it is only damp', () => {
   const g = buildPuddles(puddlesIn(street(), area))!
   const y = g.getAttribute('position')
   for (let i = 0; i < y.count; i++) expect(y.getY(i)).toBeCloseTo(0.02)
   const puddles = puddlesIn(street(), area)
   const pebbles = scatterDetail(street(), area).filter((i) => i.kind === 'pebble')
   expect(pebbles.length).toBeGreaterThan(100)
-  expect(pebbles.filter((i) => puddles.some((p) => inPuddle(p, i.x, i.z)))).toEqual([])
+  const under = (soaked: boolean) => pebbles.filter((i) => puddles.some((p) => p.soak >= SOAKED === soaked && inPuddle(p, i.x, i.z)))
+  expect(under(true)).toEqual([])
+  expect(under(false).length).toBeGreaterThan(0)
 })

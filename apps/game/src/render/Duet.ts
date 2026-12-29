@@ -4,11 +4,12 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { loadModel } from './assets'
 
 const TOWARDS = 0.42 // radians that each turns to the other
-const WAIST = 0.4 // the lowest height in the picture, in units
-const TALL = 0.95 // units from there to the top of it
+const WAIST = 0.47 // the lowest height in the picture, in units
+const TALL = 0.8 // units from there to the top of it
 const ROOM = 0.24 // units that each needs on both sides
 const OUTLINE = 0.006
 const SMALL = 0.05 // parts of a face are no bigger than this, and get no outline
+const PATTERN = /_(lace|motif|stripe|seam)_/ // nor does what is on a cloth
 const INK = new THREE.MeshBasicMaterial({ color: 0x1c1410, side: THREE.BackSide })
 INK.onBeforeCompile = (shader) => {
   shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${OUTLINE};`)
@@ -24,23 +25,17 @@ function cartoon(of: THREE.Object3D) {
     const { color } = mesh.material as THREE.MeshStandardMaterial
     mesh.material = new THREE.MeshToonMaterial({ color, gradientMap: STEPS })
     mesh.geometry.computeBoundingSphere()
-    if (mesh.geometry.boundingSphere!.radius > SMALL) mesh.add(new THREE.Mesh(mesh.geometry, INK))
+    if (mesh.geometry.boundingSphere!.radius > SMALL && !PATTERN.test(mesh.name)) mesh.add(new THREE.Mesh(mesh.geometry, INK))
   }
 }
 
-/** The models have no mouth, as nobody sees it from above. This one smiles, and opens to talk. */
+/** The models have two mouths, of which one is shown: `Smile`, and `Talk`, which opens from 0 to 1. */
 function mouthOf(figure: THREE.Object3D) {
-  const [smile, open] = [new THREE.Group(), new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x5c1f1c }))]
-  smile.add(new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0035, 6, 16, Math.PI * 0.7).rotateZ(Math.PI * 1.15), new THREE.MeshBasicMaterial({ color: 0x4a1f18 })))
-  smile.position.set(0, 0.116, 0.148)
-  smile.rotation.x = 0.35 // along the chin
-  open.position.set(0, 0.09, 0.136)
-  figure.getObjectByName('Head')?.add(smile, open)
-  /** From 0, closed, to 1. */
+  const [smile, talk] = ['Smile', 'Talk'].map((name) => figure.getObjectByName(name))
   return (much: number) => {
-    smile.visible = much < 0.15
-    open.visible = !smile.visible
-    open.scale.set(0.022, 0.004 + 0.016 * much, 0.012)
+    const open = much > 0.15
+    if (smile) smile.visible = !open
+    if (talk) talk.scale.set(open ? 0.75 + 0.25 * much : 0.01, open ? 0.3 + 0.7 * much : 0.01, 1)
   }
 }
 
@@ -62,9 +57,9 @@ export class Duet {
     host.append(this.renderer.domElement)
     this.observer = new ResizeObserver(() => this.fit(host.clientWidth, host.clientHeight))
     this.observer.observe(host)
-    const sun = new THREE.DirectionalLight(0xffffff, 2.4)
+    const sun = new THREE.DirectionalLight(0xffffff, 2.1)
     sun.position.set(-1.5, 3, 3)
-    this.scene.add(new THREE.AmbientLight(0xffffff, 1.3), sun)
+    this.scene.add(new THREE.AmbientLight(0xffffff, 1.15), sun)
     Promise.all(['bagus', model].map(loadModel)).then((models) => {
       if (this.gone) return
       models.forEach((loaded, n) => {

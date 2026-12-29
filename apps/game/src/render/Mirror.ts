@@ -24,15 +24,18 @@ export class Mirror {
     polygonOffsetUnits: -2,
     vertexShader: /* glsl */ `
       attribute float depth;
+      attribute float soak;
       uniform mat4 look;
       uniform float plane;
       varying vec4 seen;
       varying vec2 at;
       varying float deep;
+      varying float wet;
       void main() {
         vec4 world = modelMatrix * vec4(position, 1.0);
         at = world.xz;
         deep = depth;
+        wet = soak;
         seen = look * vec4(world.x, 2.0 * plane - world.y, world.z, 1.0);
         gl_Position = projectionMatrix * viewMatrix * world;
       }`,
@@ -42,11 +45,15 @@ export class Mirror {
       varying vec4 seen;
       varying vec2 at;
       varying float deep;
+      varying float wet;
       void main() {
         vec2 ripple = vec2(sin(at.x * 9.0 + at.y * 4.0 + time * 1.3), sin(at.y * 11.0 - at.x * 3.0 + time * 1.1)) * 0.0012;
         vec3 mirrored = texture2D(picture, seen.xy / seen.w * 0.5 + 0.5 + ripple).rgb;
         vec3 mud = vec3(0.07, 0.055, 0.04);
-        gl_FragColor = vec4(mix(mud, mirrored, 0.72), smoothstep(0.0, 0.16, deep) * 0.9);
+        // a damp street is darker, with only a sheen of what is above it, and dries towards its edge
+        float sheen = mix(0.14, 0.76, wet * wet);
+        float cover = mix(0.55, 0.92, wet) * smoothstep(0.0, mix(0.45, 0.14, wet), deep);
+        gl_FragColor = vec4(mix(mud, mirrored, sheen), cover);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

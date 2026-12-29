@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { contains, type Rect } from './grid'
-import { inPuddle, puddlesIn } from './puddles'
+import { inPuddle, puddlesIn, SOAKED } from './puddles'
 import { randomAt } from './random'
 import type { Ground } from './ground'
 import type { Face } from './polygonGround'
@@ -126,7 +126,7 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
       const random = randomAt(tx + 7919, tz - 6151) // numbers of its own, apart from those of the slopes
       const tile = { x: tx, z: tz, w: 1, d: 1 }
       const floors = floorsIn(ground, tile)
-      const puddles = puddlesIn(ground, tile)
+      const puddles = puddlesIn(ground, tile).filter((p) => p.soak >= SOAKED)
       const trees = (ground.spec.trees ?? []).filter((t) => t.x - PAST < tx + 1 && t.x + t.w + PAST > tx && t.z - PAST < tz + 1 && t.z + t.d + PAST > tz)
       for (const kind of Object.keys(COVER) as (keyof typeof COVER)[]) {
         const [across, down] = COVER[kind]
