@@ -5,6 +5,7 @@ import { VILLAGERS } from '../llm/character/villagers'
 import { loadSettings, saveSettings } from '../storage/settings'
 import type { Person } from '../world/layout'
 import Chat from './Chat'
+import MusicButton from './MusicButton'
 import Setup from './Setup'
 import World from './World'
 
@@ -49,6 +50,7 @@ export default function App() {
       <button className="settings" type="button" aria-expanded={settings} onClick={(e) => { e.currentTarget.blur(); setSettings(!settings) }}>
         Pengaturan
       </button>
+      <MusicButton />
       {settings && <Setup initial={loadSettings()} onReady={saveSettings} onClose={() => setSettings(false)} />}
     </main>
   )

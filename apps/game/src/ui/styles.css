@@ -54,6 +54,7 @@ header li { display: flex; justify-content: space-between; }
 .debug select { font: inherit; min-width: 0; padding: 4px 6px; color: inherit; background: #0b1224; border: 1px solid var(--line); border-radius: 5px; }
 
 .settings { position: fixed; bottom: 12px; left: calc(50% + 6px); padding: 8px 14px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-weight: 700; cursor: pointer; }
+.music { position: fixed; bottom: 12px; left: calc(50% + 138px); padding: 8px 14px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-weight: 700; cursor: pointer; }
 .setup { position: fixed; bottom: 62px; left: 50%; translate: -50% 0; z-index: 1; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 74px); overflow-y: auto; padding: 12px 14px; background: rgb(16 24 44 / 96%); border-radius: 10px; font-size: 0.875rem; }
 .setup h2 { margin: 0 0 4px; color: #f2c14e; font: 700 1.1rem/1.3 Georgia, serif; }
 .setup p { margin: 0 0 10px; }
