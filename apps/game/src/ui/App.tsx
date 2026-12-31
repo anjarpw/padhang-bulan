@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BAGUS, inBag, told } from '../game/items'
+import { BAGUS, decline, inBag, told } from '../game/items'
 import { minuteOfDay, newGame, today } from '../game/state'
 import type { ChatMessage, VillagerId } from '../game/types'
 import { VILLAGERS } from '../llm/character/villagers'
@@ -14,16 +14,23 @@ const NAMES: Record<VillagerId, string> = { darto: 'Pak Darto', desi: 'Desi', ra
 
 export default function App() {
   const [game, setGame] = useState(newGame)
-  const [near, setNear] = useState<Person | null>(null)
+  const [person, setPerson] = useState<Person | null>(null) // who he is talking with
   const [said, setSaid] = useState<Record<string, ChatMessage[]>>({}) // by villager
   const [settings, setSettings] = useState(false)
-  const villager = near && VILLAGERS[near.model]
+  const villager = person && VILLAGERS[person.model]
   const minutes = minuteOfDay(game)
   const time = [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':')
 
+  const start = (who: Person) => {
+    const greeting = VILLAGERS[who.model]?.greeting
+    if (!greeting) return
+    setSaid((all) => ({ ...all, [who.model]: [...(all[who.model] ?? []), { role: 'assistant', content: greeting }] }))
+    setPerson(who)
+  }
+
   return (
-    <main className={near && villager && !settings ? 'talking' : undefined}>
-      <World onNear={setNear} />
+    <main className={person && villager && !settings ? 'talking' : undefined}>
+      <World onTalk={start} still={person !== null} />
       <header>
         <h1>Padhang Bulan</h1>
         <p>{`Hari ${today(game)}, ${time}`}</p>
@@ -42,14 +49,15 @@ export default function App() {
           {inBag(game.bags[BAGUS]).map((thing) => <li key={thing.item}>{told(thing)}</li>)}
         </ul>
       </header>
-      {near && villager && !settings && (
+      {person && villager && !settings && (
         <Chat
-          key={near.model}
-          person={near}
+          key={person.model}
+          person={person}
           villager={villager}
           game={game}
-          said={said[near.model] ?? [{ role: 'assistant', content: villager.greeting }]}
-          onTurn={(state, messages) => { setGame(state); setSaid({ ...said, [near.model]: messages }) }}
+          said={said[person.model] ?? []}
+          onTurn={(state, messages) => { setGame(state); setSaid({ ...said, [person.model]: messages }) }}
+          onBye={() => { setGame(decline); setPerson(null) }}
         />
       )}
       <button className="settings" type="button" aria-expanded={settings} onClick={(e) => { e.currentTarget.blur(); setSettings(!settings) }}>

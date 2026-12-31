@@ -6,7 +6,7 @@ import MiniMap from './MiniMap'
 import NumberField from './NumberField'
 import type { Tile } from '@padhang/terrain/grid'
 import type { Exit, Person, RegionId } from '../world/layout'
-import { personNear } from '../world/people'
+import { personHit } from '../world/people'
 import { regionOf, SPECS } from '../world/regions'
 import { walk } from '../world/walk'
 
@@ -27,9 +27,15 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const AXES = ['x', 'y', 'z'] as const
 const round = (n: number) => Math.round(n * 10) / 10 + 0 // + 0 turns -0 into 0
 
-type Props = { /** Told who Bagus can talk with, each time that changes. */ onNear?: (person: Person | null) => void }
+type Props = {
+  /** Told whom Bagus wants to talk with: he walked into them, and then the button was pressed. */
+  onTalk?: (person: Person) => void
+  /** He stands still, as he is talking. */
+  still?: boolean
+}
 
-export default function World({ onNear }: Props) {
+export default function World({ onTalk, still = false }: Props) {
+  const stands = useRef(still)
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<WorldView | null>(null)
   const [failed, setFailed] = useState(false)
@@ -40,6 +46,7 @@ export default function World({ onNear }: Props) {
   const [bagus, setBagus] = useState<Tile>(FIRST.start)
   const [region, setRegion] = useState<RegionId>(FIRST.id)
   const [dark, setDark] = useState(false)
+  const [hit, setHit] = useState<Person | null>(null) // until he steps away
   const travel = useRef<(to: Pick<Exit, 'to' | 'at' | 'facing'>) => void>(undefined)
   const [hover, setHover] = useState<Tile | null>(null)
   const [stats, setStats] = useState<Stats | null>(null)
@@ -68,6 +75,7 @@ export default function World({ onNear }: Props) {
       if (moving) return
       moving = true
       setDark(true)
+      setHit(null)
       await wait(FADE_MS)
       if (closed) return
       here = regionOf(to)
@@ -79,13 +87,17 @@ export default function World({ onNear }: Props) {
       moving = false
     }
     travel.current = go
-    const tick = (now: number) => {
+    const tick = () => {
+      const now = performance.now() // the clock that `up` uses, too
+      if (stands.current) held = []
       if (held.length > 0 && !moving && now >= next) {
         const quarters = v.mode === 'game' ? keyQuarters(v.settings.turn) : 0 // on the debug map, up is north
         const ways = held.map((k) => WAYS[(KEYS.indexOf(k) + quarters) % 4])
         const [dx, dz] = [0, 1].map((axis) => Math.sign(ways.reduce((sum, w) => sum + w[axis], 0)))
         const step = walk(here, at, dx, dz)
         if (step) {
+          const into = personHit(here.spec.people, at, dx, dz)
+          if (into || step.to.x !== at.x || step.to.z !== at.z) setHit(into)
           const diagonal = step.to.x !== at.x && step.to.z !== at.z
           at = step.to
           setBagus(at)
@@ -100,7 +112,7 @@ export default function World({ onNear }: Props) {
     const down = (e: KeyboardEvent) => {
       if (e.key === 'F2') {
         e.preventDefault()
-        if (!e.repeat) setMode((m) => (m === 'game' ? 'debug' : 'game'))
+        if (!e.repeat && !stands.current) setMode((m) => (m === 'game' ? 'debug' : 'game'))
       } else if (KEYS.includes(e.key) && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)) {
         e.preventDefault()
         if (!held.includes(e.key)) held.push(e.key)
@@ -132,8 +144,19 @@ export default function World({ onNear }: Props) {
     saveCamera(camera)
   }, [camera])
 
-  const near = mode === 'game' && !dark ? personNear(SPECS[region].people, bagus) : null
-  useEffect(() => onNear?.(near), [near, onNear])
+  useEffect(() => { stands.current = still }, [still])
+
+  const ahead = mode === 'game' && !dark && !still ? hit : null
+  useEffect(() => {
+    if (!ahead || !onTalk) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || (e.target !== document.body && e.target !== null)) return
+      e.preventDefault()
+      onTalk(ahead)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [ahead, onTalk])
 
   const zoom = useCallback((e: React.WheelEvent) => {
     const v = view.current
@@ -175,7 +198,12 @@ export default function World({ onNear }: Props) {
       <MiniMap region={regionOf(region)} at={bagus} />
       <p className="region" key={region} role="status">{SPECS[region].name}</p>
       <div className={dark ? 'fade dark' : 'fade'} />
-      <button className="mode" type="button" onClick={(e) => { e.currentTarget.blur(); setMode(mode === 'game' ? 'debug' : 'game') }}>
+      {ahead && onTalk && (
+        <button className="action" type="button" onClick={() => onTalk(ahead)}>
+          Bicara dengan {ahead.name} <kbd>Enter</kbd>
+        </button>
+      )}
+      <button className="mode" type="button" disabled={still} onClick={(e) => { e.currentTarget.blur(); setMode(mode === 'game' ? 'debug' : 'game') }}>
         {mode === 'game' ? 'Mode debug' : 'Mode game'} <kbd>F2</kbd>
       </button>
       {mode === 'debug' && (

@@ -5,6 +5,7 @@ import { hearArgument } from '../../game/bridge'
 import { feelingOf } from '../../game/state'
 import type { GameState } from '../../game/types'
 import type { Villager } from './conversation'
+import { optionsWith } from './options'
 
 const noteMessage = generateTool(
   'note_message',
@@ -94,4 +95,4 @@ function check(said: string, { bridge }: GameState): string {
   return 'Saya belum setuju, Nak. Nanti ikannya kabur, saya makan apa?'
 }
 
-export const darto: Villager = { persona, listener, gifts: ['singkong'], check, agreed: 'Boleh, Nak. Begini, ya?', confirmed: 'Nah, beres. Terima kasih, Nak.', declined: 'Ya sudah, Nak, tidak apa-apa.', greeting: 'Eh, Bagus! Sini Nak, temani saya mancing.' }
+export const darto: Villager = { showOptions: (state) => optionsWith('darto', state), persona, listener, gifts: ['singkong'], check, agreed: 'Boleh, Nak. Begini, ya?', confirmed: 'Nah, beres. Terima kasih, Nak.', declined: 'Ya sudah, Nak, tidak apa-apa.', farewell: 'Hati-hati di jalan, Nak. Mampir lagi, ya.', greeting: 'Eh, Bagus! Sini Nak, temani saya mancing.' }

@@ -48,15 +48,15 @@
     "semantic_hash": ""
   },
   "apps/game/src/game/state.ts": {
-    "mtime": 1798561078.5131974,
-    "seen": 1798561822.9001608,
-    "ast_hash": "1e9819dd228338b2be9ae6b9dcee6d10",
+    "mtime": 1798716028.4584014,
+    "seen": 1798716523.5496848,
+    "ast_hash": "d0bf844ec4535481dfbb40781b620cd2",
     "semantic_hash": ""
   },
   "apps/game/src/game/types.ts": {
-    "mtime": 1798561078.5086868,
-    "seen": 1798561822.9001617,
-    "ast_hash": "dd7f75eaafa91aab70d7ce51ba67490f",
+    "mtime": 1798716028.4584014,
+    "seen": 1798716523.549691,
+    "ast_hash": "832b014eef007ca210fef66b071d6c8c",
     "semantic_hash": ""
   },
   "apps/game/src/main.tsx": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/render/WorldView.ts": {
-    "mtime": 1798711975.3063922,
-    "seen": 1798712949.82066,
-    "ast_hash": "3c939e17c5a3d212f48eef34ff99ce1c",
+    "mtime": 1798713191.911057,
+    "seen": 1798713692.6905837,
+    "ast_hash": "ec0f833a139bb6e1fb706afc7eef3a42",
     "semantic_hash": ""
   },
   "apps/game/src/render/assets.ts": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/render/models.ts": {
-    "mtime": 1798711975.2976675,
-    "seen": 1798712949.8206728,
-    "ast_hash": "4199cb4d59c390bd124d01c3025a4641",
+    "mtime": 1798713191.9059744,
+    "seen": 1798713692.6906226,
+    "ast_hash": "76c412c56bd70809d55fea7ca0f9ab61",
     "semantic_hash": ""
   },
   "apps/game/src/render/plans.test.ts": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/world/layout.ts": {
-    "mtime": 1798711734.6812625,
-    "seen": 1798712949.8207242,
-    "ast_hash": "b50abb60b324628551aa7bfad895778b",
+    "mtime": 1798713191.8514473,
+    "seen": 1798713692.6907852,
+    "ast_hash": "0e5bde0192f1f0b45a0815ac0f76fac1",
     "semantic_hash": ""
   },
   "apps/game/src/world/map.test.ts": {
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "apps/game/public/models/README.md": {
-    "mtime": 1798712717.4712455,
-    "seen": 1798712949.8208728,
-    "ast_hash": "f7f3df292a6d866bccfe4f726bd7bd3e",
+    "mtime": 1798713191.9334881,
+    "seen": 1798713692.6912162,
+    "ast_hash": "0b72ac1738a4c4da9c84b1301a3d0c0d",
     "semantic_hash": ""
   },
   "apps/game/public/favicon.svg": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/render/Mirror.ts": {
-    "mtime": 1798555123.7783277,
-    "seen": 1798556172.66941,
-    "ast_hash": "a2006bbdd6fd19d4577fce75e4b0b6db",
+    "mtime": 1798713341.098817,
+    "seen": 1798713692.6905768,
+    "ast_hash": "2e83363c98b74c8845b40c1b61953ba5",
     "semantic_hash": ""
   },
   "apps/game/src/ui/Loading.test.tsx": {
@@ -1122,15 +1122,15 @@
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/ajeng.ts": {
-    "mtime": 1798580004.973114,
-    "seen": 1798712949.8206356,
-    "ast_hash": "d32187744b5162726ddea6ca36042e9d",
+    "mtime": 1798716411.7689738,
+    "seen": 1798716523.5496936,
+    "ast_hash": "4c984f08dff51c292495017ed73b6e8e",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/conversation.ts": {
-    "mtime": 1798580380.3384066,
-    "seen": 1798712949.8206384,
-    "ast_hash": "172c64b021d958594b025cabfa971112",
+    "mtime": 1798716294.2859032,
+    "seen": 1798716523.549699,
+    "ast_hash": "5ac3462e1862082980fdeb60cf50c6d3",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/darto.test.ts": {
@@ -1266,21 +1266,21 @@
     "semantic_hash": ""
   },
   "apps/game/src/game/items.ts": {
-    "mtime": 1798579613.3785236,
-    "seen": 1798712949.8206296,
-    "ast_hash": "79a40eaf13c422a8fb138793805c885c",
+    "mtime": 1798716028.4680433,
+    "seen": 1798716523.5496795,
+    "ast_hash": "1ec7f110ff405ef59e3045e49796c98d",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/defaultTools.test.ts": {
-    "mtime": 1798580380.3430882,
-    "seen": 1798712949.8206427,
-    "ast_hash": "9850598d1cf9a87e91ded4e6b08af257",
+    "mtime": 1798716196.2064025,
+    "seen": 1798716523.549707,
+    "ast_hash": "ea4cc4b7cf52068df4d1ae424a9fb850",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/defaultTools.ts": {
-    "mtime": 1798580380.3357644,
-    "seen": 1798712949.8206444,
-    "ast_hash": "bf59b0f30d1b419858a48d63653cbf4d",
+    "mtime": 1798716294.2870052,
+    "seen": 1798716523.5497088,
+    "ast_hash": "61f973cdad1831527d19070501a81994",
     "semantic_hash": ""
   },
   "apps/game/src/render/animals.test.ts": {
@@ -1290,33 +1290,33 @@
     "semantic_hash": ""
   },
   "apps/game/src/render/pasture.ts": {
-    "mtime": 1798711974.964708,
-    "seen": 1798712949.820674,
-    "ast_hash": "818ca115ad866d7733e67f149785cf80",
+    "mtime": 1798713191.8818655,
+    "seen": 1798713692.6906264,
+    "ast_hash": "e545c1e72372b498e8c15c7d3d3256fb",
     "semantic_hash": ""
   },
   "apps/game/src/world/herd.test.ts": {
-    "mtime": 1798712580.0926783,
-    "seen": 1798712949.8207216,
-    "ast_hash": "604f0ba6cb66d1b12e7a5239da64e78d",
+    "mtime": 1798713191.8685472,
+    "seen": 1798713692.6907766,
+    "ast_hash": "ea52ef7f75e266442bc77bcd6ad9ef3b",
     "semantic_hash": ""
   },
   "apps/game/src/world/herd.ts": {
-    "mtime": 1798712621.397156,
-    "seen": 1798712949.8207226,
-    "ast_hash": "a396165bcea1bc9230eafbbb7291999b",
+    "mtime": 1798713191.865705,
+    "seen": 1798713692.6907814,
+    "ast_hash": "f8cbc019d9061708bca5b81a30758e58",
     "semantic_hash": ""
   },
   "apps/game/src/world/pasture.test.ts": {
-    "mtime": 1798711733.397207,
-    "seen": 1798712949.820729,
-    "ast_hash": "35e833c19cc4859a9fd29c78508d5808",
+    "mtime": 1798713270.2543871,
+    "seen": 1798713692.6908023,
+    "ast_hash": "996ebc0a50046d9837ef669866cbcdee",
     "semantic_hash": ""
   },
   "apps/game/src/world/pasture.ts": {
-    "mtime": 1798711733.062585,
-    "seen": 1798712949.8207302,
-    "ast_hash": "ac9f01b7d619555ac48c84e203b8c84e",
+    "mtime": 1798713191.8469744,
+    "seen": 1798713692.690811,
+    "ast_hash": "c105c86ba819326ace68001b83502d4b",
     "semantic_hash": ""
   },
   "apps/game/tools/make-animals.mjs": {
@@ -1344,9 +1344,39 @@
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-31-village-animals-design.md": {
-    "mtime": 1798711573.025226,
-    "seen": 1798712949.8208792,
-    "ast_hash": "d3d39cc24576747a2d99c6457004d846",
+    "mtime": 1798713191.9392836,
+    "seen": 1798713692.6912355,
+    "ast_hash": "1ecf2155854b9268b625a84d7ef71255",
+    "semantic_hash": ""
+  },
+  "apps/game/src/game/haggle.test.ts": {
+    "mtime": 1798716028.145036,
+    "seen": 1798716523.5496697,
+    "ast_hash": "1e42770926d8b57a00ef48ee0c1e8260",
+    "semantic_hash": ""
+  },
+  "apps/game/src/game/haggle.ts": {
+    "mtime": 1798716027.9925053,
+    "seen": 1798716523.5496736,
+    "ast_hash": "c492e47f49559b6824ba300a748593c5",
+    "semantic_hash": ""
+  },
+  "apps/game/src/llm/character/seller.test.ts": {
+    "mtime": 1798716294.2896125,
+    "seen": 1798716523.549711,
+    "ast_hash": "9c16d25a265dc4d35593fa20c0a8d998",
+    "semantic_hash": ""
+  },
+  "apps/game/src/llm/character/seller.ts": {
+    "mtime": 1798716294.2841015,
+    "seen": 1798716523.5497131,
+    "ast_hash": "fd30d67aaa08c40f80f558d74344829b",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-31-batik-negotiation-design.md": {
+    "mtime": 1798716411.7719903,
+    "seen": 1798716523.5501378,
+    "ast_hash": "50541243426957adba65b1b12cf9c33a",
     "semantic_hash": ""
   }
 }

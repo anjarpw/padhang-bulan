@@ -38,6 +38,6 @@ test('amounts are found in words', () => {
 })
 
 test('things are told with their units', () => {
-  expect(listed({ uang: 50, beras: 2, batik: 1, tongkol: 3, pisang: 4 })).toBe('50 kepeng, 2 kg beras, 1 lembar kain batik, 3 ekor ikan tongkol, 4 buah pisang')
+  expect(listed({ uang: 50, beras: 2, batik: 1, tongkol: 3, pisang: 4 })).toBe('50 kepeng, 2 kg beras, 1 helai batik, 3 ekor ikan tongkol, 4 buah pisang')
   expect([mentions('Kalau 150 gimana?', 'uang'), mentions('mangganya dong', 'mangga'), mentions('Halo Pak', 'uang')]).toEqual([true, true, false])
 })

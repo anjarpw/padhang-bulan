@@ -1,5 +1,5 @@
 import type { AssistantMessage, LLModelWrapper } from '@anjarpw/agentic-persona'
-import { confirm, worthOf } from '../../game/items'
+import { confirm } from '../../game/items'
 import { newGame } from '../../game/state'
 import type { ChatMessage } from '../../game/types'
 import { talk } from './conversation'
@@ -73,38 +73,23 @@ test.each([
   expect(fitting(text)).toEqual(tools)
 })
 
-const buy = { name: 'exchange', args: { itemInArg: one('uang', 150), itemOutArg: one('batik') } }
-const rich = { ...start, bags: { ...start.bags, bagus: { uang: 500 } } }
-// in parts of what a batik is worth, so that its worth can change
-const worth = worthOf({ item: 'batik', quantity: 1 })
-const kepeng = (part: number) => `${Math.round(part * worth)} kepeng`
-test.each([
-  ['she asks 200% at first', ['Aku beli batiknya satu'], 2],
-  ['120% is enough', [`Beli batiknya ${kepeng(1.2)} ya`], 1.2],
-  ['less is not', [`Beli batiknya ${kepeng(1.1)} ya`], null],
-  ['she comes halfway down after a low bid', [`${kepeng(0.5)} aja ya?`, 'Aku beli batiknya satu'], 1.6],
-  ['and further, but never below 120%', [...Array(9).fill(`${kepeng(0.5)} aja ya?`), 'Aku beli batiknya satu'], 1.2],
-  ['a bid that is enough stays the price', [`Kalau ${kepeng(1.5)} gimana?`, 'Aku beli batiknya satu'], 1.5],
-  ['what he says of something else is no bid', ['Mangganya 5 kepeng ya?', 'Aku beli batiknya satu'], 2],
-])('Ajeng haggles over her batik: %s', async (_, lines, part) => {
-  const { model, seen } = playing(buy)
-  const said: ChatMessage[] = lines.slice(0, -1).map((content) => ({ role: 'user', content }))
-  const { state } = await talk(VILLAGERS.ajeng!, model, rich, said, lines.at(-1)!)
-  expect(state.bags).toEqual(rich.bags)
-  expect(state.offer?.gives?.quantity ?? null).toBe(part && part * worth)
-  if (!part) expect(seen.at(-1)!.system).toContain(`You come down to ${kepeng(1.6)}`)
-})
-
 test('numbers may come as text, and the price is not the model\'s to make up', async () => {
   const call = { name: 'exchange', args: { itemInArg: { item: 'uang', quantity: '60' }, itemOutArg: { item: 'cabai', quantity: '10' } } }
   expect((await say(call, 'Aku beli cabainya 10')).bags.bagus).toMatchObject({ uang: 40, cabai: 10 })
 })
 
 test('"aku beli satu" is about what they were speaking of', async () => {
-  const { model, seen } = playing(buy)
-  const said: ChatMessage[] = [{ role: 'user', content: 'Berapa harga batiknya?' }, { role: 'assistant', content: '200 kepeng, Gus. Mangganya gratis.' }]
-  expect((await talk(VILLAGERS.ajeng!, model, rich, said, 'Oke, aku beli satu')).state.offer).toMatchObject({ gets: one('batik') })
+  const { model, seen } = playing(null)
+  const said: ChatMessage[] = [{ role: 'user', content: 'Berapa harga mangganya?' }, { role: 'assistant', content: '5 kepeng, Gus.' }]
+  expect((await talk(VILLAGERS.ajeng!, model, start, said, 'Oke, aku beli satu')).state.offer).toMatchObject({ gives: one('uang', 5), gets: one('mangga') })
   expect(seen).toEqual([]) // there was nothing for the model to decide
+})
+
+test('batik is swapped only for what is worth her least price', async () => {
+  const swap = (quantity: number) => ({ name: 'exchange', args: { itemInArg: one('beras', quantity), itemOutArg: one('batik') } })
+  const farmer = { ...start, bags: { ...start.bags, bagus: { beras: 20 } } }
+  const offers = await Promise.all([8, 9].map((n) => talk(VILLAGERS.ajeng!, playing(swap(n)).model, farmer, [], `Tukar ${n} beras sama batik, mau?`)))
+  expect(offers.map(({ state }) => state.offer !== null)).toEqual([false, true]) // worth 112 and 126
 })
 
 test('Ajeng sends nobody elsewhere for batik', async () => {
@@ -113,24 +98,10 @@ test('Ajeng sends nobody elsewhere for batik', async () => {
 })
 
 test.each([
-  ['Batiknya 200 kepeng, Gus. Kamu bisa tanya lagi harga lain ya, biar lebih murah buat kamu.', 'Berapa harga batiknya?', 'Batiknya 200 kepeng, Gus.'],
-  ['Harganya aku naikkan jadi 250 kepeng ya!', 'Berapa harga batiknya?', 'Selembarnya 200 kepeng, Gus.'],
-  ['Waduh, 100 kepeng terlalu murah. 160 kepeng deh!', 'Batiknya 100 aja ya?', 'Waduh, 100 kepeng terlalu murah. 160 kepeng deh!'],
-  ['Kemahalan apa? Ini asli, Gus.', 'Batiknya 100 aja ya?', 'Selembarnya 160 kepeng, Gus.'],
   ['Lagi membatik, Gus. Langsung tanya aja ya!', 'Lagi ngapain?', 'Lagi membatik, Gus.'],
-])('of "%s" to "%s" she says "%s"', async (words, text, says) => {
-  expect((await talk(VILLAGERS.ajeng!, playing(null, words).model, rich, [], text)).reply).toBe(says)
-})
-
-test.each([
-  ['Kalau 150 gimana?', { uang: 150, batik: 1 }],
-  ['Aku beli dua', { uang: 400, batik: 2 }],
-  ['Beli 2 ya, 300 kepeng', { uang: 300, batik: 2 }],
-  ['Kalau 100?', null],
-])('after asking for the price of batik, "%s" offers %j', async (text, deal) => {
-  const said: ChatMessage[] = [{ role: 'user', content: 'Batiknya berapa?' }, { role: 'assistant', content: '200 kepeng, Gus.' }]
-  const { offer } = (await talk(VILLAGERS.ajeng!, playing(null).model, rich, said, text)).state
-  expect(offer && { uang: offer.gives!.quantity, batik: offer.gets!.quantity }).toEqual(deal)
+  ['Lagi membatik, Gus. Batiknya 90 kepeng aja!', 'Lagi ngapain?', 'Lagi membatik, Gus.'],
+])('as a friend, of "%s" to "%s" she says "%s"', async (words, text, says) => {
+  expect((await talk(VILLAGERS.ajeng!, playing(null, words).model, start, [], text)).reply).toBe(says)
 })
 
 test('talking on drops an offer that was not confirmed', async () => {

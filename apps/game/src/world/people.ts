@@ -1,11 +1,9 @@
 import type { Tile } from '@padhang/terrain/grid'
 import type { Person } from './layout'
 
-/** Tiles from which one can talk with someone. */
+/** Tiles from which someone looks at Bagus as he comes. */
 export const TALKING = 2.5
 
-/** Who is close enough to talk with, the nearest first. */
-export function personNear(people: readonly Person[] | undefined, { x, z }: Tile): Person | null {
-  const far = ({ at }: Person) => Math.hypot(at.x - x, at.z - z)
-  return (people ?? []).filter((p) => far(p) <= TALKING).sort((a, b) => far(a) - far(b))[0] ?? null
-}
+/** Whom he walks into with a step from a tile. Only then can he talk with them. */
+export const personHit = (people: readonly Person[] | undefined, from: Tile, dx: number, dz: number): Person | null =>
+  people?.find(({ at }) => at.x === from.x + dx && at.z === from.z + dz) ?? null

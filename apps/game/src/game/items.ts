@@ -8,7 +8,7 @@ import type { GameState } from './types'
 const CATALOGUE = {
   uang: { unit: 'kepeng', name: '', worth: 1, words: 'uang|duit|kepeng|beli|bayar|jual' },
   beras: { unit: 'kg', name: 'beras', worth: 14, words: 'beras' },
-  batik: { unit: 'lembar', name: 'kain batik', worth: 100, words: 'batik|kain' },
+  batik: { unit: 'helai', name: 'batik', worth: 100, words: 'batik|kain' },
   tongkol: { unit: 'ekor', name: 'ikan tongkol', worth: 15, words: 'tongkol|ikan' },
   kakap: { unit: 'ekor', name: 'ikan kakap', worth: 40, words: 'kakap|ikan' },
   kembung: { unit: 'ekor', name: 'ikan kembung', worth: 8, words: 'kembung|ikan' }, // mackerel
@@ -38,11 +38,14 @@ export const newBags = (): Bags => ({
 /** "50 kepeng", "2 kg beras" */
 export const told = ({ item, quantity }: ItemArg) =>
   `${quantity.toLocaleString('id-ID')} ${CATALOGUE[item].unit} ${CATALOGUE[item].name}`.trim()
+/** "batik 1 helai", "120 kepeng": the thing first, as on a bill. */
+export const billed = ({ item, quantity }: ItemArg) =>
+  `${CATALOGUE[item].name} ${quantity.toLocaleString('id-ID')} ${CATALOGUE[item].unit}`.trim()
 export const inBag = (bag: Bag = {}): ItemArg[] => ITEMS.filter((item) => bag[item]).map((item) => ({ item, quantity: bag[item]! }))
 export const listed = (bag?: Bag) => inBag(bag).map(told).join(', ')
 export const worthOf = ({ item, quantity }: ItemArg) => CATALOGUE[item].worth * quantity
 
-const COUNTED = `kg|kilo|lembar|ekor|buah|biji|potong|${ITEMS.filter((item) => item !== 'uang').map((item) => CATALOGUE[item].words).join('|')}`
+const COUNTED = `kg|kilo|helai|lembar|ekor|buah|biji|potong|${ITEMS.filter((item) => item !== 'uang').map((item) => CATALOGUE[item].words).join('|')}`
 const AMOUNT = new RegExp(`(?<!\\d)(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?!\\d)(\\s*kepeng)?(?!\\s*(?:${COUNTED}))`, 'gi')
 const MANY = 20 // a number above it, without a word for what it counts, is money and not how many he wants
 
@@ -86,7 +89,8 @@ export type Offer = { who: string; gives?: ItemArg; gets?: ItemArg }
 export function confirm(s: GameState): GameState {
   const { offer } = s
   if (!offer) return s
-  let now: GameState = { ...s, offer: null }
+  const { [offer.who]: haggle, ...others } = s.haggles // sold, so the next one is a new bargain
+  let now: GameState = { ...s, offer: null, haggles: haggle && haggle.item === offer.gets?.item ? others : s.haggles }
   if (offer.gives) now = handOver(now, BAGUS, offer.who, offer.gives)
   if (offer.gets) now = handOver(now, offer.who, BAGUS, offer.gets)
   return now

@@ -5,22 +5,19 @@
 import { generateTool, type Persona, type Tool } from '@anjarpw/agentic-persona'
 import { z } from 'zod'
 import { amountsIn, BAGUS, HandoverError, handOver, inBag, ITEMS, listed, mentions, swap, told, worthOf, type Item, type ItemArg, type Offer } from '../../game/items'
-import type { GameState } from '../../game/types'
+import { haggleOf, judge, type Terms } from '../../game/haggle'
+import type { ChatMessage, GameState } from '../../game/types'
 
 // small models write numbers as text, too
 const itemArg = z.object({ item: z.enum(ITEMS), quantity: z.coerce.number().int().min(1).describe('how many, or how much kepeng for uang') })
-
-/** What a villager sells for a profit: what they ask at first and the least they take, as parts of its worth. 2 is 200%. */
-export type Haggles = Partial<Record<Item, { asks: number; least: number }>>
 
 export type Hands = {
   /** The name of the villager's persona. */
   who: string
   /** What they give away for nothing. Everything else has to be paid for or swapped. */
   gifts: Item[]
-  haggles: Haggles
-  /** All that Bagus said, his last message at the end. His bids there bring the price down. */
-  bids: string[]
+  /** What they sell for a profit. The seller in them does that, and here it can only be swapped. */
+  terms?: Terms
   /** What Bagus just said, with what he agrees to. Nothing is taken from him that he did not speak of. */
   heard: string
   /** What they were speaking of, for when he only says "aku beli satu". */
@@ -30,25 +27,10 @@ export type Hands = {
 }
 
 const kepeng = (quantity: number) => told({ item: 'uang', quantity })
-const STEP = 5 // prices are round
 
-/**
- * What a villager wants for one now. It starts high. A bid that is enough becomes the price, and for one that is too low
- * they come halfway down to the least they take. The model is told this price and never the least, which it would give away.
- */
-export function priceOf(item: Item, haggles: Haggles, bids: string[]): number {
-  const worth = worthOf({ item, quantity: 1 })
-  const range = haggles[item]
-  if (!range) return worth
-  const least = range.least * worth
-  let price = range.asks * worth
-  for (const said of bids) {
-    if (ITEMS.some((other) => other !== item && other !== 'uang' && mentions(said, other))) continue // about something else
-    const bid = amountsIn(said).at(-1)
-    if (bid) price = bid >= least ? Math.min(price, bid) : Math.max(least, Math.floor((price + least) / 2 / STEP) * STEP)
-  }
-  return price
-}
+/** What a villager wants for one now: what they ask in the bargaining, or else what it is worth. */
+export const priceOf = (item: Item, { who, terms }: Pick<Hands, 'who' | 'terms'>, state: GameState): number =>
+  terms?.item === item ? haggleOf(state, who, terms).asking : worthOf({ item, quantity: 1 })
 
 const offering = (state: GameState, offer: Offer) => ({
   state: { ...state, offer },
@@ -56,13 +38,13 @@ const offering = (state: GameState, offer: Offer) => ({
 })
 
 
-export function defaultTools({ who, gifts, haggles, bids, heard, text }: Hands): Tool<GameState>[] {
+export function defaultTools({ who, gifts, terms, heard, text }: Hands): Tool<GameState>[] {
   const offered = ({ item }: ItemArg) => {
     if (!mentions(heard, item)) throw new HandoverError(`Bagus did not offer any ${item}.`)
   }
   return [
     generateTool('give', 'You hand something of yours to Bagus as a gift.', itemArg, async (out, state: GameState) => {
-      if (!gifts.includes(out.item)) throw new HandoverError(`You don't give ${out.item} away for nothing.${haggles[out.item] ? '' : ` One costs ${kepeng(worthOf({ item: out.item, quantity: 1 }))}.`}`)
+      if (!gifts.includes(out.item)) throw new HandoverError(`You don't give ${out.item} away for nothing.${terms?.item === out.item ? '' : ` One costs ${kepeng(worthOf({ item: out.item, quantity: 1 }))}.`}`)
       handOver(state, who, BAGUS, out) // throws when it can't be done
       return offering(state, { who, gets: out })
     }),
@@ -77,12 +59,16 @@ export function defaultTools({ who, gifts, haggles, bids, heard, text }: Hands):
     }), async ({ itemInArg, itemOutArg }, state: GameState) => {
       offered(itemInArg)
       const { item, quantity } = itemOutArg
-      const price = priceOf(item, haggles, bids)
+      const price = priceOf(item, { who, terms }, state)
       // the money is what Bagus named, or else the price. The model's own sum is not to be trusted.
       if (itemInArg.item === 'uang') itemInArg = { item: 'uang', quantity: amountsIn(text).at(-1) ?? price * quantity }
-      const range = haggles[item]
-      if (range && worthOf(itemInArg) < range.least * worthOf(itemOutArg)) throw new HandoverError(`${told(itemInArg)} is too little for ${told(itemOutArg)}. You come down to ${kepeng(price)} for one: name that price.`)
-      swap(state, who, itemInArg, itemOutArg, range && 0)
+      if (terms?.item === item) {
+        const { verdict } = judge(state, who, terms, { total: worthOf(itemInArg), quantity })
+        const paid = itemInArg.item !== 'uang' || itemInArg.quantity >= price * quantity
+        if (state.haggles[who]?.cooling) throw new HandoverError(`You don't want to sell any ${item} now.`)
+        if (verdict === 'loss' || verdict === 'thin' || !paid) throw new HandoverError(`${told(itemInArg)} is too little for ${told(itemOutArg)}. Your price for one is ${kepeng(price)}.`)
+      }
+      swap(state, who, itemInArg, itemOutArg, terms?.item === item ? 0 : undefined)
       return offering(state, { who, gives: itemInArg, gets: itemOutArg })
     }),
   ] as Tool<GameState>[]
@@ -100,12 +86,16 @@ export const mayHandOver = (text: string) =>
 
 const ASKS = /\b(?:minta|bagi|(?:kasih|beri|berikan|buat) (?:aku|saya))\b/i
 const OFFERS = /^\W*(?:ini|nih)\b.*\b(?:buat|untuk)\b/i
-const SWAPS = /\b(?:tukar|barter)/i
+export const SWAPS = /\b(?:tukar|barter)/i
 const PAYS = /\b(?:beli|bayar|jual)/i
 const WONDERS = /\b(?:berapa|harga)|\?/i
 
 /** What is spoken of in a text, besides money. */
 export const goodsIn = (text: string) => ITEMS.find((item) => item !== 'uang' && mentions(text, item))
+
+/** What they are speaking of. What he spoke of himself comes first: a villager likes to bring up other things, too. */
+export const topicOf = (said: readonly ChatMessage[], text: string): Item | undefined =>
+  [...said.filter((m) => m.role === 'user').map((m) => m.content), text].map(goodsIn).findLast(Boolean) ?? said.map((m) => goodsIn(m.content)).findLast(Boolean)
 
 /** Which tools fit his words. Clear words leave one: given the choice, a small model only says that it hands something over. */
 export function fitting(text: string, topic?: Item): string[] {
@@ -144,7 +134,7 @@ export function handsOf(hands: Hands, report: (why: string) => void): Persona<Ga
       ...(hands.topic && !goodsIn(hands.text) ? [`He speaks of ${hands.topic}.`] : []),
       `You have: ${listed(state.bags[hands.who]) || 'nothing'}.`,
       `Bagus has: ${listed(state.bags[BAGUS]) || 'nothing'}.`,
-      `Prices for one: ${inBag(state.bags[hands.who]).filter(({ item }) => item !== 'uang').map(({ item }) => `${item} ${priceOf(item, hands.haggles, hands.bids)}`).join(', ')}.`,
+      `Prices for one: ${inBag(state.bags[hands.who]).filter(({ item }) => item !== 'uang').map(({ item }) => `${item} ${priceOf(item, hands, state)}`).join(', ')}.`,
       '',
       'Examples:',
       '"Ini 2 pisang buat kamu" -> take: 2 pisang',
@@ -163,9 +153,11 @@ export function handsOf(hands: Hands, report: (why: string) => void): Persona<Ga
 }
 
 const NUMBERS = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh']
-const manyIn = (text: string) => {
+/** How many he speaks of, if he says so. */
+export const manyIn = (text: string): number | undefined => {
   const digits = [...text.matchAll(/\d[\d.]*/g)].map(([n]) => Number(n.replaceAll('.', ''))).find((n) => n > 0 && !amountsIn(text).includes(n))
-  return digits ?? (NUMBERS.findIndex((word, n) => n > 0 && new RegExp(`\\b${word}\\b`, 'i').test(text)) + 1 || 2) - 1
+  const word = NUMBERS.findIndex((name, n) => n > 0 && new RegExp(`\\b${name}\\b(?!\\s+(?:ratus|puluh|belas))`, 'i').test(text))
+  return digits ?? (word > 0 ? word : undefined)
 }
 
 /**
@@ -175,16 +167,16 @@ const manyIn = (text: string) => {
 export function plainBid({ who, topic, text }: Hands, state: GameState): { itemInArg: ItemArg; itemOutArg: ItemArg } | undefined {
   const buys = amountsIn(text).length > 0 || (/\bbeli\b/i.test(text) && !WONDERS.test(text))
   if (!topic || !buys || goodsIn(text) || SWAPS.test(text) || !state.bags[who]?.[topic]) return
-  return { itemInArg: { item: 'uang', quantity: 1 }, itemOutArg: { item: topic, quantity: manyIn(text) } }
+  return { itemInArg: { item: 'uang', quantity: 1 }, itemOutArg: { item: topic, quantity: manyIn(text) ?? 1 } }
 }
 
 /** What the villager is told about things before they speak. Prices only come up when `text` is about things. */
-export const aboutThings = ({ who, gifts, haggles, bids, text }: Hands, state: GameState, happened: string) => {
+export const aboutThings = ({ who, gifts, terms, text }: Hands, state: GameState, happened: string) => {
   const goods = inBag(state.bags[who]).filter(({ item }) => item !== 'uang')
   const lines = ['', `You have with you: ${listed(state.bags[who]) || 'nothing'}.`, 'Money here is counted in kepeng, and nobody knows rupiah.']
   if (mayHandOver(text)) {
-    lines.push(`You sell or swap these, for one: ${goods.filter(({ item }) => !haggles[item]).map(({ item }) => `${item} ${told({ item: 'uang', quantity: worthOf({ item, quantity: 1 }) })}`).join(', ')}.`)
-    for (const { item } of goods) if (haggles[item]) lines.push(`You sell ${item} for a profit. Your price for one is ${kepeng(priceOf(item, haggles, bids))} now. Name no other price, and don't tell him to ask or to haggle.`)
+    lines.push(`You sell or swap these, for one: ${goods.filter(({ item }) => item !== terms?.item).map(({ item }) => `${item} ${told({ item: 'uang', quantity: worthOf({ item, quantity: 1 }) })}`).join(', ')}.`)
+    if (terms && state.bags[who]?.[terms.item]) lines.push(`You sell ${terms.item} too. Name no price for it unless he wants to buy it.`)
     if (gifts.length) lines.push(`You gladly give a friend ${gifts.join(' or ')} for nothing.`)
     lines.push(`What just happened: ${happened || 'nothing changed hands.'}`)
     lines.push(happened ? 'React to exactly that, in one short sentence.' : 'Never say that something changed hands. Answer only what he said.')
@@ -192,20 +184,11 @@ export const aboutThings = ({ who, gifts, haggles, bids, text }: Hands, state: G
   return lines.join('\n')
 }
 
-const ABOUT_PRICE = /\b(?:berapa|harga|harganya|mahal|kemahalan|murah|beli|bayar|kurang|kurangi|diskon)\b/i
 const INVITES = /\b(?:tanya|tanya-tanya|tawar|nawar|menawar|nego|diskon|harga lain|lebih murah)\b/i
 
-/**
- * What a villager says, without inviting Bagus to ask or to haggle, which no seller does, and without a wrong price.
- * `quote` says the right one, for when nothing else is left or he asked for it.
- */
-export function sellersWords(reply: string, { haggles, bids, topic, text }: Hands, quote: (price: string) => string): string {
-  const item = topic && haggles[topic] ? topic : undefined
-  const price = item && priceOf(item, haggles, bids)
-  const his = amountsIn(text)
-  const wrong = (said: string) => price !== undefined && (!goodsIn(said) || mentions(said, item!)) && amountsIn(said).some((n) => n !== price && !his.includes(n))
-  const left = (reply.match(/[^.!?]+(?:\.(?=\d)[^.!?]*)*[.!?]*["”]?\s*/g) ?? []).filter((said) => !INVITES.test(said) && !wrong(said)).join('').trim()
-  if (price === undefined) return left || reply
-  const asked = ABOUT_PRICE.test(text) || his.length > 0
-  return left && (!asked || amountsIn(left).includes(price)) ? left : quote(kepeng(price))
+/** What a friend says, without sales talk that nobody asked for, and without a price for what is bargained over. */
+export function friendsWords(reply: string, { terms }: Hands): string {
+  const wrong = (said: string) => INVITES.test(said) || (terms !== undefined && mentions(said, terms.item) && amountsIn(said).length > 0)
+  const left = (reply.match(/[^.!?]+(?:\.(?=\d)[^.!?]*)*[.!?]*["”]?\s*/g) ?? []).filter((said) => !wrong(said)).join('').trim()
+  return left || reply
 }

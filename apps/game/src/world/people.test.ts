@@ -1,6 +1,7 @@
 import { VILLAGERS } from '../llm/character/villagers'
+import type { Tile } from '@padhang/terrain/grid'
 import type { Person } from './layout'
-import { personNear, TALKING } from './people'
+import { personHit } from './people'
 import { regionOf, SPECS } from './regions'
 
 test('Ajeng and Pak Darto stand a short walk from the start, on free ground', () => {
@@ -21,17 +22,18 @@ test('Ajeng and Pak Darto stand a short walk from the start, on free ground', ()
     }
   }
   for (const person of people) {
-    expect(personNear([person], start)).toBeNull() // no chat before he takes a step
     expect(region.standingLevel(person.at)).toBeNull() // nobody walks through them
-    expect(Math.min(...queue.filter((t) => personNear([person], t)).map((t) => steps.get(`${t.x},${t.z}`)!))).toBeLessThanOrEqual(6)
+    const beside = ({ x, z }: Tile) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => personHit([person], { x, z }, dx, dz))
+    expect(Math.min(...queue.filter(beside).map((t) => steps.get(`${t.x},${t.z}`)!))).toBeLessThanOrEqual(7)
     expect(VILLAGERS[person.model]).toBeDefined()
   }
 })
 
-test('the nearest one is talked with, and nobody from afar', () => {
-  const person = (name: string, x: number): Person => ({ name, model: name, at: { x, z: 0 }, facing: 'S' })
-  const people = [person('a', 0), person('b', 3)]
-  expect(personNear(people, { x: 2, z: 0 })?.name).toBe('b')
-  expect(personNear(people, { x: 3 + TALKING + 0.1, z: 0 })).toBeNull()
-  expect(personNear(undefined, { x: 0, z: 0 })).toBeNull()
+test('he hits whoever stands where he steps, and nobody he only passes', () => {
+  const person: Person = { name: 'a', model: 'a', at: { x: 5, z: 5 }, facing: 'S' }
+  expect(personHit([person], { x: 4, z: 5 }, 1, 0)).toBe(person)
+  expect(personHit([person], { x: 4, z: 4 }, 1, 1)).toBe(person)
+  expect(personHit([person], { x: 4, z: 5 }, 0, 1)).toBeNull()
+  expect(personHit([person], { x: 3, z: 5 }, 1, 0)).toBeNull()
+  expect(personHit(undefined, { x: 4, z: 5 }, 1, 0)).toBeNull()
 })

@@ -1,3 +1,4 @@
+import type { Haggle } from './haggle'
 import type { Bags, Offer } from './items'
 
 export type VillagerId = 'darto' | 'desi' | 'ratna'
@@ -45,6 +46,8 @@ export type GameState = {
   bags: Bags
   /** What a villager agreed to hand over or take, until Bagus confirms it. */
   offer: Offer | null
+  /** The bargaining that goes on with each villager. */
+  haggles: Record<string, Haggle>
   outings: Outing[]
   plannedWith: Girl | null
 }

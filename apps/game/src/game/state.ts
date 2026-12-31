@@ -16,6 +16,7 @@ export function newGame(): GameState {
     bridge: { stance: 'against', protects: false, benefit: false, status: 'planned' },
     bags: newBags(),
     offer: null,
+    haggles: {},
     outings: [],
     plannedWith: null,
   }

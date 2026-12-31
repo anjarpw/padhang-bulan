@@ -25,7 +25,9 @@ header li { display: flex; justify-content: space-between; }
 
 /* the buttons sit side by side at the bottom middle, clear of the map view's game picture at the bottom right */
 .mode { position: fixed; bottom: 12px; right: calc(50% + 6px); padding: 8px 14px; color: #23190a; background: #f2c14e; border: 0; border-radius: 8px; font-weight: 700; cursor: pointer; }
-.mode kbd { font: inherit; opacity: 0.65; }
+.mode kbd, .action kbd { font: inherit; opacity: 0.65; }
+.mode:disabled { opacity: 0.5; cursor: default; }
+.action { position: fixed; bottom: 30%; left: 50%; translate: -50% 0; padding: 12px 22px; color: #23190a; background: #f2c14e; border: 0; border-radius: 12px; box-shadow: 0 6px 24px rgb(0 0 0 / 35%); font-size: 1.05rem; font-weight: 700; cursor: pointer; }
 
 .debug { position: fixed; top: 208px; left: 12px; width: 220px; max-height: calc(100% - 220px); overflow-y: auto; padding: 12px 14px; background: var(--panel); border-radius: 10px; font-size: 0.8125rem; }
 .debug .setting { display: grid; grid-template-columns: 1fr 64px; align-items: center; margin-bottom: 4px; }
@@ -99,7 +101,6 @@ header li { display: flex; justify-content: space-between; }
 .chat p { margin: 0; overflow-wrap: anywhere; font-size: 1.15rem; }
 .chat p[aria-live] { max-height: 5.2em; overflow-y: auto; }
 .chat .offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: #fff3cf; border: 1px solid #f2c14e; border-radius: 8px; }
-.chat .offer p { flex: 1 1 220px; font-size: 1rem; font-weight: 700; }
 .chat .offer .no { background: #e6dccb; }
 .chat .handed { color: #3f6b2e; font-size: 0.95rem; font-weight: 700; }
 .chat .waiting { color: #6b5b49; font-size: 0.9rem; }
