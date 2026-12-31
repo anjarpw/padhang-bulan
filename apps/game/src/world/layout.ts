@@ -6,6 +6,7 @@ export type RegionId = 'desa' | 'hutan' | 'lembah' | 'bukit' | 'pantai' | 'gua' 
 export type Kind =
   | 'house' | 'deck' | 'tree' | 'palm' | 'rock' | 'flower' | 'cave' | 'crystal'
   | 'wall' | 'bed' | 'table' | 'stove' | 'rug' | 'fence'
+  | 'soil' | 'hay' | 'pond' | 'mud'
 
 export type MapObject = Rect & {
   id: string
@@ -30,6 +31,10 @@ export type MapObject = Rect & {
   /** Decks only: how long and wide it is, the levels of its two ends, and how far its middle arches above them. */
   deck?: { length: number; width: number; ends: [number, number]; rise?: number; ramp?: number }
   color?: number
+  /** What animals roam around: its edge, in turn. */
+  rim?: [number, number][]
+  /** The haystacks of a cluster, by the tiles each stands on. */
+  stacks?: Rect[]
   /** Where to draw its middle, when that isn't the middle of its tiles. */
   at?: { x: number; z: number }
   /** The 4x4 transform it was placed with, when that turns or shears it. */

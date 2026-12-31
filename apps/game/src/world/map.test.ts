@@ -174,7 +174,7 @@ test('there are no rocks, and bridges and the dermaga are the only decks', () =>
 })
 
 test('the village has houses, fences, trees and bridges, and three homes to walk into', () => {
-  expect(new Set(desa.objects.map((o) => o.kind))).toEqual(new Set(['house', 'fence', 'tree', 'deck']))
+  expect(new Set(desa.objects.map((o) => o.kind))).toEqual(new Set(['house', 'fence', 'tree', 'deck', 'soil', 'hay', 'pond', 'mud']))
   expect(SPECS.desa.exits.filter((e) => e.to.startsWith('rumah')).map((e) => e.to).sort()).toEqual(['rumah-bagus', 'rumah-desi', 'rumah-ratna'])
 })
 
@@ -237,7 +237,8 @@ test('a turned house keeps its true outline', () => {
 
 test('the village knows where its houses stand, so that no grass grows there', () => {
   const houses = desa.objects.filter((o) => o.kind === 'house')
-  expect(desa.spec.built).toEqual(houses.map((h) => h.outline!.base))
+  const middles = desa.objects.flatMap((o) => (o.rim ? [o.rim] : [])) // nor in a pond or on soil
+  expect(desa.spec.built).toEqual([...houses.map((h) => h.outline!.base), ...middles])
 })
 
 test('the plots that the houses stand on are raised by a kerb and a slope, and the streets are not', () => {

@@ -9,6 +9,8 @@ import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
 import { Mirror } from './Mirror'
 import { TALKING } from '../world/people'
+import { Herd, HABITS, type Beast } from '../world/herd'
+import { SURFACE, type Shine } from './pasture'
 import { buildPuddles, puddlesIn } from '@padhang/terrain/puddles'
 import { buildDetail, scatterDetail } from '@padhang/terrain/scatter'
 import { buildGround, buildWater, contourPoints, DETAIL } from '@padhang/terrain/terrainMesh'
@@ -33,6 +35,10 @@ const INSET = { size: 0.3, margin: 16 }
 type Chunk = { area: Rect; ground: THREE.Mesh | null; water: THREE.Mesh | null; puddles: THREE.Mesh | null; detail: THREE.InstancedMesh[] | null }
 type Point = { x: number; y: number; z: number }
 type Item = { data: PlacedObject; model: THREE.Group | null; ghost: THREE.LineSegments | null; visible: boolean }
+/** How deep an animal sinks into its pond, in units: a duck floats, and a pig lies in the mud. */
+const DEEP = { pond: 0.1, mud: 0.17 }
+const SINKING = 0.6 // units a second, in and out of the water
+
 const GHOST = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1))
 
 /** Draws the world. One scene, two cameras: the game's, and a map view from straight above. */
@@ -55,6 +61,7 @@ export class WorldView {
   private hero = new Character('bagus', buildBagus(), STRIDE, true)
   private people: { person: Character; at: Tile; rest: number }[] = []
   private bagus = this.hero.object
+  private herds: { herd: Herd; area: Rect; beasts: Character[] }[] = []
   private region!: Region
   private chunks: Chunk[] = []
   private items: Item[] = []
@@ -144,6 +151,7 @@ export class WorldView {
     this.clearLines()
     this.world.clear()
     for (const { person } of this.people) person.dispose()
+    for (const { beasts } of this.herds) for (const beast of beasts) beast.dispose()
 
     this.region = region
     const { land, spec } = region
@@ -161,6 +169,17 @@ export class WorldView {
       person.object.rotation.y = TURN[way]
       this.world.add(person.object)
       return { person, at: tile, rest: TURN[way] }
+    })
+    this.herds = (spec.pastures ?? []).map((pasture) => {
+      const { animal, around, at: [mx, mz], radius: r } = pasture
+      const herd = new Herd(pasture, region.objects.filter((o) => o.kind === around && o.at && Math.hypot(o.at.x - mx, o.at.z - mz) < r))
+      const beasts = herd.animals.map((a, n) => {
+        const beast = new Character(animal, new THREE.Group(), HABITS[animal].stride, false, n * 1.7)
+        beast.object.position.set(a.x, this.footing(herd, a), a.z)
+        this.world.add(beast.object)
+        return beast
+      })
+      return { herd, beasts, area: { x: mx - r, z: mz - r, w: 2 * r, d: 2 * r } }
     })
     this.items = region.objects.map((data) => ({ data, model: null, ghost: null, visible: false }))
     this.sky.set(spec.light.sky)
@@ -229,6 +248,7 @@ export class WorldView {
     this.closed = true
     this.hero.dispose()
     for (const { person } of this.people) person.dispose()
+    for (const { beasts } of this.herds) for (const beast of beasts) beast.dispose()
     this.mirror.dispose()
     this.renderer.dispose()
     this.host.replaceChildren()
@@ -304,12 +324,26 @@ export class WorldView {
     }
     for (const i of this.items) {
       i.visible = overlaps(i.data, area)
-      if (i.visible && !i.model) this.world.add((i.model = buildObject(i.data, this.models.get(i.data.model ?? i.data.kind))))
+      if (i.visible && !i.model) {
+        i.model = buildObject(i.data, this.models.get(i.data.model ?? i.data.kind), (x, z) => this.region.heightAt(x, z))
+        if (i.data.rim) this.shine(i.model)
+        this.world.add(i.model)
+      }
       if (i.model) i.model.visible = i.visible
       if (i.model && i.data.kind === 'house') showRoof(i.model, !(i.data.floored ?? [i.data]).some((r) => contains(r, this.center)))
     }
     setLine(this.border, [[area.x, area.z], [area.x + area.w, area.z], [area.x + area.w, area.z + area.d], [area.x, area.z + area.d]])
     this.report()
+  }
+
+  /** Lets the water of a pond, and wet mud, mirror what is around them. */
+  private shine(model: THREE.Object3D) {
+    model.traverse((o) => {
+      const shine = o.userData.shine as Shine | undefined
+      if (!(o instanceof THREE.Mesh) || !shine) return
+      o.material = this.mirror[shine]
+      o.onBeforeRender = () => { this.puddled = true }
+    })
   }
 
   private report() {
@@ -351,6 +385,33 @@ export class WorldView {
     return hits.every((h) => h !== null) ? hits.map((h) => [h.x, h.z]) : null
   }
 
+  /** The height of an animal's feet, in units. */
+  private footing(herd: Herd, a: Beast): number {
+    const pond = herd.wades(a)
+    if (!pond) return this.region.surfaceAt(a.x, a.z) * LEVEL_HEIGHT
+    const kind = pond.kind as keyof typeof DEEP
+    return pond.level! * LEVEL_HEIGHT + SURFACE[kind] - DEEP[kind]
+  }
+
+  /** Moves the herds that are near. The others wait, unseen. */
+  private moveHerds(seconds: number, bagus: { x: number; z: number }) {
+    const near = visibleArea(this.center)
+    for (const { herd, area, beasts } of this.herds) {
+      const seen = overlaps(area, near)
+      if (seen) herd.update(seconds, bagus)
+      beasts.forEach((beast, n) => {
+        beast.object.visible = seen
+        if (!seen) return
+        const a = herd.animals[n]
+        const { position, rotation } = beast.object
+        const rise = this.footing(herd, a) - position.y
+        position.set(a.x, position.y + Math.sign(rise) * Math.min(Math.abs(rise), SINKING * seconds), a.z)
+        rotation.y = a.angle
+        beast.update(seconds, a.moving)
+      })
+    }
+  }
+
   private standingPoint(t: Tile): Point {
     return { x: t.x, y: this.region.surfaceAt(t.x + 0.5, t.z + 0.5) * LEVEL_HEIGHT, z: t.z }
   }
@@ -381,6 +442,7 @@ export class WorldView {
       turnTo(person.object, near ? Math.atan2(x - at.x, z - at.z) : rest, step) // they look at who comes to talk
       person.update(seconds, false)
     }
+    this.moveHerds(seconds, { x: x + 0.5, z: z + 0.5 })
     this.shown = { x, y: this.region.surfaceAt(x + 0.5, z + 0.5) * LEVEL_HEIGHT, z }
     this.draw()
     this.frame = requestAnimationFrame(this.tick)
@@ -448,6 +510,7 @@ export class WorldView {
         c.water.material = loaded ? this.water : this.farWater
       }
     }
+    this.mirror.show(!debug) // the map view looks from elsewhere
     if (camera === this.gameCamera && this.puddled) {
       this.puddled = false // until one is drawn again
       this.mirror.draw(this.renderer, this.scene, this.gameCamera, this.shown.y, w, h, this.last / 1000)

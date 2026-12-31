@@ -7,12 +7,13 @@ import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { dots, groundFrom, scattered } from '@padhang/terrain/groundMap'
 import { polygonFrom, type Polygon } from '@padhang/terrain/polygonGround'
+import { middlesOf } from './pasture'
 import { archAt, type MapObject } from './layout'
 import { covers, type RegionSpec } from './map'
 import { LEVEL_HEIGHT, SEA_LEVEL } from '@padhang/terrain/terrain'
 
 /** Everything about an area that doesn't come from its images. */
-export type AreaInfo = Omit<RegionSpec, 'height' | 'walkable' | 'water' | 'waterLevel' | 'sand' | 'faces' | 'faceCuts' | 'objects' | 'kerb' | 'built' | 'trees'>
+export type AreaInfo = Omit<RegionSpec, 'height' | 'walkable' | 'water' | 'waterLevel' | 'sand' | 'faces' | 'faceCuts' | 'objects' | 'kerb' | 'built' | 'trees' | 'pastures'>
 
 /** The images a config needs. */
 export function imagesOf({ zoning, elevation, waterLevel, Objects }: MapConfig): SourceFile[] {
@@ -240,14 +241,17 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
   const dry = made ? trees.filter((t) => made.waterDistanceAt(t.at!.x, t.at!.z) < 0) : trees
   const clear = dry.filter((t) => !decks.some((d) => covers(d, t))) // nor through a bridge
   const fences = config.Objects.flatMap((o) => (o.types === 'follow-path' ? fenceObjects(o.path, fileOf(o.source).nodes ?? [], ground.levelAt) : []))
-  const objects = [...houses, ...clear, ...fences, ...decks]
+  const pastures = config.Objects.flatMap((o) => (o.types === 'pasture' ? [o] : []))
+  const middles = pastures.flatMap((p) => middlesOf(p, ground.levelAt))
+  const objects = [...houses, ...clear, ...fences, ...decks, ...middles]
 
   return {
     ...info,
     height: ground.levelAt,
     sand: ground.sandAt,
     ...(made && { walkable: made.walkableAt, faces: made.faces, kerb: made.kerbAt, faceCuts: 1 }), // flat triangles, cut where they bend
-    built: houses.map((h) => h.outline!.base),
+    built: [...houses.map((h) => h.outline!.base), ...middles.map((m) => m.rim!)],
+    pastures,
     trees: clear,
     ...(ground.hasWater && {
       water: ground.waterDistanceAt,

@@ -102,3 +102,19 @@ To put one in an area, add this to the `Objects` of its MapConfig, with the path
 
 The game cuts the path into pieces, each stretched to 1 to 1.5 times its length and sheared to the ground's slope. Turns
 sharper than 30 degrees stay corners. The tiles a fence passes through can't be walked on.
+
+## Animals
+
+`npm run make:animals` builds `cow`, `horse`, `chicken`, `duck`, `pig` and `lamb`, each a `.glb` with the animations `Idle`
+(it grazes or pecks) and `Walk`. They face south and are made for this game.
+
+To put a herd in an area, add this to the `Objects` of its MapConfig. `at` is the middle in tiles, and `radius` how far
+the open grass reaches from there; the animals stay within it:
+
+```json
+{"types":"pasture","animal":"duck","count":5,"around":"pond","at":[94.5,38.5],"radius":6}
+```
+
+`around` is `soil`, `hay` (three big stacks from radius 7), `pond`, `mud` or `grass`. Ducks and pigs go into their pond, and
+the others walk around what stands there. Each is a cluster of 1x1 and
+2x2 tiles with a rounded edge, and all but the soil block just those tiles. How fast each kind walks and how long it rests is in `src/world/herd.ts`.

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { deckProfile } from '../world/layout'
 import type { PlacedObject } from '../world/map'
+import { buildMiddle } from './pasture'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
 
 const BOX = new THREE.BoxGeometry(1, 1, 1)
@@ -81,10 +82,11 @@ function buildDeck(g: THREE.Group, o: PlacedObject) {
   }
 }
 
-/** Uses the .glb model when there is one, or a simple shape. The origin is the center of the footprint, on the ground. */
-export function buildObject(o: PlacedObject, model?: THREE.Object3D): THREE.Group {
+/** Uses the .glb model when there is one, or a simple shape. The origin is the center of the footprint, on the ground. `height` is the ground's, in levels. */
+export function buildObject(o: PlacedObject, model?: THREE.Object3D, height?: (x: number, z: number) => number): THREE.Group {
   const g = new THREE.Group()
   if (model) g.add(model.clone())
+  else if (o.rim) g.add(...buildMiddle(o, height && ((x, z) => (height(o.at!.x + x, o.at!.z + z) - o.level) * LEVEL_HEIGHT)))
   else buildSimple(g, o)
   if (o.plinth) g.add(buildPlinth(o.plinth, model))
   if (o.transform) turn(g, o.transform)

@@ -1,6 +1,7 @@
 import type { GroundSpec } from '@padhang/terrain/ground'
 import { contains, type Rect, type Tile } from '@padhang/terrain/grid'
 import { deckLevel, deckPlace, type Exit, type MapObject, type Person, type RegionId } from './layout'
+import type { Pasture } from './pasture'
 import { SEA_LEVEL } from '@padhang/terrain/terrain'
 
 export type RegionSpec = Omit<GroundSpec, 'objects'> & {
@@ -17,6 +18,8 @@ export type RegionSpec = Omit<GroundSpec, 'objects'> & {
   exits: Exit[]
   /** Who stands there. Bagus walks around them. */
   people?: Person[]
+  /** Where animals roam. They step aside for Bagus. */
+  pastures?: Pasture[]
 }
 
 export type PlacedObject = MapObject & { level: number }

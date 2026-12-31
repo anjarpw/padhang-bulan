@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { HABITS } from '../world/herd'
 import plans from '../world/plans.json'
 
 /** Objects that have a file in public/models. Add a name here once its .glb is there. */
@@ -7,6 +8,7 @@ export const MODELED = [...Object.keys(plans), 'trees', 'fences']
 
 /** Everyone with a file in public/models. */
 const PEOPLE = ['bagus', 'ajeng', 'darto']
+const ANIMALS = Object.keys(HABITS)
 
 export type Model = { scene: THREE.Group; clips: THREE.AnimationClip[] }
 
@@ -21,7 +23,7 @@ export function loadModel(name: string): Promise<Model | null> {
 
 /** Loads every model ahead of the game, and tells how many are there. */
 export async function loadModels(told: (done: number, total: number) => void): Promise<void> {
-  const names = [...MODELED, ...PEOPLE]
+  const names = [...MODELED, ...PEOPLE, ...ANIMALS]
   let done = 0
   told(done, names.length)
   await Promise.all(names.map(async (name) => {

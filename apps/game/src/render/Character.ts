@@ -16,8 +16,11 @@ export class Character {
   private still = 1
   private gone = false
 
-  /** With `seen`, they show as a flat shape behind whatever covers them. */
-  constructor(model: string, simple: THREE.Group, strideSeconds: number, seen = false) {
+  /**
+   * With `seen`, they show as a flat shape behind whatever covers them. `ahead` is how many seconds into its
+   * animations it starts, so that a herd doesn't move as one.
+   */
+  constructor(model: string, simple: THREE.Group, strideSeconds: number, seen = false, ahead = 0) {
     if (seen) addSilhouette(simple)
     this.object.add(simple)
     loadModel(model).then((loaded) => {
@@ -34,6 +37,7 @@ export class Character {
       this.idle = action('Idle')
       this.walk = action('Walk')
       if (this.walk) this.walk.timeScale = this.walk.getClip().duration / strideSeconds
+      this.mixer.update(ahead)
     })
   }
 

@@ -14,6 +14,7 @@ export class Mirror {
     look: { value: new THREE.Matrix4() },
     plane: { value: 0 },
     time: { value: 0 },
+    shown: { value: 1 },
   }
   readonly material = new THREE.ShaderMaterial({
     uniforms: this.uniforms,
@@ -59,6 +60,71 @@ export class Mirror {
       }`,
   })
 
+  /** The clear water of a pond: what is above it over what lies under it, with slow ripples and a glitter of sun. */
+  readonly pond = this.sheet(/* glsl */ `
+      vec2 slope = vec2(
+        sin(at.x * 3.1 + at.y * 1.7 + time * 0.9) + 0.6 * sin(at.x * 7.3 - at.y * 5.1 - time * 1.4),
+        sin(at.y * 3.7 - at.x * 1.3 + time * 0.8) + 0.6 * sin(at.y * 8.1 + at.x * 4.7 + time * 1.2));
+      vec3 mirrored = texture2D(picture, spot + slope * 0.0016).rgb;
+      vec3 tint = vec3(0.16, 0.5, 0.58);
+      float sheen = (0.5 + 0.05 * slope.x) * shown;
+      float haze = 0.3 * (1.0 - sheen);
+      float glint = smoothstep(0.93, 1.0, noise(at * 5.0 + time * 0.35) * (0.8 + 0.2 * slope.y)) * 0.5 * shown;
+      float cover = sheen + haze;
+      gl_FragColor = vec4((mirrored * sheen + tint * haze) / cover + glint, cover);`)
+
+  /** The shine of wet mud: blurred, and only where it is wet enough. The mud itself is drawn under it. */
+  readonly mud = this.sheet(/* glsl */ `
+      vec2 bump = (vec2(noise(at * 4.0), noise(at * 4.0 + 31.0)) - 0.5) * 0.02;
+      vec3 mirrored = vec3(0.0);
+      for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) mirrored += texture2D(picture, spot + bump + vec2(float(i), float(j)) * 0.0035).rgb;
+      mirrored /= 25.0;
+      float wet = smoothstep(0.2, 0.8, 0.6 * noise(at * 1.1) + 0.4 * noise(mat2(0.8, 0.6, -0.6, 0.8) * at * 2.3 + 9.0));
+      gl_FragColor = vec4(mirrored * vec3(1.0, 0.94, 0.86), mix(0.1, 0.42, wet) * shown);`)
+
+  /** A level surface that mirrors. `body` colours it from `picture`, at `spot`, for the place `at`. */
+  private sheet(body: string) {
+    return new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        uniform mat4 look;
+        uniform float plane;
+        varying vec4 seen;
+        varying vec2 at;
+        void main() {
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          at = world.xz;
+          seen = look * vec4(world.x, 2.0 * plane - world.y, world.z, 1.0);
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D picture;
+        uniform float time;
+        uniform float shown;
+        varying vec4 seen;
+        varying vec2 at;
+        float chance(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = smoothstep(0.0, 1.0, fract(p));
+          return mix(mix(chance(i), chance(i + vec2(1.0, 0.0)), f.x), mix(chance(i + vec2(0.0, 1.0)), chance(i + 1.0), f.x), f.y);
+        }
+        void main() {
+          vec2 spot = seen.xy / seen.w * 0.5 + 0.5;
+          ${body}
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    })
+  }
+
+  /** Whether the ponds mirror anything. Off, they are plain water and mud. */
+  show(on: boolean) {
+    this.uniforms.shown.value = on ? 1 : 0
+  }
+
   /** Draws what is seen in water that lies at height `y`. */
   draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene, from: THREE.PerspectiveCamera, y: number, w: number, h: number, seconds: number) {
     const ratio = renderer.getPixelRatio() * SHARE
@@ -88,16 +154,17 @@ export class Mirror {
 
     const shadows = renderer.shadowMap.autoUpdate
     renderer.shadowMap.autoUpdate = false // the ones of the last picture do
-    this.material.visible = false
+    const surfaces = [this.material, this.pond, this.mud]
+    for (const m of surfaces) m.visible = false
     renderer.setRenderTarget(this.target)
     renderer.render(scene, c)
     renderer.setRenderTarget(null)
-    this.material.visible = true
+    for (const m of surfaces) m.visible = true
     renderer.shadowMap.autoUpdate = shadows
   }
 
   dispose() {
     this.target.dispose()
-    this.material.dispose()
+    for (const m of [this.material, this.pond, this.mud]) m.dispose()
   }
 }

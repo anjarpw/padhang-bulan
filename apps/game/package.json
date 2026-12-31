@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "make:ajeng": "node tools/make-ajeng.mjs",
+    "make:animals": "node tools/make-animals.mjs",
     "make:bagus": "node tools/make-bagus.mjs",
     "make:darto": "node tools/make-darto.mjs",
     "make:gembul": "node tools/make-gembul.mjs",

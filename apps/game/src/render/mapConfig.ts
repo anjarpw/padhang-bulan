@@ -1,4 +1,5 @@
 import type { Crossing } from '../world/drawn'
+import type { Pasture } from '../world/pasture'
 
 export type SourceFile = {
     path: string
@@ -43,7 +44,7 @@ export type ObjectDescription = {
     source: (SourceFile | Func)
     types: "follow-path"
     path: [number, number][]
-}
+} | ({ types: "pasture" } & Pasture)
 
 export type MapConfig = {
     name: string
