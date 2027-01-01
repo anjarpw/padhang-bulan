@@ -2,23 +2,31 @@
 import { bareFrom, raiseFrom } from './bevel'
 import { heightsFromContours, STEP } from './contours'
 import type { Polygon } from './polygonGround'
-import { meshFromPaths } from './tin'
+import { meshFromPaths, type MeshTold } from './tin'
 import type { Point } from './shapes'
 import { gridOf, readSvg } from './svgMap'
 import { palette } from './zones'
 
-export function polygonFromSvg(text: string): Polygon {
+/** What is done to a saved map, in turn. */
+export const TASKS = ['read', 'heights', 'cut', 'triangulate', 'refine', 'zones', 'raise'] as const
+export type Task = (typeof TASKS)[number]
+export type Told = (task: Task, done: number, total: number) => void
+
+export function polygonFromSvg(text: string, told: Told = () => {}): Polygon {
+  told('read', 0, 1)
   const { map, own } = readSvg(text)
   const { width, height } = gridOf(map.frame)
+  told('heights', 0, map.contours.lines.length)
   const heights = heightsFromContours(map.contours, width, height)
-  const mesh = meshFromPaths(map, map.contours, heights)
+  const mesh = meshFromPaths(map, map.contours, heights, told satisfies MeshTold)
   const bare = bareFrom(map.contours, heights, STEP)
   const raise = raiseFrom(map.contours.bevels ?? [], map.frame)
 
   // a corner on an upright step has one height for the triangles above it and another for those below
   const known = new Map<string, number>()
   const made: Polygon = { ...mesh, vertices: [], heights: [], raised: [], banks: [], palette: palette(own) }
-  made.triangles = mesh.triangles.map((t) => {
+  made.triangles = mesh.triangles.map((t, n) => {
+    if (n % 500 === 0) told('raise', n, mesh.triangles.length)
     const [x, z] = [0, 1].map((k) => (mesh.vertices[t[0]][k] + mesh.vertices[t[1]][k] + mesh.vertices[t[2]][k]) / 3)
     const middle: Point = [x, z]
     made.banks!.push(raise.climbs(middle))

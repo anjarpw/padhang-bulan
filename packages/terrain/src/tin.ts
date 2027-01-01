@@ -9,6 +9,7 @@ import { distanceTo } from './bevel'
 import type { Contours } from './contours'
 import { CHUNK } from './grid'
 import { heightAt, type Heights } from './heights'
+import { quicken } from './marks'
 import { simplify } from './paths'
 import { insideOf, type Point } from './shapes'
 import type { VectorMap } from './svgMap'
@@ -18,6 +19,12 @@ import { KINDS } from './zones'
 const SNAP = 20 // points are rounded to a twentieth of a tile
 const TOUCH = 0.03 // tiles: a point this near a path is taken to be on it
 const OFF = 0.12 // units of height a triangle may be off the ground before a point is added
+const EVERY = 500 // sides or triangles done between two tellings of how far a long task has come
+const CUTS = 4 // passes of cutting the paths, at most
+const ROUNDS = 3 // of adding points where the ground bends, at most
+
+/** Told how far the making of the triangles has come. `done` and `total` count the task's own steps. */
+export type MeshTold = (task: 'cut' | 'triangulate' | 'refine' | 'zones', done: number, total: number) => void
 
 type Segment = { a: Point; b: Point; outline: boolean }
 
@@ -122,7 +129,7 @@ function clearOf(points: Point[], edges: { from: number; to: number }[]): (at: P
     })
 }
 
-export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, contours: Contours, heights: Heights): Mesh {
+export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, contours: Contours, heights: Heights, told: MeshTold = () => {}): Mesh {
   const [wide, deep] = [(heights.width - 1) / 2, (heights.height - 1) / 2]
   const segments: Segment[] = []
   const path = (line: Point[], closed: boolean, outline: boolean) => {
@@ -151,8 +158,10 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
   for (let z = 0; z < deep + CHUNK; z += CHUNK) straight([0, Math.min(z, deep)], [wide, Math.min(z, deep)])
 
   // cutting a path moves it by up to the rounding, which can bring it onto another: cut until nothing changes
+  told('cut', 0, CUTS)
   let cut = noded(segments)
-  for (let round = 0; round < 3; round++) {
+  for (let round = 1; round < CUTS; round++) {
+    told('cut', round, CUTS)
     const again = noded(cut.edges.map(({ from, to, outline }) => ({ a: cut.points[from], b: cut.points[to], outline })))
     const same = again.edges.length === cut.edges.length
     cut = again
@@ -172,10 +181,13 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
     }
   }
 
-  const triangulate = () => {
+  const triangulate = (put: (done: number) => void) => {
     const delaunay = Delaunator.from(points)
     const constrained = new Constrainautor(delaunay)
-    for (const { from, to } of edges) {
+    quicken(constrained, delaunay)
+    for (let n = 0; n < edges.length; n++) {
+      if (n % EVERY === 0) put(n)
+      const { from, to } = edges[n]
       try {
         constrained.constrainOne(from, to)
       } catch {
@@ -186,8 +198,9 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
   }
 
   // ground between paths can bend without a line to show it, as at the top of a hill: points are added there
-  let delaunay = triangulate()
-  for (let round = 0; round < 3; round++) {
+  let delaunay = triangulate((done) => told('triangulate', done, edges.length))
+  for (let round = 0; round < ROUNDS; round++) {
+    told('refine', round, ROUNDS)
     const worst = new Map<string, { off: number; at: Point }>() // one for each square of 2 x 2 tiles
     const { triangles } = delaunay
     for (let t = 0; t < triangles.length; t += 3) {
@@ -205,7 +218,7 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
     }
     if (!worst.size) break
     for (const { at } of worst.values()) points.push(at)
-    delaunay = triangulate()
+    delaunay = triangulate((done) => told('refine', round + done / edges.length, ROUNDS))
   }
 
   // each triangle is asked for itself: where rounding left a path unmade, only the triangles on it can be wrong
@@ -215,6 +228,7 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
 
   const made: Mesh = { vertices: points, triangles: [], walkable: [], zones: [] }
   for (let t = 0; t < triangles.length; t += 3) {
+    if (t % (3 * EVERY) === 0) told('zones', t / 3, triangles.length / 3)
     const [i, j, k] = [triangles[t], triangles[t + 1], triangles[t + 2]]
     const [a, b, c] = [points[i], points[j], points[k]]
     const turn = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])

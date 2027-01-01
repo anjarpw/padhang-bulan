@@ -1,5 +1,5 @@
 import { regionOf } from '../world/regions'
-import { paintLand, shownArea } from './mapDrawing'
+import { paintLand, paintSteps, shownArea } from './mapDrawing'
 
 /** A drawing surface that only notes what was filled, and in which colour. */
 function paper() {
@@ -7,7 +7,7 @@ function paper() {
   const points: [number, number][] = []
   const boxes: number[][] = []
   const note = (x: number, y: number) => points.push([x, y])
-  const g = { fillStyle: '', beginPath() {}, moveTo: note, lineTo: note, closePath() {}, fill: () => filled.push(g.fillStyle), fillRect: (...box: number[]) => (boxes.push(box), filled.push(g.fillStyle)) }
+  const g = { fillStyle: '', beginPath() {}, moveTo: note, lineTo: note, closePath() {}, stroke() {}, fill: () => filled.push(g.fillStyle), fillRect: (...box: number[]) => (boxes.push(box), filled.push(g.fillStyle)) }
   return { g: g as unknown as CanvasRenderingContext2D, filled, points, boxes }
 }
 
@@ -32,6 +32,16 @@ test('paints the ground of the village, then its houses and trees', () => {
   expect(new Set(filled).size).toBeGreaterThan(3)
   expect(filled).toContain('#6b4f2a') // roofs
   expect(filled).toContain('#8a7045') // trees
+})
+
+test('the ground is painted a batch of triangles at a time, telling how far it is', () => {
+  const { g, filled } = paper()
+  const shares = [...paintSteps(g, regionOf('desa'), 4)]
+  expect(shares.length).toBeGreaterThan(20)
+  expect(shares).toEqual([...shares].sort((a, b) => a - b))
+  expect(shares[0]).toBeGreaterThan(0)
+  expect(shares.at(-1)).toBe(1)
+  expect(filled.length).toBeGreaterThan(shares.length)
 })
 
 test('paints a floor for a room, which has no drawn ground', () => {

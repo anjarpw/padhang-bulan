@@ -29,6 +29,13 @@ export function directionOf({ tilt, turn }: Pick<CameraSettings, 'tilt' | 'turn'
 export const GAME_DIRECTION: Direction = { x: 11.5, y: -40, z: -31.5 }
 export const GAME_CAMERA: CameraSettings = { ...anglesOf(GAME_DIRECTION), viewHeight: 12, fov: 25 }
 
+/**
+ * Tiles drawn past each side of what the camera sees of flat ground at Bagus's height. It covers what stands
+ * outside and reaches into the picture, as a tall tree or a shadow does, ground lower than his, and a step
+ * that the camera has yet to catch up with.
+ */
+export const MARGIN = 8
+
 export function cameraDistance({ viewHeight, fov }: CameraSettings): number {
   return viewHeight / (2 * Math.tan(rad(fov) / 2))
 }

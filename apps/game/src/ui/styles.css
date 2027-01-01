@@ -81,13 +81,15 @@ header li { display: flex; justify-content: space-between; }
 .loading h1 { font-size: 2.2rem; }
 .loading p { margin: 0; font-size: 1.05rem; }
 .loading progress { width: min(360px, 100%); height: 10px; accent-color: #f2c14e; }
-.loading ol { width: min(360px, 100%); margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.loading ol { width: min(440px, 100%); margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
 .loading li { display: grid; padding: 5px 0 5px 26px; position: relative; opacity: 0.45; }
 .loading li::before { content: '○'; position: absolute; left: 0; color: #f2c14e; }
 .loading li.done { opacity: 0.75; }
 .loading li.done::before { content: '✓'; }
 .loading li.now { opacity: 1; }
 .loading li.now::before { content: '●'; }
+.loading li progress { width: 100%; height: 5px; margin-top: 3px; }
+.loading .detail { display: flex; justify-content: space-between; gap: 12px; color: #f2c14e; font-variant-numeric: tabular-nums; }
 
 /* a talk: the two stand before the game, which goes on out of focus */
 .world { transition: filter 0.25s; }

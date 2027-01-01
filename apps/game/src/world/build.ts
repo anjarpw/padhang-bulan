@@ -200,7 +200,19 @@ export function deckObject({ length, width, transform, onBanks, rise, ramp }: De
   }
 }
 
-export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string, Image>, footprints: Record<string, Footprint>, polygon?: Polygon): RegionSpec {
+/** The parts of putting an area together, each told as it begins. */
+export type Part = 'ground' | 'houses' | 'trees' | 'bridges' | 'fences'
+
+export function buildSpec(...given: Parameters<typeof buildSteps>): RegionSpec {
+  const steps = buildSteps(...given)
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+  }
+}
+
+/** As `buildSpec`, stopping before each part, so that a screen can say what is being done. */
+export function* buildSteps(info: AreaInfo, config: MapConfig, images: Map<string, Image>, footprints: Record<string, Footprint>, polygon?: Polygon): Generator<Part, RegionSpec> {
   const land = landOf(info)
   const image = (file: SourceFile) => {
     const found = images.get(file.path)
@@ -218,10 +230,13 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
       base: config.base,
     })
   }
+  yield 'ground'
   const made = polygon && polygonFrom(land, polygon)
   const ground = made ?? painted()
+  yield 'houses'
   // a polygon's ground is left as it was drawn, roads and all: a house fits itself to it
   if (made) houses = houses.map((h) => stood(h, made.levelAt, footprints[h.model!]))
+  yield 'trees'
   const plant = planter(houses)
   const trees = [
     ...config.Objects.flatMap((o) => {
@@ -234,12 +249,14 @@ export function buildSpec(info: AreaInfo, config: MapConfig, images: Map<string,
       ? scattered(land, image(o.area), o.probabilityOfSeeding, o.sources.length, n + 11).flatMap((p) => plant(fileOf(o.sources[p.source]), p.x, p.z, false))
       : [])),
   ]
+  yield 'bridges'
   // the village's bridges go where its drawing needs them
   const cut = made && config.bridge ? crossings(info.bounds, made.walkableAt, (x, z) => made.waterDistanceAt(x, z) > 0).map(config.bridge) : []
   const decks = [...(config.decks ?? []), ...cut].map((d) => deckObject(d, ground.levelAt))
   // the trees were painted for flat ground: none stays where the polygon now has a river
   const dry = made ? trees.filter((t) => made.waterDistanceAt(t.at!.x, t.at!.z) < 0) : trees
   const clear = dry.filter((t) => !decks.some((d) => covers(d, t))) // nor through a bridge
+  yield 'fences'
   const fences = config.Objects.flatMap((o) => (o.types === 'follow-path' ? fenceObjects(o.path, fileOf(o.source).nodes ?? [], ground.levelAt) : []))
   const pastures = config.Objects.flatMap((o) => (o.types === 'pasture' ? [o] : []))
   const middles = pastures.flatMap((p) => middlesOf(p, ground.levelAt))

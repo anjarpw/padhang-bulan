@@ -4,7 +4,7 @@ export type Tile = { x: number; z: number }
 
 /** The ground is built in blocks of this many tiles to a side. */
 export const CHUNK = 10
-/** The game only draws what touches 5 x 5 blocks, Bagus in the middle one: at least 20 tiles each way from him. */
+/** 5 x 5 blocks, Bagus in the middle one: what the game draws when its camera sees the sky, and so has no edge. */
 export const VISIBLE = 5 * CHUNK
 
 export function overlaps(a: Rect, b: Rect): boolean {
@@ -18,4 +18,37 @@ export function contains(area: Rect, t: Tile): boolean {
 export function visibleArea(center: Tile): Rect {
   const from = (at: number) => (Math.floor(at / CHUNK) - 2) * CHUNK // on the edge of a block, so that no sixth one shows
   return { x: from(center.x), z: from(center.z), w: VISIBLE, d: VISIBLE }
+}
+
+/** The corners of a convex shape on the ground, as x, z, in turn. */
+export type Corners = [number, number][]
+
+/** A convex shape with each of its sides pushed out by a margin, in tiles. */
+export function widened(shape: Corners, margin: number): Corners {
+  // twice the area, whose sign tells which way round the corners go
+  const round = Math.sign(shape.reduce((sum, [x, z], n) => sum + x * shape[(n + 1) % shape.length][1] - shape[(n + 1) % shape.length][0] * z, 0))
+  /** Of length 1, out of the shape, from the side that starts at corner n. */
+  const outward = shape.map(([x, z], n) => {
+    const [bx, bz] = shape[(n + 1) % shape.length]
+    const long = Math.hypot(bx - x, bz - z)
+    return [(round * (bz - z)) / long, (round * (x - bx)) / long]
+  })
+  return shape.map(([x, z], n) => {
+    const [ax, az] = outward[(n + shape.length - 1) % shape.length]
+    const [bx, bz] = outward[n]
+    const far = margin / (1 + ax * bx + az * bz) // where the two sides meet again
+    return [x + (ax + bx) * far, z + (az + bz) * far]
+  })
+}
+
+/** Whether some of an area is inside a convex shape. Only touching its edge is not enough. */
+export function touches(area: Rect, shape: Corners): boolean {
+  const box: Corners = [[area.x, area.z], [area.x + area.w, area.z], [area.x + area.w, area.z + area.d], [area.x, area.z + area.d]]
+  // two convex shapes are apart when a line along a side of one has them on either side of it
+  return [box, shape].every((sides) => sides.every(([x, z], n) => {
+    const [bx, bz] = sides[(n + 1) % sides.length]
+    const along = ([px, pz]: [number, number]) => px * (bz - z) + pz * (x - bx)
+    const [one, other] = [box.map(along), shape.map(along)]
+    return Math.max(...one) > Math.min(...other) + 1e-9 && Math.max(...other) > Math.min(...one) + 1e-9
+  }))
 }

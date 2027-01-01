@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { anglesOf, directionOf, GAME_CAMERA, GAME_DIRECTION, keyQuarters, type CameraSettings, type Direction } from '../render/camera'
+import { anglesOf, directionOf, GAME_CAMERA, GAME_DIRECTION, keyQuarters, MARGIN, type CameraSettings, type Direction } from '../render/camera'
 import { WorldView, type Mode, type Stats } from '../render/WorldView'
 import { loadCamera, saveCamera } from './cameraStore'
 import MiniMap from './MiniMap'
@@ -245,7 +245,7 @@ export default function World({ onTalk, still = false }: Props) {
           </dl>
           {stats && !stats.cameraFits && <p className="warning">The game camera sees past the visible area.</p>}
           <ul>
-            <li className="white">Visible area, 5 x 5 blocks</li>
+            <li className="white">Visible area, the camera view and {MARGIN} tiles around</li>
             <li className="yellow">Game camera view</li>
             <li className="ghost">Hidden object</li>
             <li className="exit">Way to another area</li>

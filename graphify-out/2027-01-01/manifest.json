@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798579514.9148133,
-    "seen": 1798712949.820869,
-    "ast_hash": "a5125d8f739c9ddd185e7a14ced7ba5d",
+    "mtime": 1798760042.7299821,
+    "seen": 1798760665.6984267,
+    "ast_hash": "4314b4e7861a73ec18fa28ea24dee9bd",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-25-village-conversation.md": {
@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "apps/game/package.json": {
-    "mtime": 1798711870.1721036,
-    "seen": 1798712949.8206198,
-    "ast_hash": "32810fab46151b8e54cd8c0f36f58290",
+    "mtime": 1798760239.6033285,
+    "seen": 1798760665.6978781,
+    "ast_hash": "c572a0eb0bd46cac9d781f9349adbbec",
     "semantic_hash": ""
   },
   "apps/game/src/game/state.test.ts": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/render/assets.ts": {
-    "mtime": 1798711975.2976675,
-    "seen": 1798712949.8206632,
-    "ast_hash": "4b5c573ab0c4f27670a99dc6623f10df",
+    "mtime": 1798760298.8372147,
+    "seen": 1798760665.697993,
+    "ast_hash": "8aead7604c8d052c1da61f9d2b3050ae",
     "semantic_hash": ""
   },
   "apps/game/src/render/bagus.test.ts": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/world/areas.ts": {
-    "mtime": 1798532086.9229105,
-    "seen": 1798533497.6419747,
-    "ast_hash": "472cbbb8f843157d1cc0b7c0da25a753",
+    "mtime": 1798760298.835215,
+    "seen": 1798760665.6980925,
+    "ast_hash": "2b63b52a3dd0160a0bef95d86c1cefa2",
     "semantic_hash": ""
   },
   "apps/game/src/world/build.ts": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/world/layout.ts": {
-    "mtime": 1798713191.8514473,
-    "seen": 1798713692.6907852,
-    "ast_hash": "0e5bde0192f1f0b45a0815ac0f76fac1",
+    "mtime": 1798760298.8342037,
+    "seen": 1798760665.6981192,
+    "ast_hash": "c980947784372db1123c5594ad0c2e2b",
     "semantic_hash": ""
   },
   "apps/game/src/world/map.test.ts": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/world/plans.json": {
-    "mtime": 1798516140.434363,
-    "seen": 1798516396.0622768,
-    "ast_hash": "9bb25b6b3d719d3214b6db28e2b1d1ab",
+    "mtime": 1798760182.4386823,
+    "seen": 1798760665.6981428,
+    "ast_hash": "28c40f952f9633a2820b9fdb62f6340f",
     "semantic_hash": ""
   },
   "apps/game/src/world/regions/bukit.ts": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/world/regions/index.ts": {
-    "mtime": 1798534120.7138357,
-    "seen": 1798534758.0595798,
-    "ast_hash": "15d9a4c42a6b4131bf51ac009dcc0fd9",
+    "mtime": 1798760298.8362155,
+    "seen": 1798760665.6981568,
+    "ast_hash": "167a5442932b84e255b001e620d23611",
     "semantic_hash": ""
   },
   "apps/game/src/world/regions/lembah.ts": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/world/regions/rumah.ts": {
-    "mtime": 1798263109.2567387,
-    "seen": 1798513292.763148,
-    "ast_hash": "40b72abe14de0da9476affd85e08f4bf",
+    "mtime": 1798760385.8650026,
+    "seen": 1798760665.698165,
+    "ast_hash": "17f27ae55ba015d28984eadcba1a271d",
     "semantic_hash": ""
   },
   "apps/game/src/world/walk.ts": {
@@ -282,15 +282,15 @@
     "semantic_hash": ""
   },
   "apps/game/tools/house-items.mjs": {
-    "mtime": 1798179458.8732471,
-    "seen": 1798195037.8275144,
-    "ast_hash": "abbb19b312aba55eb472864ad10c05a5",
+    "mtime": 1798760113.8672628,
+    "seen": 1798760665.6982045,
+    "ast_hash": "3fcce5b919f2cc321fa3b66ee601fdf8",
     "semantic_hash": ""
   },
   "apps/game/tools/house-parts.mjs": {
-    "mtime": 1798525278.7537432,
-    "seen": 1798525772.7510579,
-    "ast_hash": "48c9e4a189de0e575558e5f723cb2808",
+    "mtime": 1798760113.8561628,
+    "seen": 1798760665.6982067,
+    "ast_hash": "3bf61f047352582fc8cb2bad46a264d6",
     "semantic_hash": ""
   },
   "apps/game/tools/make-bagus.mjs": {
@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "apps/game/tools/make-plans.mjs": {
-    "mtime": 1798515170.9798336,
-    "seen": 1798515399.3414834,
-    "ast_hash": "0762639863a91588057c13372a543b15",
+    "mtime": 1798760113.8813815,
+    "seen": 1798760665.6982353,
+    "ast_hash": "1049c151179c1c5ead595385230409cb",
     "semantic_hash": ""
   },
   "apps/game/tools/make-trees.mjs": {
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "apps/game/public/maps/desa/config.json": {
-    "mtime": 1798711734.720384,
-    "seen": 1798712949.8206217,
-    "ast_hash": "f5b7c6afde4d8c5ef64fdb0de3c4562a",
+    "mtime": 1798760298.32705,
+    "seen": 1798760665.6978827,
+    "ast_hash": "1cafe9f5521edfd4476f92da56c346e8",
     "semantic_hash": ""
   },
   "apps/game/public/maps/desa/size.json": {
@@ -858,9 +858,9 @@
     "semantic_hash": ""
   },
   "apps/game/public/maps/desa/map.svg": {
-    "mtime": 1798532090.5143383,
-    "seen": 1798533497.6422236,
-    "ast_hash": "03b6fcc9a66d232d500c725621065324",
+    "mtime": 1798760124.2351034,
+    "seen": 1798760665.6984696,
+    "ast_hash": "7583bfa8aec33061e0eda90365959c17",
     "semantic_hash": ""
   },
   "docs/terrain/village-terrain-map.png": {
@@ -1062,21 +1062,21 @@
     "semantic_hash": ""
   },
   "apps/game/tools/make-bevel.mjs": {
-    "mtime": 1798532086.748431,
-    "seen": 1798533497.6420543,
-    "ast_hash": "0e32ca2c883fb8f2b1d87a7b5adac1f8",
+    "mtime": 1798760042.7319818,
+    "seen": 1798760665.6982176,
+    "ast_hash": "507eff0d7996408e2df538041565f2be",
     "semantic_hash": ""
   },
   "packages/terrain/src/bevel.test.ts": {
-    "mtime": 1798532568.4328306,
-    "seen": 1798533497.6420777,
-    "ast_hash": "c7c0afb030b8156dbe69e856db43326c",
+    "mtime": 1798736387.4537287,
+    "seen": 1798760665.6982656,
+    "ast_hash": "54b7f45f1fdb40c0165f52bdefeedc42",
     "semantic_hash": ""
   },
   "packages/terrain/src/bevel.ts": {
-    "mtime": 1798532568.4318304,
-    "seen": 1798533497.64208,
-    "ast_hash": "b5bdcbd3dae7ce58a5b3c426d9e372ec",
+    "mtime": 1798760124.0430164,
+    "seen": 1798760665.6982682,
+    "ast_hash": "3b68f6c2f8a594cdc0331ce2d791c556",
     "semantic_hash": ""
   },
   "packages/terrain/src/blocks.test.ts": {
@@ -1146,9 +1146,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/villagers.ts": {
-    "mtime": 1798534332.780326,
-    "seen": 1798534758.0593133,
-    "ast_hash": "80106e0c2fcfc2876384b1f3d9f5bca6",
+    "mtime": 1798760386.690323,
+    "seen": 1798760665.6979585,
+    "ast_hash": "ea9a9df4811243aa27d0024e6beb4ce5",
     "semantic_hash": ""
   },
   "apps/game/src/render/Duet.ts": {
@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/game/items.ts": {
-    "mtime": 1798717673.1767485,
-    "seen": 1798718219.1081653,
-    "ast_hash": "2f363f827ae89be4a2a3e151ba37f060",
+    "mtime": 1798760385.9743,
+    "seen": 1798760665.6979046,
+    "ast_hash": "92f194daa3f12726ada8df526dbed31f",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/defaultTools.test.ts": {
@@ -1374,9 +1374,9 @@
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-31-batik-negotiation-design.md": {
-    "mtime": 1798716411.7719903,
-    "seen": 1798716523.5501378,
-    "ast_hash": "50541243426957adba65b1b12cf9c33a",
+    "mtime": 1798718219.8478916,
+    "seen": 1798760665.6984546,
+    "ast_hash": "f0b0064a4b5b8d48191c43e94a10e2b9",
     "semantic_hash": ""
   },
   "apps/game/src/llm/character/bye.test.ts": {
@@ -1401,6 +1401,60 @@
     "mtime": 1798717673.2093654,
     "seen": 1798718219.108186,
     "ast_hash": "49b2e82df288cdc210741d3f42ec519e",
+    "semantic_hash": ""
+  },
+  "apps/game/src/llm/character/penjaga.ts": {
+    "mtime": 1798760386.5572267,
+    "seen": 1798760665.6979494,
+    "ast_hash": "21ddc99fd7b47e87786a46a4d3d76e44",
+    "semantic_hash": ""
+  },
+  "apps/game/tools/make-penjaga.mjs": {
+    "mtime": 1798760239.6023285,
+    "seen": 1798760665.6982324,
+    "ast_hash": "74784812f53841763a5dbc10cad26a96",
+    "semantic_hash": ""
+  },
+  "packages/terrain/src/wild.ts": {
+    "mtime": 1798736876.3959024,
+    "seen": 1798760665.6984072,
+    "ast_hash": "0ddb0591eede32e097bf167389f96187",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-31-wild-contours.md": {
+    "mtime": 1798736255.5915804,
+    "seen": 1798760665.6984448,
+    "ast_hash": "2fb9583cc15586e67ac6c9198a8bb208",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-31-wild-contours-design.md": {
+    "mtime": 1798736096.7937496,
+    "seen": 1798760665.6984603,
+    "ast_hash": "92004e62216228d3e877132501a5ad60",
+    "semantic_hash": ""
+  },
+  "apps/game/public/maps/rumah-kopdes-2/elevation.gif": {
+    "mtime": 1798760298.6921675,
+    "seen": 1798760665.6984868,
+    "ast_hash": "dd2107c8258ce6c6d16c418458ddbd67",
+    "semantic_hash": ""
+  },
+  "apps/game/public/maps/rumah-kopdes-2/zoning.gif": {
+    "mtime": 1798760298.69012,
+    "seen": 1798760665.6984894,
+    "ast_hash": "eab1c1988e89cd5c32974ea3533ac3f3",
+    "semantic_hash": ""
+  },
+  "apps/game/public/maps/rumah-kopdes/elevation.gif": {
+    "mtime": 1798760298.5867646,
+    "seen": 1798760665.6984918,
+    "ast_hash": "dd2107c8258ce6c6d16c418458ddbd67",
+    "semantic_hash": ""
+  },
+  "apps/game/public/maps/rumah-kopdes/zoning.gif": {
+    "mtime": 1798760298.585763,
+    "seen": 1798760665.6984944,
+    "ast_hash": "eab1c1988e89cd5c32974ea3533ac3f3",
     "semantic_hash": ""
   }
 }

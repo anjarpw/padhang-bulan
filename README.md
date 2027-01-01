@@ -121,7 +121,7 @@ The repository is a set of npm workspaces. Run the commands above from its root.
 - `apps/editor`: the terrain editor
 - `apps/game`: the game. The folders below are in it
 - `src/game`: game rules in plain TypeScript, with no React, Three.js or model code
-- `src/world`: walking rules, ground height, and the visible area of 5 x 5 blocks of 10 x 10 tiles
+- `src/world`: walking rules, ground height. What is drawn is the blocks of 10 x 10 tiles and the objects that the camera's view of the ground, with a margin, touches
 - `src/world/regions`: one file per area, with its colors and exits
 - `src/render`: the Three.js world and both cameras
 - `src/ui`: React screens

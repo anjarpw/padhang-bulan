@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { CHUNK, contains, overlaps, visibleArea, type Rect, type Tile } from '@padhang/terrain/grid'
+import { CHUNK, contains, touches, visibleArea, widened, type Corners, type Rect, type Tile } from '@padhang/terrain/grid'
 import type { Facing } from '../world/layout'
 import type { PlacedObject, Region } from '../world/map'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
-import { cameraDistance, cameraOffset, GAME_CAMERA, viewHeightFor, type CameraSettings } from './camera'
+import { cameraDistance, cameraOffset, GAME_CAMERA, MARGIN, viewHeightFor, type CameraSettings } from './camera'
 import { loadModel, MODELED } from './assets'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
@@ -81,6 +81,8 @@ export class WorldView {
   private labels: CanvasRenderingContext2D
   private size = { w: 1, h: 1 }
   private center: Tile = { x: 0, z: 0 }
+  /** What is drawn: the shape of the camera's view of the ground, and a margin around it. */
+  private seen: Corners = []
   private shown: Point = { x: 0, y: 0, z: 0 }
   private facing = 0
   private frame = 0
@@ -211,7 +213,7 @@ export class WorldView {
 
   setSettings(settings: CameraSettings) {
     this.settings = settings
-    this.report()
+    this.updateVisible()
   }
 
   /** The tile under a point on the page, in either camera. */
@@ -229,8 +231,7 @@ export class WorldView {
   private pick(point: THREE.Vector2): Tile | null {
     const ray = new THREE.Raycaster()
     ray.setFromCamera(point, this.gameCamera)
-    const area = visibleArea(this.center)
-    const loaded = this.chunks.filter((c) => overlaps(c.area, area))
+    const loaded = this.chunks.filter((c) => touches(c.area, this.seen))
     const targets: THREE.Object3D[] = loaded.flatMap((c) => c.ground ?? [])
     for (const i of this.items) if (i.data.kind === 'deck' && i.visible && i.model) targets.push(i.model)
     const hit = ray.intersectObjects(targets)[0]
@@ -292,15 +293,13 @@ export class WorldView {
     return ghost
   }
 
-  /** The virtualization rule: draw whatever has at least one tile in the visible area. */
   /**
    * Grass, pebbles and scrub, too small to show on the far land, are kept only for the ground that is near.
    * They are added a few pieces at a time to stay smooth, the closest first.
    */
   private dress() {
-    const area = visibleArea(this.center)
     const away = (c: Chunk) => Math.hypot(c.area.x + c.area.w / 2 - this.center.x, c.area.z + c.area.d / 2 - this.center.z)
-    const bare = this.chunks.filter((c) => !c.detail && overlaps(c.area, area)).sort((a, b) => away(a) - away(b))
+    const bare = this.chunks.filter((c) => !c.detail && touches(c.area, this.seen)).sort((a, b) => away(a) - away(b))
     for (const c of bare.slice(0, 2)) {
       c.detail = buildDetail(scatterDetail(this.region, c.area))
       for (const mesh of c.detail) this.world.add(mesh)
@@ -315,15 +314,27 @@ export class WorldView {
     c.detail = null
   }
 
+  /** What the camera sees of the ground and a margin around it, or a square of blocks when it sees the sky. */
+  private look(): { view: Corners | null; seen: Corners } {
+    const target = this.standingPoint(this.center)
+    this.placeGameCamera(target)
+    const view = this.cameraCorners(target.y)
+    if (view) return { view, seen: widened(view, MARGIN) }
+    const { x, z, w, d } = visibleArea(this.center)
+    return { view, seen: [[x, z], [x + w, z], [x + w, z + d], [x, z + d]] }
+  }
+
+  /** The virtualization rule: draw whatever has at least one tile in what is seen. */
   private updateVisible() {
-    const area = visibleArea(this.center)
+    const { view, seen } = this.look()
+    this.seen = seen
     for (const c of this.chunks) {
-      const near = overlaps(c.area, area)
+      const near = touches(c.area, seen)
       if (near && !c.ground) this.build(c)
       if (!near) this.undress(c)
     }
     for (const i of this.items) {
-      i.visible = overlaps(i.data, area)
+      i.visible = touches(i.data, seen)
       if (i.visible && !i.model) {
         i.model = buildObject(i.data, this.models.get(i.data.model ?? i.data.kind), (x, z) => this.region.heightAt(x, z))
         if (i.data.rim) this.shine(i.model)
@@ -332,8 +343,8 @@ export class WorldView {
       if (i.model) i.model.visible = i.visible
       if (i.model && i.data.kind === 'house') showRoof(i.model, !(i.data.floored ?? [i.data]).some((r) => contains(r, this.center)))
     }
-    setLine(this.border, [[area.x, area.z], [area.x + area.w, area.z], [area.x + area.w, area.z + area.d], [area.x, area.z + area.d]])
-    this.report()
+    setLine(this.border, seen)
+    this.report(view !== null)
   }
 
   /** Lets the water of a pond, and wet mud, mirror what is around them. */
@@ -346,16 +357,12 @@ export class WorldView {
     })
   }
 
-  private report() {
-    const area = visibleArea(this.center)
-    const target = this.standingPoint(this.center)
-    this.placeGameCamera(target)
-    const corners = this.cameraCorners(target.y)
-    const loaded = this.chunks.filter((c) => overlaps(c.area, area)).length
+  private report(cameraFits: boolean) {
+    const loaded = this.chunks.filter((c) => touches(c.area, this.seen)).length
     this.onStats?.({
       chunks: `${loaded}/${this.chunks.length}`,
       objects: `${this.items.filter((i) => i.visible).length}/${this.items.length}`,
-      cameraFits: corners !== null && corners.every(([x, z]) => x >= area.x && x <= area.x + area.w && z >= area.z && z <= area.z + area.d),
+      cameraFits,
     })
   }
 
@@ -380,7 +387,7 @@ export class WorldView {
   }
 
   /** What the game camera sees at Bagus's height, or null when it can see the horizon. */
-  private cameraCorners(y: number): [number, number][] | null {
+  private cameraCorners(y: number): Corners | null {
     const hits = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([px, py]) => onPlane(new THREE.Vector2(px, py), this.gameCamera, y))
     return hits.every((h) => h !== null) ? hits.map((h) => [h.x, h.z]) : null
   }
@@ -395,9 +402,8 @@ export class WorldView {
 
   /** Moves the herds that are near. The others wait, unseen. */
   private moveHerds(seconds: number, bagus: { x: number; z: number }) {
-    const near = visibleArea(this.center)
     for (const { herd, area, beasts } of this.herds) {
-      const seen = overlaps(area, near)
+      const seen = touches(area, this.seen)
       if (seen) herd.update(seconds, bagus)
       beasts.forEach((beast, n) => {
         beast.object.visible = seen
@@ -424,7 +430,7 @@ export class WorldView {
     canvas.width = this.size.w * ratio
     canvas.height = this.size.h * ratio
     this.labels.setTransform(ratio, 0, 0, ratio, 0, 0)
-    this.report()
+    this.updateVisible()
   }
 
   private tick = (now: number) => {
@@ -492,7 +498,6 @@ export class WorldView {
   }
 
   private render(camera: THREE.Camera, debug: boolean, x: number, y: number, w: number, h: number) {
-    const area = visibleArea(this.center)
     this.overlay.visible = debug
     this.vertices.visible = this.showVertices // switched in debug mode, and stays on in the game
     const gap = h / (debug ? this.span : this.fitted().viewHeight) / DETAIL // pixels between two vertices
@@ -501,7 +506,7 @@ export class WorldView {
     for (const i of this.items) if (i.ghost) i.ghost.visible = debug && !i.visible
     for (const c of this.chunks) {
       if (!c.ground) continue
-      const loaded = overlaps(c.area, area)
+      const loaded = touches(c.area, this.seen)
       c.ground.visible = loaded || debug
       c.ground.material = loaded ? this.near : this.far
       if (c.puddles) c.puddles.visible = loaded && !debug

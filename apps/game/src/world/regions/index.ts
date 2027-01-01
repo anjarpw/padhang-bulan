@@ -1,12 +1,13 @@
 import plans from '../plans.json'
 import { areaConfigs } from '../areas'
-import { buildSpec, doorsOf, imagesOf, type AreaInfo } from '../build'
+import { buildSteps, doorsOf, imagesOf, type AreaInfo, type Part } from '../build'
 import { mainGround, settler, wayOut } from '../drawn'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
-import { polygonFromSvg } from '@padhang/terrain/loadSvg'
+import { polygonFromSvg, type Told } from '@padhang/terrain/loadSvg'
+import type { Polygon } from '@padhang/terrain/polygonGround'
 import type { MapConfig, SourceFile } from '../../render/mapConfig'
 import type { RegionId } from '../layout'
-import type { Report } from '../loading'
+import { count, groundProgress, type Report } from '../loading'
 import type { Tile } from '@padhang/terrain/grid'
 import { Region, type RegionSpec } from '../map'
 import { bukit } from './bukit'
@@ -36,9 +37,24 @@ const { configs, footprints } = areaConfigs(plans)
 const built = new Map<RegionId, RegionSpec>()
 const ready = new Map<RegionId, Region>()
 
+/** Makes the ground of a saved map. The game does this in a worker (see ground.ts). */
+export type Shape = (text: string, told: Told) => Promise<Polygon>
+
+const PARTS: Record<Part, string> = {
+  ground: 'tanah, air, dan tepinya',
+  houses: 'mendirikan rumah',
+  trees: 'menanam pohon',
+  bridges: 'memasang jembatan',
+  fences: 'memasang pagar dan kandang',
+}
+const STEPS = Object.keys(PARTS)
+
 /** Reads every area's images and maps. `read` gets a path under public/, such as maps/gua/zoning.gif. */
-export async function loadMaps(read: (path: string) => Promise<Uint8Array>, report: Report = () => {}): Promise<void> {
-  await Promise.all((Object.keys(SPECS) as RegionId[]).map(async (id) => {
+export async function loadMaps(read: (path: string) => Promise<Uint8Array>, report: Report = () => {}, shape: Shape = async (text, told) => polygonFromSvg(text, told)): Promise<void> {
+  const ids = Object.keys(SPECS) as RegionId[]
+  let fetched = 0
+  await report({ stage: 'maps', detail: `Membaca peta ${ids.length} tempat`, share: 0 })
+  const areas = await Promise.all(ids.map(async (id) => {
     const images = new Map<string, Image>()
     const load = async <T>({ path }: SourceFile, decode: (bytes: Uint8Array) => T): Promise<T> => {
       try {
@@ -47,8 +63,9 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>, repo
         throw new Error(`Could not load ${path}: ${e instanceof Error ? e.message : e}`, { cause: e })
       }
     }
+    const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes)
     const { saved: beside } = configs[id]
-    const config: MapConfig = beside ? { ...configs[id], ...(await load(beside, (bytes) => JSON.parse(new TextDecoder().decode(bytes)) as Partial<MapConfig>)) } : configs[id]
+    const config: MapConfig = beside ? { ...configs[id], ...(await load(beside, (bytes) => JSON.parse(text(bytes)) as Partial<MapConfig>)) } : configs[id]
     for (const door of doorsOf(config, plans)) {
       const to = door.to as RegionId
       const way = { area: door.area, to, at: { x: 4, z: 7 }, facing: 'N' as const }
@@ -57,28 +74,54 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>, repo
       for (const exit of SPECS[to].exits) if (exit.to === id) exit.at = door.outside
     }
     await Promise.all(imagesOf(config).map(async (file) => void images.set(file.path, await load(file, decodeGif))))
-    const { polygon } = config
-    let ground
-    if (polygon) {
-      const text = await load(polygon, (bytes) => new TextDecoder().decode(bytes))
-      await report({ stage: 'ground' })
-      try {
-        ground = polygonFromSvg(text)
-      } catch (e) {
-        throw new Error(`Could not load ${polygon.path}: ${e instanceof Error ? e.message : e}`, { cause: e })
-      }
-      await report({ stage: 'village' })
-    }
-    built.set(id, buildSpec(SPECS[id], config, images, footprints, ground))
+    const drawing = config.polygon && { path: config.polygon.path, svg: await load(config.polygon, text) }
+    fetched++
+    await report({ stage: 'maps', detail: `Peta ${SPECS[id].name} terbaca (${fetched} dari ${ids.length})`, share: fetched / ids.length })
+    return { id, config, images, drawing, ground: undefined as Polygon | undefined }
   }))
+
+  const drawn = areas.filter((a) => a.drawing)
+  for (const [n, area] of drawn.entries()) {
+    const { path, svg } = area.drawing!
+    const tell = (task: Parameters<Told>[0], done: number, total: number) => {
+      const progress = groundProgress(task, done, total)
+      return report({ ...progress, detail: `${SPECS[area.id].name}: ${progress.detail}`, share: (n + progress.share!) / drawn.length })
+    }
+    await tell('read', 0, 1)
+    try {
+      area.ground = await shape(svg, (...telling) => void tell(...telling))
+    } catch (e) {
+      throw new Error(`Could not load ${path}: ${e instanceof Error ? e.message : e}`, { cause: e })
+    }
+  }
+
+  // a drawn area takes far longer to put together than a room, and counts for more of the bar
+  const weight = (a: (typeof areas)[number]) => (a.drawing ? 20 : 1)
+  const all = areas.reduce((sum, a) => sum + weight(a), 0)
+  let put = 0
+  for (const area of areas) {
+    const steps = buildSteps(SPECS[area.id], area.config, area.images, footprints, area.ground)
+    for (;;) {
+      const step = steps.next()
+      if (step.done) {
+        built.set(area.id, step.value)
+        break
+      }
+      await report({ stage: 'village', detail: `${SPECS[area.id].name}: ${PARTS[step.value]}`, share: (put + (weight(area) * STEPS.indexOf(step.value)) / STEPS.length) / all })
+    }
+    put += weight(area)
+  }
+
   ready.clear()
-  await report({ stage: 'paths' })
   // a drawing decides where one can be, so its ways out, the start there and the ways into it move onto its ground
-  for (const id of Object.keys(SPECS) as RegionId[]) {
-    if (!configs[id].polygon) continue
+  const moved = ids.filter((id) => configs[id].polygon)
+  for (const [n, id] of moved.entries()) {
+    const tell = (share: number, detail: string) => report({ stage: 'paths', detail: `${SPECS[id].name}: ${detail}`, share: (n + share) / moved.length })
+    await tell(0, 'mencari tanah yang bisa dijalani')
     const region = regionOf(id)
     const main = mainGround(region)
     const ground = new Set(main.map((t) => `${t.x},${t.z}`))
+    await tell(0.7, `menentukan jalan keluar di ${count(main.length)} petak`)
     const inside = new Map<RegionId, Tile>() // by where the way out that moved leads
     for (const exit of SPECS[id].exits) {
       const found = wayOut(region.spec.bounds, exit, ground)
@@ -86,6 +129,7 @@ export async function loadMaps(read: (path: string) => Promise<Uint8Array>, repo
       exit.area = found.area
       inside.set(exit.to, found.inside)
     }
+    await tell(0.85, 'menempatkan Bagus dan warga')
     const settle = settler(region, main) // once the ways out are in place, so that it keeps off them
     SPECS[id].start = built.get(id)!.start = settle(SPECS[id].start)
     for (const person of SPECS[id].people ?? []) person.at = settle(person.at)

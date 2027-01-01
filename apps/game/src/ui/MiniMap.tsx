@@ -1,22 +1,13 @@
 import type { Tile } from '@padhang/terrain/grid'
 import { useEffect, useMemo, useRef } from 'react'
 import type { Region } from '../world/map'
-import { paintLand, shownArea } from './mapDrawing'
-
-const PIXELS = 360 // to a side; shown at half that, so that it stays sharp on a dense screen
+import { pictureOf, PIXELS, shownArea } from './mapDrawing'
 
 export default function MiniMap({ region, at }: { region: Region; at: Tile }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const scale = PIXELS / shownArea(region.land, at).w
   // the land is painted once for each region; a step only moves the piece of it that shows
-  const painted = useMemo(() => {
-    const whole = document.createElement('canvas')
-    whole.width = region.land.w * scale
-    whole.height = region.land.d * scale
-    const g = whole.getContext('2d')
-    if (g) paintLand(g, region, scale)
-    return whole
-  }, [region, scale])
+  const painted = useMemo(() => pictureOf(region), [region])
 
   useEffect(() => {
     const g = canvas.current!.getContext('2d')
