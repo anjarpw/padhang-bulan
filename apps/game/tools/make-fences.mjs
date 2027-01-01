@@ -1,10 +1,20 @@
 // Builds the fences, public/models/fences.glb: for each kind a piece 1 and 2 units long, and the end that closes a
 // path. A piece runs along x around its middle and stands on y = 0, with its post at the near end only, so that
 // pieces in a row share them. Run: npm run make:fences
+import { fileURLToPath } from 'node:url'
 import * as THREE from 'three'
+import { createServer } from 'vite'
 import { foliage, LEAF, SPRIG } from './foliage.mjs'
-import { noise, writeGlb } from './glb.mjs'
-import { board, parts, random, round, start, vary, wood } from './house-parts.mjs'
+import { noise, png, writeGlb } from './glb.mjs'
+
+// fences are made of the same pieces as the houses, which are the game's own code
+const root = fileURLToPath(new URL('..', import.meta.url))
+const server = await createServer({ root, configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' })
+const pieces = await server.ssrLoadModule('/src/render/house-construction/pieces.ts')
+const textures = await server.ssrLoadModule('/src/render/house-construction/textures.ts')
+await server.close()
+const { board, round, start, vary } = pieces
+const wood = png(textures.wood.size, textures.wood.paint)
 
 const mat = (name, color, options) => new THREE.MeshStandardMaterial({ name, color, roughness: 0.9, metalness: 0, vertexColors: true, ...options })
 const BAMBOO = mat('bamboo', 0xd8c06a, { roughness: 0.6 })
@@ -23,7 +33,7 @@ function rail(long, y) {
     const x = position.getX(i)
     if (Math.abs(x) > long / 2 - 0.01) continue
     const ring = Math.round(x * 100)
-    if (!nudges.has(ring)) nudges.set(ring, [0.95 + random() * 0.2, (random() - 0.5) * 0.02])
+    if (!nudges.has(ring)) nudges.set(ring, [0.95 + pieces.random() * 0.2, (pieces.random() - 0.5) * 0.02])
     const [swell, sag] = nudges.get(ring)
     position.setXYZ(i, x, position.getY(i) * swell + sag, position.getZ(i) * swell)
   }
@@ -47,7 +57,7 @@ const POST = [0.42, 0.34, 0.3]
 function culm(x, z, high, radius) {
   const tint = vary(0.05)
   round(BAMBOO, new THREE.CylinderGeometry(radius * 0.92, radius, high + DEEP, 6), [x, (high - DEEP) / 2, z], tint)
-  round(BAMBOO, new THREE.CylinderGeometry(radius * 1.18, radius * 1.18, 0.022, 6, 1, true), [x, 0.3 + random() * 0.4, z], tint * 0.6)
+  round(BAMBOO, new THREE.CylinderGeometry(radius * 1.18, radius * 1.18, 0.022, 6, 1, true), [x, 0.3 + pieces.random() * 0.4, z], tint * 0.6)
 }
 
 const RAILS = [0.2, 0.48, 0.76]
@@ -65,7 +75,7 @@ function bambooFence(long) {
   for (let i = 0; i < count; i++) {
     const x = -long / 2 + ((i + 0.5) * long) / count
     const z = i % 2 ? -0.07 : 0.07
-    culm(x, z, 0.9 + random() * 0.1, 0.045)
+    culm(x, z, 0.9 + pieces.random() * 0.1, 0.045)
     // the cord goes round the culm and the rail behind it
     for (const y of RAILS) round(BAMBOO, new THREE.BoxGeometry(0.085, 0.045, 0.1), [x, y, z / 2], CORD)
   }
@@ -73,16 +83,16 @@ function bambooFence(long) {
 
 /** A loose leaf like those of the trees, lying on the hedge at `at` and lit like the face it grows from. */
 function leaf(at, out) {
-  const side = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).cross(out).normalize()
+  const side = new THREE.Vector3(pieces.random() - 0.5, pieces.random() - 0.5, pieces.random() - 0.5).cross(out).normalize()
   const up = out.clone().cross(side).normalize().addScaledVector(out, 0.35).normalize()
-  const long = 0.07 + random() * 0.04
+  const long = 0.07 + pieces.random() * 0.04
   const [tip, tail] = [at.clone().addScaledVector(up, long), at.clone().addScaledVector(up, -long)]
   const [l, r] = [at.clone().addScaledVector(side, long * 0.55), at.clone().addScaledVector(side, -long * 0.55)]
   const g = new THREE.BufferGeometry().setFromPoints([tail, r, tip, tail, tip, l])
   g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 6 }, () => out.toArray()).flat(), 3))
-  const [ou, ov] = [random(), random()]
+  const [ou, ov] = [pieces.random(), pieces.random()]
   g.setAttribute('uv', new THREE.Float32BufferAttribute([[0, 0], [0.1, 0], [0.1, 0.1], [0, 0], [0.1, 0.1], [0, 0.1]].flatMap(([x, y]) => [ou + x, ov + y]), 2))
-  parts.add(SPRIG, g, tone(at.y) * (0.95 + random() * 0.2))
+  pieces.parts.add(SPRIG, g, tone(at.y) * (0.95 + pieces.random() * 0.2))
 }
 
 const HIGH = 0.95
@@ -103,9 +113,9 @@ function block(long, wide, thick) {
     position.setXYZ(i, x, y + (end ? 0 : (lump[0](x * 1.3, z * 2) - 0.5) * 0.07), z + (lump[1](x * 1.3, y * 1.6) - 0.5) * 0.08 * Math.sign(z))
   }
   g.computeVertexNormals()
-  parts.add(LEAF, g, 1)
+  pieces.parts.add(LEAF, g, 1)
   // shaded from foot to top, over the one colour every part is given
-  const added = parts.shapes.get(LEAF).at(-1)
+  const added = pieces.parts.shapes.get(LEAF).at(-1)
   const color = added.getAttribute('color')
   const rows = added.getAttribute('position')
   for (let i = 0; i < color.count; i++) color.setXYZ(i, ...[0, 0, 0].map(() => tone(rows.getY(i))))
@@ -117,11 +127,11 @@ function grassFence(long) {
   const thick = 0.22
   block(long, wide, thick)
   for (let i = 0; i < Math.max(1, long); i++) round(LEAF, new THREE.CylinderGeometry(0.035, 0.035, 1.06 + DEEP, 6), [i - long / 2, (1.06 - DEEP) / 2, 0], POST_GREEN)
-  const spot = () => -wide / 2 + random() * wide
+  const spot = () => -wide / 2 + pieces.random() * wide
   for (let i = 0; i < wide * 12; i++) {
-    for (const side of [-1, 1]) leaf(new THREE.Vector3(spot(), 0.08 + random() * (HIGH - 0.1), side * (thick / 2 + 0.01)), new THREE.Vector3(0, 0, side))
+    for (const side of [-1, 1]) leaf(new THREE.Vector3(spot(), 0.08 + pieces.random() * (HIGH - 0.1), side * (thick / 2 + 0.01)), new THREE.Vector3(0, 0, side))
   }
-  for (let i = 0; i < wide * 8; i++) leaf(new THREE.Vector3(spot(), HIGH + 0.01, (random() - 0.5) * thick), new THREE.Vector3(0, 1, 0))
+  for (let i = 0; i < wide * 8; i++) leaf(new THREE.Vector3(spot(), HIGH + 0.01, (pieces.random() - 0.5) * thick), new THREE.Vector3(0, 1, 0))
 }
 
 const scene = new THREE.Object3D()
@@ -129,7 +139,7 @@ for (const [kind, make] of [['wood', woodFence], ['bamboo', bambooFence], ['gras
   for (const long of [0, 1, 2]) {
     start(211 + long)
     make(long)
-    scene.add(parts.build(`fence_${kind}_${long}`))
+    scene.add(pieces.parts.build(`fence_${kind}_${long}`))
   }
 }
 await writeGlb(new URL('../public/models/fences.glb', import.meta.url), scene, { textures: { splitwood: wood, bamboo: wood, leaf: foliage, sprig: foliage } })

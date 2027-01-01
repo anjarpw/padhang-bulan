@@ -17,7 +17,7 @@ npm run dev
 | `npm run dev:editor` | Starts the terrain editor |
 | `npm test` | Runs the tests |
 | `npm run typecheck` | Checks types |
-| `npm run make:bagus`, `npm run make:plans`, `npm run make:trees` | Build the models in `apps/game/public/models` again from the scripts in `apps/game/tools` |
+| `npm run make:bagus`, `npm run make:trees` | Build the models in `apps/game/public/models` again from the scripts in `apps/game/tools` |
 | `npm run build` | Builds for the web into `apps/game/dist/` |
 
 ## Controls
@@ -77,7 +77,7 @@ Two rules of the contour layer are written by hand or by a script, not yet with 
 - `data-elevation-strict="true"` on a line makes its rise an upright step, not a slope. Such a line has to be closed or run from border to border. More than two of them within a tile are too steep for Bagus.
 - `data-bevel="yard"` or `"wild"` marks a raised edge. Its `data-height` is over the ground that is there, not over the sea, so that the edge follows a sloping street. It can be strict too.
 
-`npm run make:bevel` draws the bevels again from the zones: 0.1 units straight up and then 0.5 more at 50% around explorable ground other than the street, and 1.5 units at 100% around forest and rock where nobody walks. Run it after repainting, and note that it replaces the bevels, edits made by hand included.
+`npm run make:bevel` draws the bevels again from the zones: 0.1 units straight up and then 0.5 more at 50% around explorable ground other than the street, and 1.5 units at 100% around forest and rock where nobody walks. Over that rim it draws random hills on the forest, up to 4 units, and crags on the rock, up to 5.5 units; these climb at most 1 up for 2 along from the rim, so strips too narrow for them keep the rim alone. The hills are the same every time (`wild.ts`). Run it after repainting, and note that it replaces the bevels, edits made by hand included.
 
 A map that has only the old pictures (`zoning.gif` and the rest) is made from them when opened, and is written to `map.svg` when saved.
 

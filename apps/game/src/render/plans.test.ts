@@ -1,40 +1,30 @@
-/// <reference types="node" />
-import { readFileSync } from 'node:fs'
+import * as THREE from 'three'
 import plans from '../world/plans.json'
+import { loadModel } from './assets'
+import { buildHouse, type HousePlan } from './house-construction'
 
 const TYPES = ['pyramid', 'joglo', 'prism-n', 'prism-e', 'prism-s', 'prism-w', 'prism-center', 'side-n', 'side-e', 'side-s', 'side-w']
-const ITEMS = ['double-door', 'step', 'chair', 'table', 'pot', 'bench']
+const ITEMS = ['double-door', 'step', 'chair', 'table', 'pot', 'bench', 'sign', 'flag']
 const FACINGS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const tiles = ([x1, z1, x2, z2]: number[]) => {
   const found: string[] = []
   for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) found.push(`${x},${z}`)
   return found
 }
-const read = (name: string) => {
-  const file = readFileSync(`public/models/${name}.glb`)
-  const jsonLength = file.readUInt32LE(12)
-  return { file, jsonLength, ...JSON.parse(file.toString('utf8', 20, 20 + jsonLength)) }
+const built = new Map<string, THREE.Mesh[]>()
+/** The meshes of a plan's house, one for each material. */
+function meshesOf(name: string) {
+  let meshes = built.get(name)
+  if (!meshes) built.set(name, (meshes = buildHouse((plans as Record<string, HousePlan>)[name]).children as THREE.Mesh[]))
+  return meshes
 }
+const materialsOf = (name: string) => meshesOf(name).map((m) => m.material as THREE.MeshStandardMaterial)
+const meshOf = (name: string, material: string) => meshesOf(name).find((m) => (m.material as THREE.Material).name === material)!
 
 // the material in the file for each choice a plan can make
-const WALLS: Record<string, string> = { woodwall: 'wood', brickwall: 'wall-brick', stonewall: 'wall-stone' }
+const WALLS: Record<string, string> = { woodwall: 'wood', brickwall: 'wall-brick', stonewall: 'wall-stone', plasterwall: 'wall-plaster' }
 const FLOORS: Record<string, string> = { stones: 'stone', wood: 'floor-wood', tiles: 'floor-tiles' }
 const ROOFS: Record<string, string> = { terracotta: 'roof', mossy: 'roof-mossy', dark: 'roof-dark', 'glazed-red': 'roof-glazed', old: 'roof-old', patched: 'roof-patched' }
-
-/** The numbers of one accessor of a plan's model. */
-function valuesOf(name: string) {
-  const { file, jsonLength, accessors, bufferViews } = read(name)
-  return (i: number) => {
-    const a = accessors[i]
-    const view = bufferViews[a.bufferView]
-    const start = 28 + jsonLength + (view.byteOffset ?? 0) + (a.byteOffset ?? 0)
-    const width = a.type === 'VEC3' ? 3 : 1
-    return Array.from({ length: a.count * width }, (_, k) => {
-      if (a.componentType === 5126) return file.readFloatLE(start + Math.floor(k / width) * (view.byteStride ?? width * 4) + (k % width) * 4)
-      return a.componentType === 5125 ? file.readUInt32LE(start + k * 4) : file.readUInt16LE(start + k * 2)
-    })
-  }
-}
 
 /** The material of a plan's floor: tiles come in kinds of their own. */
 const floorOf = (plan: any) => (plan.floor === 'tiles' ? `floor-tiles-${plan.floorProps.textureType}` : FLOORS[plan.floor])
@@ -46,22 +36,20 @@ test('there are at least five kinds of floor tile, white, grey and checker among
 })
 
 /** The points (or colours) of a plan's mesh in one material, three numbers at a time. */
-function triples(name: string, material: string, attribute = 'POSITION') {
-  const { materials, meshes } = read(name)
-  const primitive = meshes.flatMap((m: any) => m.primitives).find((p: any) => materials[p.material].name === material)
-  const numbers = valuesOf(name)(primitive.attributes[attribute])
-  return Array.from({ length: numbers.length / 3 }, (_, i) => numbers.slice(i * 3, i * 3 + 3))
+function triples(name: string, material: string, attribute = 'position') {
+  const numbers = meshOf(name, material).geometry.getAttribute(attribute).array
+  return Array.from({ length: numbers.length / 3 }, (_, i) => [numbers[i * 3], numbers[i * 3 + 1], numbers[i * 3 + 2]])
 }
 
 test('a terracotta roof has pale cream tiles and dark brown ones among the red', () => {
-  const colors = triples('house-mini-bata', 'roof', 'COLOR_0')
+  const colors = triples('house-mini-bata', 'roof', 'color')
   expect(colors.some(([r, g]) => r > 0.55 && g > r * 0.6)).toBe(true)
   expect(colors.some(([r, g]) => r < 0.13 && g < 0.05)).toBe(true)
   expect(colors.some(([r, g]) => r > 0.4 && g < 0.12)).toBe(true)
 })
 
 test('an old roof has weathered tiles over orange channels, and no green', () => {
-  const colors = triples('house-serambi', 'roof-old', 'COLOR_0')
+  const colors = triples('house-serambi', 'roof-old', 'color')
   expect(colors.some(([r, g]) => g > r * 0.55 && r > 0.08)).toBe(true) // grey-brown
   expect(colors.some(([r, g]) => r > 0.35 && g < r * 0.35)).toBe(true) // orange
   expect(colors.every(([r, g]) => g <= r)).toBe(true)
@@ -81,7 +69,7 @@ test('walls are trimmed to the height of a lowered roof, and not where the roof 
 })
 
 test('a mossy roof is weathered grey, with orange lichen and a little #a1a55c moss', () => {
-  const colors = triples('house-kecil', 'roof-mossy', 'COLOR_0')
+  const colors = triples('house-kecil', 'roof-mossy', 'color')
   // vertex colours are linear; a shade of a colour keeps the ratios between its parts
   const [r, g, b] = [0xa1, 0xa5, 0x5c].map((c) => (c / 255) ** 2.2)
   const moss = colors.filter((c) => Math.abs(c[1] / c[0] - g / r) < 0.01 && Math.abs(c[2] / c[0] - b / r) < 0.01)
@@ -92,11 +80,11 @@ test('a mossy roof is weathered grey, with orange lichen and a little #a1a55c mo
 })
 
 test('the glazed roof is an even, deep red', () => {
-  for (const [r, g] of triples('house-tinggi', 'roof-glazed', 'COLOR_0')) expect(r < 0.36 && g < r * 0.2).toBe(true)
+  for (const [r, g] of triples('house-tinggi', 'roof-glazed', 'color')) expect(r < 0.36 && g < r * 0.2).toBe(true)
 })
 
 test('a patched roof combines red, grey and cream tiles', () => {
-  const colors = triples('house-mini-kayu', 'roof-patched', 'COLOR_0')
+  const colors = triples('house-mini-kayu', 'roof-patched', 'color')
   expect(colors.some(([r, g]) => r > 0.35 && g < r * 0.3)).toBe(true)
   expect(colors.some(([r, g, b]) => r > 0.08 && g > r * 0.75 && b > r * 0.6)).toBe(true)
   expect(colors.some(([r, g]) => r > 0.55 && g > r * 0.6)).toBe(true)
@@ -124,15 +112,15 @@ test('the plans use every kind of wall, floor and roof texture', () => {
   expect(used(all.flatMap((p) => p.roofs.map((r) => r.props.textureType)))).toEqual(Object.keys(ROOFS).sort())
 })
 
-test.each(Object.entries(plans))('%s.glb is built with its own walls and roof textures', (name, plan) => {
-  const materials: any[] = read(name).materials
+test.each(Object.entries(plans))('%s is built with its own walls and roof textures', (name, plan) => {
+  const materials = materialsOf(name)
   const names = materials.map((m) => m.name)
   for (const special of ['wall-brick', 'wall-stone']) expect([special, names.includes(special)]).toEqual([special, special === WALLS[plan.walls]])
   const roofs = [...new Set(plan.roofs.map((r) => ROOFS[r.props.textureType]))]
   expect(names.filter((n) => Object.values(ROOFS).includes(n)).sort()).toEqual(roofs.sort())
   // glazed tiles shine
   const glazed = materials.find((m) => m.name === 'roof-glazed')
-  if (glazed) expect(glazed.pbrMetallicRoughness.roughnessFactor).toBeLessThan(0.5)
+  if (glazed) expect(glazed.roughness).toBeLessThan(0.5)
 })
 
 test('the plans use every roof type', () => {
@@ -147,10 +135,9 @@ test.each(Object.entries(plans))('%s: rooms and roofs stay on the foundation and
     expect(new Set(all).size).toBe(all.length)
     for (const [x1, z1, x2, z2] of areas) expect(x1 >= 0 && z1 >= 0 && x2 < w && z2 < d && x1 <= x2 && z1 <= z2).toBe(true)
   }
-  const { meshes, accessors } = read(name)
-  const boxes = meshes.flatMap((m: any) => m.primitives.map((p: any) => accessors[p.attributes.POSITION]))
-  for (const [axis, size] of [[0, w], [2, d]]) {
-    for (const b of boxes) expect(Math.max(-b.min[axis], b.max[axis])).toBeLessThan(size / 2 + 0.8)
+  for (const mesh of meshesOf(name)) {
+    const { min, max } = new THREE.Box3().setFromObject(mesh)
+    for (const [axis, size] of [['x', w], ['z', d]] as const) expect(Math.max(-min[axis], max[axis])).toBeLessThan(size / 2 + 0.8)
   }
 })
 
@@ -163,22 +150,26 @@ test.each(Object.entries(plans))('%s: every item is a known one, on or beside th
   }
 })
 
-test.each(Object.entries(plans))('%s.glb has one floor of its kind, and textures that include a roof to fade', (name, plan) => {
+test.each(Object.entries(plans))('%s has one floor of its kind, and textures that include a roof to fade', (name, plan) => {
   const [w, d] = plan.foundation
-  const { materials, meshes } = read(name)
-  const values = valuesOf(name)
-  const floor = meshes.flatMap((m: any) => m.primitives).find((p: any) => materials[p.material].name === floorOf(plan))
-  const position = values(floor.attributes.POSITION)
-  const index = values(floor.indices)
+  const { geometry } = meshOf(name, floorOf(plan))
+  const position = geometry.getAttribute('position')
+  const index = geometry.getIndex()!.array
   let area = 0
   for (let i = 0; i < index.length; i += 3) {
-    const [a, b, c] = index.slice(i, i + 3).map((v) => position.slice(v * 3, v * 3 + 3))
-    if (![a, b, c].every((p) => Math.abs(p[1] - 0.25) < 0.001)) continue
-    area += ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])) / 2
+    const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(position, index[i + k]))
+    if (![a, b, c].every((p) => Math.abs(p.y - 0.25) < 0.001)) continue
+    area += ((b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)) / 2
   }
   expect(area).toBeGreaterThan((w - 0.2) * (d - 0.4))
   expect(area).toBeLessThan((w + 0.3) * (d + 0.3)) // one floor at most
-  const bare = materials.filter((m: any) => !m.pbrMetallicRoughness.baseColorTexture).map((m: any) => m.name)
-  expect(bare.filter((n: string) => !['rattan', 'pot', 'leaf'].includes(n))).toEqual([])
-  expect(materials.some((m: any) => m.name.startsWith('roof'))).toBe(true)
+  const bare = materialsOf(name).filter((m) => !m.map).map((m) => m.name)
+  expect(bare.filter((n) => !['rattan', 'pot', 'leaf'].includes(n))).toEqual([])
+  expect(materialsOf(name).some((m) => m.name.startsWith('roof'))).toBe(true)
+  expect(meshesOf(name).every((m) => m.castShadow && m.receiveShadow)).toBe(true)
+})
+
+test('the game builds a house from its plan, with no file to load', async () => {
+  const model = await loadModel('house-kecil')
+  expect(model?.scene.children.map((m) => m.name)).toEqual(expect.arrayContaining(['Plan_stone', 'Plan_roof-mossy']))
 })

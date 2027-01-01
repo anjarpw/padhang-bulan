@@ -1,7 +1,7 @@
 import type { Rect, Tile } from '@padhang/terrain/grid'
 
 export type Facing = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW'
-export type RegionId = 'desa' | 'hutan' | 'lembah' | 'bukit' | 'pantai' | 'gua' | 'rumah-bagus' | 'rumah-desi' | 'rumah-ratna'
+export type RegionId = 'desa' | 'hutan' | 'lembah' | 'bukit' | 'pantai' | 'gua' | 'rumah-bagus' | 'rumah-desi' | 'rumah-ratna' | 'rumah-kopdes' | 'rumah-kopdes-2'
 
 export type Kind =
   | 'house' | 'deck' | 'tree' | 'palm' | 'rock' | 'flower' | 'cave' | 'crystal'

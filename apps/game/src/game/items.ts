@@ -33,6 +33,7 @@ export const newBags = (): Bags => ({
   [BAGUS]: { uang: 500, beras: 2, pisang: 3, singkong: 4 },
   darto: { uang: 60, tongkol: 6, kakap: 2, kembung: 5, singkong: 3, pancing: 2 },
   ajeng: { uang: 80, batik: 3, mangga: 4, cabai: 20 },
+  penjaga: { uang: 300, beras: 60, pisang: 12, singkong: 10, jagung: 15, cabai: 30 },
 })
 
 /** "50 kepeng", "2 kg beras" */

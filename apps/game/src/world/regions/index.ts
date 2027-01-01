@@ -15,11 +15,11 @@ import { gua } from './gua'
 import { hutan } from './hutan'
 import { lembah } from './lembah'
 import { pantai } from './pantai'
-import { rumahBagus, rumahDesi, rumahRatna } from './rumah'
+import { kopdes, kopdes2, rumahBagus, rumahDesi, rumahRatna } from './rumah'
 
 /** Every area as it is written, in the game or not. The terrain editor edits the maps of all of them. */
 export const AREAS: Record<RegionId, AreaInfo> = {
-  desa, hutan, lembah, bukit, pantai, gua, 'rumah-bagus': rumahBagus, 'rumah-desi': rumahDesi, 'rumah-ratna': rumahRatna,
+  desa, hutan, lembah, bukit, pantai, gua, 'rumah-bagus': rumahBagus, 'rumah-desi': rumahDesi, 'rumah-ratna': rumahRatna, 'rumah-kopdes': kopdes, 'rumah-kopdes-2': kopdes2,
 }
 
 /** Areas that are out of the game for now. Their maps and files are kept: take a name off to bring its area back. */

@@ -1,8 +1,9 @@
-// Add-ons a house plan can list in `items`. Each one is built at the origin facing south (+z), then turned and placed.
+/** Add-ons a house plan can list in `items`. Each one is built at the origin facing south (+z), then turned and placed. */
 import * as THREE from 'three'
-import { board, DARK, FLOOR, LEAF, parts, POT, RATTAN, round, STONE, vary, WOOD } from './house-parts.mjs'
+import type { HousePlan } from './plan'
+import { board, DARK, FLOOR, LEAF, parts, PLASTER, POT, RATTAN, RED, round, SIGN, STONE, vary, WOOD } from './pieces'
 
-const TURN = { S: 0, SE: 1, E: 2, NE: 3, N: 4, NW: 5, W: 6, SW: 7 }
+const TURN: Record<string, number> = { S: 0, SE: 1, E: 2, NE: 3, N: 4, NW: 5, W: 6, SW: 7 }
 
 /** A double door with carved panels, 2 tiles wide. It stands against the wall behind it. */
 function doubleDoor() {
@@ -40,7 +41,7 @@ function table() {
 }
 
 /** A plant in a clay pot. It stands on the ground, not on the foundation. */
-function pot({ size = 1 }) {
+function pot({ size = 1 }: { size?: number }) {
   const profile = [[0, 0], [0.13, 0], [0.2, 0.14], [0.2, 0.24], [0.14, 0.34], [0.17, 0.38], [0.14, 0.37], [0, 0.34]]
   round(POT, new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r * size, y * size)), 16), [0, 0, 0])
   for (let i = 0; i < 11; i++) {
@@ -58,10 +59,23 @@ function bench() {
   for (const x of [-0.68, 0.68]) for (const z of [-0.34, 0.34]) board(DARK, [0.08, 0.34, 0.08], [x, FLOOR + 0.17, z])
 }
 
-export const ITEMS = { 'double-door': doubleDoor, step, chair, table, pot, bench }
+/** A board on two posts that names the shop. */
+function sign() {
+  for (const s of [-1, 1]) board(DARK, [0.1, 1.5, 0.1], [s * 0.95, 0.75, 0], { tint: 0.9 })
+  round(SIGN, new THREE.BoxGeometry(2.5, 1, 0.08).scale(0.8, 0.5, 1), [0, 1.35, 0.02], 1)
+}
+
+/** The red and white flag on a pole. */
+function flag() {
+  board(DARK, [0.07, 3.1, 0.07], [0, 1.55, 0], { tint: 0.8 })
+  board(RED, [0.9, 0.3, 0.03], [0.48, 2.85, 0], { tint: 1, scale: 0.05 })
+  board(PLASTER, [0.9, 0.3, 0.03], [0.48, 2.55, 0], { tint: 1, scale: 0.05 })
+}
+
+export const ITEMS: Record<string, (options: { size?: number }) => void> = { 'double-door': doubleDoor, step, chair, table, pot, bench, sign, flag }
 
 /** Builds one item and puts it at `x, z`, looking the way `facing` says. */
-export function addItem({ item, facing, ...options }, x, z) {
+export function addItem({ item, facing, at: _, ...options }: HousePlan['items'][number], x: number, z: number) {
   if (!ITEMS[item]) throw new Error(`No item called ${item}`)
   if (!(facing in TURN)) throw new Error(`${item}: cannot face ${facing}`)
   const first = parts.count()

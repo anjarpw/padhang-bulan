@@ -69,6 +69,8 @@ export function areaConfigs(plans: Record<string, Plan>) {
     'rumah-bagus': ground('rumah-bagus'),
     'rumah-desi': ground('rumah-desi'),
     'rumah-ratna': ground('rumah-ratna'),
+    'rumah-kopdes': ground('rumah-kopdes'),
+    'rumah-kopdes-2': ground('rumah-kopdes-2'),
   }
   return { configs, footprints }
 }

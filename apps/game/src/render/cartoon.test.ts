@@ -2,6 +2,9 @@
 /** The village is drawn like its trees: flat colour in simple shapes, with no fine grain. */
 import { readdirSync, readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
+import type * as THREE from 'three'
+import plans from '../world/plans.json'
+import { buildHouse } from './house-construction'
 
 /** How much of a picture is flat: the share of pixels that are all but the same as the one to their right. */
 function flatness(pixels: ArrayLike<number>, width: number) {
@@ -30,9 +33,16 @@ function pixelsOf(png: Buffer) {
 const PEOPLE = ['bagus.glb', 'ajeng.glb', 'darto.glb', 'gembul.glb'] // a face may be painted
 const THE_TREES = ['leaf', 'sprig', 'bark'] // what the rest is modelled on
 
-/** Every picture on the village's models, by the name of its material. */
+/** Every picture on the village's models and houses, by the name of its material. */
 function pictures() {
-  const found = new Map<string, Buffer>()
+  const found = new Map<string, { pixels: ArrayLike<number>; width: number }>()
+  for (const plan of Object.values(plans)) {
+    for (const { material } of buildHouse(plan).children as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[]) {
+      if (!material.map || found.has(material.name)) continue // houses share their pictures
+      const { data, width } = material.map.image as unknown as { data: Uint8Array; width: number }
+      found.set(material.name, { pixels: data.filter((_, i) => i % 4 !== 3), width })
+    }
+  }
   for (const name of readdirSync('public/models').filter((f) => f.endsWith('.glb') && !PEOPLE.includes(f))) {
     const file = readFileSync(`public/models/${name}`)
     const length = file.readUInt32LE(12)
@@ -41,7 +51,7 @@ function pictures() {
       const texture = material.pbrMetallicRoughness?.baseColorTexture
       if (!texture || THE_TREES.includes(material.name)) continue
       const view = json.bufferViews[json.images[json.textures[texture.index].source].bufferView]
-      found.set(material.name, file.subarray(28 + length + (view.byteOffset ?? 0), 28 + length + (view.byteOffset ?? 0) + view.byteLength))
+      found.set(material.name, pixelsOf(file.subarray(28 + length + (view.byteOffset ?? 0), 28 + length + (view.byteOffset ?? 0) + view.byteLength)))
     }
   }
   return found
@@ -50,18 +60,15 @@ function pictures() {
 test('the pictures on houses and fences are flat colour, with lines only where one shape meets another', () => {
   const all = pictures()
   expect([...all.keys()]).toEqual(expect.arrayContaining(['wood', 'stone', 'wall-brick', 'roof', 'splitwood', 'floor-tiles-gray']))
-  const grainy = [...all].flatMap(([name, png]) => {
-    const { pixels, width } = pixelsOf(png)
+  const grainy = [...all].flatMap(([name, { pixels, width }]) => {
     const flat = flatness(pixels, width)
     return flat < 0.88 ? [`${name} ${flat.toFixed(2)}`] : []
   })
   expect(grainy).toEqual([])
-})
+}, 30_000) // it builds every house
 
 test('roof tiles are large, so that a roof shows them one by one', () => {
-  const file = readFileSync('public/models/house-mini-bata.glb')
-  const json = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)))
-  const roof = json.materials.findIndex((m: { name: string }) => m.name === 'roof')
-  const corners = json.meshes.flatMap((m: any) => m.primitives).filter((p: any) => p.material === roof).reduce((sum: number, p: any) => sum + json.accessors[p.attributes.POSITION].count, 0)
+  const roof = buildHouse(plans['house-mini-bata']).children.find((m) => (m as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material.name === 'roof') as THREE.Mesh
+  const corners = roof.geometry.getAttribute('position').count
   expect(corners).toBeLessThan(18_000)
 })

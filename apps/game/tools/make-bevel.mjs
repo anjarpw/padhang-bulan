@@ -1,5 +1,5 @@
 // Draws the bevels of the village map into the contour layer of public/maps/desa/map.svg: the kerb and slope of
-// its plots, and the high edge of the forest and rock around it. Nothing else in the map changes.
+// its plots, and the high edge and random hills of the forest and rock around it. Nothing else in the map changes.
 // Run it again after repainting the village: npm run make:bevel. It replaces the bevels already there, edits made
 // by hand included.
 import { readFileSync, writeFileSync } from 'node:fs'
