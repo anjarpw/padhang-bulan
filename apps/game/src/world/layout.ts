@@ -8,6 +8,12 @@ export type Kind =
   | 'wall' | 'bed' | 'table' | 'stove' | 'rug' | 'fence'
   | 'soil' | 'hay' | 'pond' | 'mud'
 
+/**
+ * A long block that stands in the way, turned and tilted as it lies: from the middle of one end of its foot to that
+ * of the other, each as x, level and z, and how wide it is across.
+ */
+export type Slab = { from: [number, number, number]; to: [number, number, number]; wide: number }
+
 export type MapObject = Rect & {
   id: string
   kind: Kind
@@ -18,6 +24,8 @@ export type MapObject = Rect & {
   walkable: boolean
   /** The parts that block, when it isn't all of it. Bagus can walk on the rest. */
   solid?: Rect[]
+  /** What blocks, where it does not lie square with the tiles, as a fence does: these, in place of `solid`. */
+  slabs?: Slab[]
   /** A house as it stands: the corners of its floor in turn, and of each of its rooms. */
   outline?: { base: [number, number][]; rooms: [number, number][][] }
   /** How far the walkable part is above the ground it stands on, in levels. */

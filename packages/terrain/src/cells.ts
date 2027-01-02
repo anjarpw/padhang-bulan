@@ -11,6 +11,9 @@ export function columnName(column: number): string {
   return name
 }
 
+/** The name of the cell a place is in, such as M17. The place is in tiles from the north-west corner of the map. */
+export const cellAt = (x: number, z: number): string => `${columnName(Math.floor(x / CELL))}${Math.floor(z / CELL) + 1}`
+
 /** Where the lines fall along a side `length` tiles long, in tiles from its edge. */
 export const linesAlong = (length: number): number[] => Array.from({ length: Math.floor(length / CELL) + 1 }, (_, i) => i * CELL)
 

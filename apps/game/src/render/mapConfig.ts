@@ -28,6 +28,9 @@ export type Deck = {
     excludes?: string
 }
 
+/** Where an object that follows a line lies: by its own places, or along a guide line of the map. */
+type Along = { path: [number, number][] /* in the game's tiles */ } | { pathRefOnMap: string /* the id of a guide line drawn on the polygon's map */ }
+
 export type ObjectDescription = { id?: string } & ({ // id: its name in a saved config
     source: SourceFile | Func
     types: "determined-single"
@@ -47,11 +50,10 @@ export type ObjectDescription = { id?: string } & ({ // id: its name in a saved 
 } | {
     source: (SourceFile | Func)
     types: "follow-path"
-} & ({
-    path: [number, number][] // in the game's tiles
-} | {
-    pathRefOnMap: string // the id of a guide line drawn on the polygon's map
-}) | ({ types: "pasture" } & Pasture))
+} & Along | {
+    types: "stepping-stones" // a path of flat stones, with nothing growing or standing on it
+    width: number // tiles from side to side
+} & Along | ({ types: "pasture" } & Pasture))
 
 export type MapConfig = {
     name: string

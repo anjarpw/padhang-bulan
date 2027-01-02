@@ -23,36 +23,48 @@ function kit(seed) {
   const between = (a, b) => a + random() * (b - a)
   const parts = new Parts()
 
-  /** A tapered limb from one point to another. */
-  function limb(from, to, thick, thin, tone = between(0.97, 1.03), material = BARK, sides = 9) {
+  /** A tapered limb from one point to another, square as a sawn beam. */
+  function limb(from, to, thick, thin, tone = between(0.97, 1.03), material = BARK) {
     const along = to.clone().sub(from)
-    const g = new THREE.CylinderGeometry(thin, thick, along.length(), sides, 1, true)
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v(0, 1, 0), along.clone().normalize()))
+    // a square's corners are further out than its sides: a little wider, it looks as thick as a round one
+    let g = new THREE.CylinderGeometry(thin * 1.2, thick * 1.2, along.length(), 4, 1, true)
+    g.rotateY(Math.PI / 4).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v(0, 1, 0), along.clone().normalize()))
     g.translate(...from.clone().addScaledVector(along, 0.5).toArray())
+    g = g.toNonIndexed()
+    g.computeVertexNormals() // each face flat
     parts.add(material, g, tone)
   }
 
-  /** A rounded ball, flattened a little, and shaded as a smooth one however few its sides. */
-  function ball(center, r, detail, bumpy) {
-    const g = new THREE.IcosahedronGeometry(r, detail)
-    const p = g.getAttribute('position')
-    const normals = g.getAttribute('normal')
-    for (let i = 0; i < p.count; i++) {
-      const q = v(p.getX(i), p.getY(i), p.getZ(i))
-      const d = q.clone().normalize()
-      // by direction, so shared corners move together and no gaps open
-      if (bumpy) q.multiplyScalar(0.94 + 0.12 * bumpy(d.x * 0.5 + d.y * 0.21, d.z * 0.5 + d.y * 0.33))
-      p.setXYZ(i, q.x, q.y * 0.72, q.z)
-      const n = v(d.x, d.y / 0.72, d.z).normalize()
-      normals.setXYZ(i, n.x, n.y, n.z)
-    }
+  /** A squared block, a little lower than it is wide and set a little askew: six flat faces. */
+  function block(center, half) {
+    const g = new THREE.BoxGeometry(half * 2, half * 1.5, half * 2)
+    g.rotateX(between(-0.14, 0.14)).rotateZ(between(-0.14, 0.14)).rotateY(between(0, Math.PI / 2))
     return g.translate(center.x, center.y, center.z)
   }
 
-  /** A cloud of leaves: one ball, with smaller ones round it that give it a scalloped outline, lighter on top. */
+  /**
+   * A lump of leaves about `half` from its middle to its sides: twenty flat faces round corners pushed in and out
+   * unevenly, so that no two of them are alike.
+   */
+  function lump(center, half) {
+    const g = new THREE.IcosahedronGeometry(half * 1.38, 0)
+    const at = g.getAttribute('position')
+    const out = new Map() // by the corner's place, so that the faces that meet there still do
+    for (let i = 0; i < at.count; i++) {
+      const p = v(at.getX(i), at.getY(i), at.getZ(i))
+      const key = p.toArray().map((c) => c.toFixed(3)).join()
+      if (!out.has(key)) out.set(key, p.clone().multiplyScalar(between(0.68, 1.15)).add(v(between(-0.2, 0.2), between(-0.2, 0.2), between(-0.2, 0.2)).multiplyScalar(half)))
+      at.setXYZ(i, ...out.get(key).toArray())
+    }
+    g.scale(1, 0.75, 1).rotateX(between(-0.4, 0.4)).rotateZ(between(-0.4, 0.4)).rotateY(between(0, Math.PI * 2))
+    g.computeVertexNormals() // each face flat
+    return g.translate(center.x, center.y, center.z)
+  }
+
+  /** A cloud of leaves: one lump, with smaller ones round it that break up its outline, lighter on top. */
   function clump(center, r, tone) {
     const lit = (k) => (typeof tone === 'number' ? tone * k : tone.map((c) => c * k))
-    parts.add(LEAF, ball(center, r * 0.94, 2, noise(Math.floor(between(1, 9999)), 7, 7)), tone)
+    parts.add(LEAF, lump(center, r * 0.76), tone)
     const count = 5
     const turn = between(0, Math.PI * 2)
     for (let i = 0; i < count; i++) {
@@ -62,7 +74,7 @@ function kit(seed) {
       const out = v(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y))
       const wide = r * between(0.53, 0.62)
       const at = v(out.x, out.y * 0.72, out.z).multiplyScalar(r * 0.66).add(center)
-      parts.add(y > 0.4 ? SPRIG : LEAF, ball(at, wide, 2), lit(0.98 + 0.1 * y))
+      parts.add(y > 0.4 ? SPRIG : LEAF, lump(at, wide * 0.78), lit(0.98 + 0.1 * y))
     }
   }
 
@@ -75,7 +87,7 @@ function kit(seed) {
     parts.add(material, g, tone)
   }
 
-  return { between, parts, limb, ball, clump, flat }
+  return { between, parts, limb, block, lump, clump, flat }
 }
 
 /** The broad rain tree: a forked trunk under a wide crown that fills `size` x `size` tiles. */
@@ -129,7 +141,7 @@ function beringin(size) {
     const a = i * 1.047 + between(-0.2, 0.2)
     const out = v(Math.cos(a), 0, Math.sin(a))
     const waist = out.clone().multiplyScalar(thick * 0.7).setY(size * 0.24)
-    limb(out.clone().multiplyScalar(thick * 2).setY(-0.06), waist, thick * 0.75, thick * 0.5)
+    limb(out.clone().multiplyScalar(thick * 2).setY(-0.02), waist, thick * 0.75, thick * 0.5)
     limb(waist, top.clone().addScaledVector(out, thick * 1.1), thick * 0.5, thick * 0.45)
   }
 
@@ -159,15 +171,15 @@ function beringin(size) {
       const from = at.clone().add(v(between(-0.5, 0.5) * wide, -wide * 0.35, between(-0.5, 0.5) * wide))
       const down = i % 3 === 0 && k === 0
       const end = from.clone().setY(down ? -0.05 : from.y * between(0.3, 0.65))
-      limb(from, end, down ? thick * 0.2 : 0.035, down ? thick * 0.28 : 0.02, between(1.05, 1.2), BARK, 5)
+      limb(from, end, down ? thick * 0.2 : 0.035, down ? thick * 0.28 : 0.02, between(1.05, 1.2))
     }
   }
   return parts.build(`beringin_${size}x${size}`)
 }
 
-/** Kelor: a thin pale trunk, a few upright branches, small airy tufts of round leaves and long pods. */
+/** Kelor: a thin pale trunk, a few upright branches, small airy tufts of leaves and long pods. */
 function moringa(size) {
-  const { between, parts, limb, ball } = kit(300 + size)
+  const { between, parts, limb, lump } = kit(300 + size)
   const pale = [1.35, 1.35, 1.3]
   const fork = v(0.08, size * 0.5, -0.05)
   limb(v(0, -0.05, 0), fork, 0.13, 0.09, pale)
@@ -176,41 +188,39 @@ function moringa(size) {
     const far = size * between(0.2, 0.3)
     const tip = v(Math.cos(a) * far, size * (i === 0 ? 1.28 : between(0.92, 1.16)), Math.sin(a) * far)
     const bend = fork.clone().lerp(tip, 0.5).add(v(Math.cos(a) * 0.15, -0.1, Math.sin(a) * 0.15))
-    limb(fork, bend, 0.075, 0.05, pale, BARK, 6)
-    limb(bend, tip, 0.05, 0.025, pale, BARK, 6)
-    // sprays of leaves along the upper half: many small flat puffs, with gaps between them
+    limb(fork, bend, 0.075, 0.05, pale)
+    limb(bend, tip, 0.05, 0.025, pale)
+    // sprays of leaves along the upper half: many small lumps, with gaps between them
     for (let k = 0; k < 11; k++) {
       const at = bend.clone().lerp(tip, between(0.15, 1.05)).add(v(between(-0.38, 0.38), between(-0.16, 0.3), between(-0.38, 0.38)))
-      parts.add(k % 3 ? SPRIG : LEAF, ball(at, between(0.13, 0.22), 1), k % 3 ? [1.25, 1.2, 0.8] : [1.35, 1.3, 0.85])
+      parts.add(k % 3 ? SPRIG : LEAF, lump(at, between(0.11, 0.18)), k % 3 ? [1.25, 1.2, 0.8] : [1.35, 1.3, 0.85])
     }
     if (i % 2) continue
     for (let k = 0; k < 2; k++) {
       const from = bend.clone().lerp(tip, between(0.1, 0.4))
-      limb(from, from.clone().add(v(between(-0.08, 0.08), -between(0.75, 1.05), between(-0.08, 0.08))), 0.06, 0.025, [0.85, 1.4, 0.55], BARK, 5)
+      limb(from, from.clone().add(v(between(-0.08, 0.08), -between(0.75, 1.05), between(-0.08, 0.08))), 0.06, 0.025, [0.85, 1.4, 0.55])
     }
   }
   return parts.build(`moringa_${size}x${size}`)
 }
 
-/** Cemara: a straight trunk in skirts of needles, each smaller than the one below, with ragged hems. */
+/** Cemara: a straight trunk in four-sided skirts of needles, each smaller than the one below. */
 function cemara(size) {
   const { between, parts, limb, flat } = kit(400 + size)
   const tall = size * 1.6
   limb(v(0, -0.05, 0), v(0, tall * 0.7, 0), size * 0.06, size * 0.025, 0.8)
   const tiers = 5
-  const points = 16
   for (let i = 0; i < tiers; i++) {
     const t = i / (tiers - 1)
     const low = tall * (0.16 + 0.6 * t)
     const wide = size * (0.49 - 0.31 * t)
     const peak = v(0, low + tall * (0.3 - 0.06 * t), 0)
-    const turn = between(0, 1)
-    const hem = Array.from({ length: points }, (_, k) => {
-      const a = (k / points) * Math.PI * 2 + turn
-      const out = wide * (k % 2 ? between(0.66, 0.74) : between(0.94, 1))
-      return v(Math.cos(a) * out, low + (k % 2 ? 0.09 : -0.04) * size, Math.sin(a) * out)
+    const turn = between(0, Math.PI / 2)
+    const hem = Array.from({ length: 4 }, (_, k) => {
+      const a = (k / 4) * Math.PI * 2 + turn
+      return v(Math.cos(a) * wide, low - 0.01 * size, Math.sin(a) * wide)
     })
-    for (let k = 0; k < points; k++) flat(NEEDLE, [peak, hem[(k + 1) % points], hem[k]], 0.85 + 0.3 * t + (k % 2) * 0.08)
+    for (let k = 0; k < 4; k++) flat(NEEDLE, [peak, hem[(k + 1) % 4], hem[k]], 0.85 + 0.3 * t + (k % 2) * 0.08)
   }
   return parts.build(`cemara_${size}x${size}`)
 }
@@ -233,8 +243,8 @@ function bamboo(size) {
     for (let j = 0; j < joints; j++) {
       const [from, to] = [at(j / joints), at((j + 1) / joints)]
       const narrow = 1 - (j / joints) * 0.45
-      limb(from, to, thick * narrow, thick * narrow * 0.92, tone, CANE, 6)
-      limb(to.clone().add(v(0, -0.035, 0)), to.clone().add(v(0, 0.015, 0)), thick * narrow * 1.3, thick * narrow * 1.3, 0.7, CANE, 6)
+      limb(from, to, thick * narrow, thick * narrow * 0.92, tone, CANE)
+      limb(to.clone().add(v(0, -0.035, 0)), to.clone().add(v(0, 0.015, 0)), thick * narrow * 1.3, thick * narrow * 1.3, 0.7, CANE)
     }
     // sprays of blade-shaped leaves
     for (let s = 0; s < 5; s++) {
@@ -255,7 +265,7 @@ function bamboo(size) {
 
 /** A coconut palm: a bent ringed trunk, arching fronds with notched edges, and nuts beneath them. */
 function palm(size) {
-  const { between, parts, limb, ball, flat } = kit(600 + size)
+  const { between, parts, limb, block, flat } = kit(600 + size)
   const tall = size * 1.55
   const lean = size * 0.06
   const at = (t) => v(lean * t * t, tall * t - 0.05, 0)
@@ -289,7 +299,7 @@ function palm(size) {
   }
   for (let i = 0; i < 4; i++) {
     const a = i * 1.57 + 0.4
-    parts.add(BARK, ball(head.clone().add(v(Math.cos(a) * size * 0.06, -size * 0.07, Math.sin(a) * size * 0.06)), size * 0.06, 1), [1.1, 0.9, 0.4])
+    parts.add(BARK, block(head.clone().add(v(Math.cos(a) * size * 0.06, -size * 0.07, Math.sin(a) * size * 0.06)), size * 0.05), [1.1, 0.9, 0.4])
   }
   return parts.build(`palm_${size}x${size}`)
 }

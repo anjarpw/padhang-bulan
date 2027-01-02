@@ -39,6 +39,8 @@ export type GroundSpec = {
   excluded?: readonly Exclusion[]
   /** The crowns of the trees, by the tiles they cover. Fallen leaves lie under them, and the grass is thinner. */
   trees?: readonly Rect[]
+  /** Paths of stepping stones, each by its places in turn, `width` tiles from side to side. */
+  trails?: readonly { points: readonly (readonly [number, number])[]; width: number }[]
   /** How much of the height at a place is a raised edge, in levels, which anyone steps up without climbing. */
   kerb?: (x: number, z: number) => number
   /** Whether a place is road, walked on or not. Only its own pebbles lie on it, and no tree stands there. */

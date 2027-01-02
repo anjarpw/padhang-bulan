@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { CHUNK, contains, touches, visibleArea, widened, type Corners, type Rect, type Tile } from '@padhang/terrain/grid'
+import { CHUNK, contains, hull, touches, visibleArea, widened, type Corners, type Rect, type Tile } from '@padhang/terrain/grid'
 import type { Facing } from '../world/layout'
 import type { PlacedObject, Region } from '../world/map'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
-import { cameraDistance, cameraOffset, GAME_CAMERA, MARGIN, viewHeightFor, type CameraSettings } from './camera'
+import { cameraDistance, cameraOffset, GAME_CAMERA, groundInView, headTilt, MARGIN, viewHeightFor, type CameraSettings } from './camera'
 import { loadModel, MODELED } from './assets'
 import { collisionBoxes } from './collisions'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
@@ -11,6 +11,7 @@ import { Character } from './Character'
 import { Mirror } from './Mirror'
 import { TALKING } from '../world/people'
 import { Herd, HABITS, type Beast } from '../world/herd'
+import { spotOn, type Spot, type Thing } from './spot'
 import { SURFACE, type Shine } from './pasture'
 import { buildPuddles, puddlesIn } from '@padhang/terrain/puddles'
 import { buildDetail, scatterDetail } from '@padhang/terrain/scatter'
@@ -61,9 +62,9 @@ export class WorldView {
   private closed = false
   private ghostMaterial = overlayMaterial(0x9fb0d8)
   private hero = new Character('bagus', buildBagus(), STRIDE, true)
-  private people: { person: Character; at: Tile; rest: number }[] = []
+  private people: { person: Character; name: string; at: Tile; rest: number }[] = []
   private bagus = this.hero.object
-  private herds: { herd: Herd; area: Rect; beasts: Character[] }[] = []
+  private herds: { herd: Herd; animal: string; area: Rect; beasts: Character[] }[] = []
   private region!: Region
   private chunks: Chunk[] = []
   private items: Item[] = []
@@ -84,6 +85,7 @@ export class WorldView {
   private center: Tile = { x: 0, z: 0 }
   /** What is drawn: the shape of the camera's view of the ground, and a margin around it. */
   private seen: Corners = []
+  private floor = 0 // the height of the lowest land in view, in units
   private shown: Point = { x: 0, y: 0, z: 0 }
   private facing = 0
   private frame = 0
@@ -165,13 +167,13 @@ export class WorldView {
         this.chunks.push({ area, ground: null, water: null, puddles: null, detail: null })
       }
     }
-    this.people = (spec.people ?? []).map(({ model, at: tile, facing: way }) => {
+    this.people = (spec.people ?? []).map(({ model, name, at: tile, facing: way }) => {
       const { x, z } = tile
       const person = new Character(model, buildBagus(), STRIDE)
       person.object.position.set(x + 0.5, region.surfaceAt(x + 0.5, z + 0.5) * LEVEL_HEIGHT, z + 0.5)
       person.object.rotation.y = TURN[way]
       this.world.add(person.object)
-      return { person, at: tile, rest: TURN[way] }
+      return { person, name, at: tile, rest: TURN[way] }
     })
     this.herds = (spec.pastures ?? []).map((pasture) => {
       const { animal, around, at: [mx, mz], radius: r } = pasture
@@ -182,7 +184,7 @@ export class WorldView {
         this.world.add(beast.object)
         return beast
       })
-      return { herd, beasts, area: { x: mx - r, z: mz - r, w: 2 * r, d: 2 * r } }
+      return { herd, animal, beasts, area: { x: mx - r, z: mz - r, w: 2 * r, d: 2 * r } }
     })
     this.items = region.objects.map((data) => ({ data, model: null, ghost: null, visible: false }))
     this.sky.set(spec.light.sky)
@@ -215,6 +217,33 @@ export class WorldView {
   setSettings(settings: CameraSettings) {
     this.settings = settings
     this.updateVisible()
+  }
+
+  /** The very place under a point on the map view, and what is there. */
+  spotAt(clientX: number, clientY: number): Spot | null {
+    const box = this.host.getBoundingClientRect()
+    const [px, py] = [clientX - box.left, clientY - box.top]
+    // the small picture of the game camera, in the corner, is not the map
+    if (px > box.width * (1 - INSET.size) - INSET.margin && py > box.height * (1 - INSET.size) - INSET.margin) return null
+    const ray = new THREE.Raycaster()
+    ray.setFromCamera(new THREE.Vector2((px / box.width) * 2 - 1, 1 - (py / box.height) * 2), this.debugCamera)
+
+    const things: Thing[] = []
+    for (const c of this.chunks) {
+      // the small picture, drawn last, leaves the far ground hidden
+      if (c.ground) c.ground.visible = true
+      for (const mesh of [c.ground, c.water]) if (mesh) things.push({ object: mesh })
+    }
+    for (const { data, model, ghost, visible } of this.items) {
+      const object = visible ? model : ghost
+      if (!object) continue
+      object.visible = true
+      const at = data.at ?? { x: data.x + data.w / 2, z: data.z + data.d / 2 }
+      things.push({ object, name: data.model ?? data.id, at, boxes: data.walkable ? [] : (data.solid ?? [data]) })
+    }
+    for (const { herd, animal, beasts } of this.herds) beasts.forEach((b, n) => things.push({ object: b.object, name: animal, at: herd.animals[n] }))
+    for (const { person, name, at } of this.people) things.push({ object: person.object, name, at })
+    return spotOn(ray, things)
   }
 
   /** The tile under a point on the page, in either camera. */
@@ -293,6 +322,11 @@ export class WorldView {
     const ghost = new THREE.LineSegments(GHOST, this.ghostMaterial)
     ghost.scale.set(data.w, data.height, data.d)
     ghost.position.set(data.x + data.w / 2, data.level * LEVEL_HEIGHT + data.height / 2, data.z + data.d / 2)
+    // a click takes it as the block it outlines, not as its thin lines
+    ghost.raycast = (ray, hits) => {
+      const point = ray.ray.intersectBox(new THREE.Box3().setFromObject(ghost), new THREE.Vector3())
+      if (point) hits.push({ distance: point.distanceTo(ray.ray.origin), point, object: ghost })
+    }
     return ghost
   }
 
@@ -321,7 +355,10 @@ export class WorldView {
   private look(): { view: Corners | null; seen: Corners } {
     const target = this.standingPoint(this.center)
     this.placeGameCamera(target)
-    const view = this.cameraCorners(target.y)
+    const { land } = this.region
+    const found = groundInView((y) => this.cameraCorners(y), target.y, (x, z) => (contains(land, { x, z }) ? this.region.surfaceAt(x, z) * LEVEL_HEIGHT : null))
+    const view = found && found.view
+    this.floor = found ? found.floor : target.y
     if (view) return { view, seen: widened(view, MARGIN) }
     const { x, z, w, d } = visibleArea(this.center)
     return { view, seen: [[x, z], [x + w, z], [x + w, z + d], [x, z + d]] }
@@ -344,7 +381,7 @@ export class WorldView {
         this.world.add(i.model)
       }
       if (i.model) i.model.visible = i.visible
-      if (i.model && i.data.kind === 'house') showRoof(i.model, !(i.data.floored ?? [i.data]).some((r) => contains(r, this.center)))
+      if (i.model && i.data.kind === 'house') showRoof(i.model, !(i.data.floored ?? [i.data]).some((r) => contains(r, { x: Math.floor(this.center.x + 0.5), z: Math.floor(this.center.z + 0.5) })))
     }
     setLine(this.border, seen)
     this.report(view !== null)
@@ -446,6 +483,7 @@ export class WorldView {
     const z = this.shown.z + dz * part
     turnTo(this.bagus, this.facing, step * 2.5)
     this.hero.update(seconds, Math.hypot(dx, dz) > 0.001)
+    this.hero.raiseHead(headTilt(this.settings.turn, this.bagus.rotation.y))
     for (const { person, at, rest } of this.people) {
       const near = Math.hypot(x - at.x, z - at.z) <= TALKING
       turnTo(person.object, near ? Math.atan2(x - at.x, z - at.z) : rest, step) // they look at who comes to talk
@@ -481,9 +519,9 @@ export class WorldView {
     c.lookAt(x, 0, z)
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
-    const corners = this.cameraCorners(y)
-    this.footprint.visible = corners !== null
-    if (corners) setLine(this.footprint, corners)
+    const [level, below] = [this.cameraCorners(y), this.cameraCorners(Math.min(y, this.floor))]
+    this.footprint.visible = level !== null && below !== null
+    if (level && below) setLine(this.footprint, hull([...level, ...below]))
     this.render(c, true, 0, 0, w, h)
 
     const iw = Math.round(w * INSET.size)
@@ -595,8 +633,11 @@ function overlayMaterial(color: number) {
   return new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true })
 }
 
+/** As many as an outline may have: the hull of two views of the ground has no more. */
+const CORNERS = 8
+
 function line(color: number) {
-  const l = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)), overlayMaterial(color))
+  const l = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * CORNERS), 3)), overlayMaterial(color))
   l.frustumCulled = false
   l.renderOrder = 2
   return l
@@ -606,6 +647,7 @@ function setLine(l: THREE.LineLoop, corners: [number, number][]) {
   const position = l.geometry.getAttribute('position')
   corners.forEach(([x, z], i) => position.setXYZ(i, x, 0.1, z))
   position.needsUpdate = true
+  l.geometry.setDrawRange(0, corners.length)
 }
 
 function chunkLines(b: Rect) {

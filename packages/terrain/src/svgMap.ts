@@ -11,14 +11,15 @@ import type { Bevel } from './bevel'
 import { CELL, cellsAlong, columnName, linesAlong } from './cells'
 import { STEP, type Contours, type Line } from './contours'
 import type { Color } from './gif'
-import { KIND_COLORS, KINDS, type Zone } from './kinds'
+import { KIND_COLORS, KINDS, plainKind, TWICE, type Zone } from './kinds'
+import { lookOf } from './zoning'
 import type { Point, Region } from './shapes'
 import type { Frame } from './size'
 
 /** Regions are in tiles from the land's north-west corner. Kind 0, `auto`, is ground with no zone painted. */
 export type VectorMap = {
   frame: Frame
-  /** By kind of ground. They do not overlap. */
+  /** By kind of ground (see `TWICE`), in the order they are drawn. They may overlap. */
   zones: Map<number, Region>
   explorable: Region
   contours: Contours
@@ -63,6 +64,12 @@ export function gridLayer({ w, d, margin }: Frame): string {
   ].join('\n')
 }
 
+/** The attributes that tell a zone: a kind of ground that belongs to a group is named `kind@group`. */
+function grouped(name: string): string {
+  const [kind, group] = name.split('@')
+  return `data-kind="${escaped(kind)}"${group ? ` data-zone-group="${escaped(group)}"` : ''}`
+}
+
 export function writeSvg({ frame: { w, d, margin }, zones, explorable, contours, names: places = [], guides = [] }: VectorMap, own: readonly Zone[] = []): string {
   const path = (points: Point[], closed: boolean) => `M${points.map(([x, z]) => `${number(x - margin)} ${number(z - margin)}`).join('L')}${closed ? 'Z' : ''}`
   const region = (rings: Region) => rings.map((r) => path(r, true)).join('')
@@ -78,7 +85,11 @@ export function writeSvg({ frame: { w, d, margin }, zones, explorable, contours,
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-margin} ${-margin} ${wide} ${deep}" data-w="${w}" data-d="${d}" data-margin="${margin}">`,
     `<g id="zoning">`,
     `<rect ${whole} fill="${hex(KIND_COLORS[1])}"/>`,
-    ...[...zones].filter(([, rings]) => rings.length).map(([kind, rings]) => `<path data-kind="${escaped(names[kind])}" fill="${hex(colors[kind])}" fill-rule="evenodd" d="${region(rings)}"/>`),
+    ...[...zones].filter(([, rings]) => rings.length).map(([key, rings]) => {
+      const kind = plainKind(key)
+      const unseen = lookOf(names[kind]).hidden ? ' fill-opacity="0"' : ''
+      return `<path ${grouped(names[kind])} fill="${hex(colors[kind])}"${unseen} fill-rule="evenodd" d="${region(rings)}"/>`
+    }),
     `</g>`,
     `<g id="explorable" opacity="0.3">`,
     `<path fill="#000000" fill-rule="evenodd" d="M${-margin} ${-margin}h${wide}v${deep}h${-wide}Z${region(explorable)}"/>`,
@@ -160,13 +171,17 @@ export function readSvg(text: string): { map: VectorMap; own: Zone[] } {
   const own: Zone[] = []
   const zones = new Map<number, Region>()
   for (const tag of layer('zoning').paths) {
-    const name = attribute(tag, 'data-kind') ?? ''
+    const group = attribute(tag, 'data-zone-group')
+    const name = `${attribute(tag, 'data-kind') ?? ''}${group ? `@${group}` : ''}`
     let kind = (KINDS as readonly string[]).indexOf(name)
-    if (kind < 0) {
-      const fill = attribute(tag, 'fill') ?? ''
+    if (kind < 0) kind = own.findIndex((zone) => zone.name === name) + KINDS.length
+    if (kind < KINDS.length && !(KINDS as readonly string[]).includes(name)) {
+      const fill = lookOf(name).color ?? attribute(tag, 'fill') ?? ''
       kind = KINDS.length + own.push({ name, color: [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16)) as Color }) - 1
     }
-    zones.set(kind, pointsOfPath(attribute(tag, 'd') ?? '', frame.margin).map((s) => s.points))
+    let key = kind
+    while (zones.has(key)) key += TWICE
+    zones.set(key, pointsOfPath(attribute(tag, 'd') ?? '', frame.margin).map((s) => s.points))
   }
   const white = layer('explorable').paths.find((tag) => attribute(tag, 'data-explorable'))
   const explorable = white ? pointsOfPath(attribute(white, 'd') ?? '', frame.margin).map((s) => s.points) : []

@@ -8,6 +8,7 @@ import type { Rect } from './grid'
 import { edgeOf, LEVEL_HEIGHT, mix, smoothstep } from './terrain'
 import type { Mesh } from './vectorize'
 import { faceColor, KINDS } from './zones'
+import { lookOf } from './zoning'
 
 /** What the game needs of a saved polygon. Vertices are in tiles from the land's north-west corner, and heights in units. */
 export type Polygon = Mesh & {
@@ -17,6 +18,10 @@ export type Polygon = Mesh & {
   /** For each triangle, whether it is the side of a bevel. */
   banks?: boolean[]
   palette?: Color[]
+  /** The name of each kind of ground, as its look is found by (see zoning.ts). */
+  names?: string[]
+  /** For each triangle, every kind of ground over it, the one that is seen last. */
+  covers?: number[][]
   /** By id, the strokes of each of the map's guide lines, in tiles as the vertices are. */
   guides?: Record<string, Corner[][]>
 }
@@ -26,7 +31,7 @@ type Corner = [number, number]
  * `bank` is the side of raised ground, and a `wall` an upright one, seen as a line from above. `levels` are the
  * heights of the points, which the place alone does not tell where ground steps up.
  */
-export type Face = { points: Corner[]; kind: number; steepness: number; color?: string; bank?: boolean; wall?: boolean; levels?: number[] }
+export type Face = { points: Corner[]; kind: number; steepness: number; color?: string; /** the names of the zones over it */ zones?: string[]; cliff?: 'bare'; bank?: boolean; wall?: boolean; levels?: number[] }
 
 // Around a flat place the ground comes back to its own height over at least EASE tiles, and over RAMP tiles
 // for every level between the two, so that a steep slope can still be walked up
@@ -38,7 +43,7 @@ const DEPTH = 0.4 // levels of water over the bed, where that is higher than the
 
 export function polygonFrom(
   land: Rect,
-  { vertices, triangles, walkable, zones, heights, raised, banks: sloped, palette }: Polygon,
+  { vertices, triangles, walkable, zones, heights, raised, banks: sloped, palette, names, covers }: Polygon,
   flat: Rect[] = [],
 ) {
   const [wide, deep] = [0, 1].map((k) => vertices.reduce((most, v) => Math.max(most, v[k]), 0))
@@ -137,6 +142,9 @@ export function polygonFrom(
     return shores.waterDistanceAt(x, z) > 0 ? Math.max(levelAt(x, z) + DEPTH, surface) : surface
   }
 
+  /** What a face takes from the look of the zone that is seen on it. */
+  const looks = (kind: number) => (names && lookOf(names[kind]).cliff === 'bare' ? { cliff: 'bare' as const } : {})
+
   /** Upright faces where two triangles meet at different heights, in the kind of the higher ground. */
   function walls(): Face[] {
     const found: Face[] = []
@@ -153,7 +161,7 @@ export function polygonFrom(
       const [top, foot] = above ? [here, there] : [[there[1], there[0]], [here[1], here[0]]]
       const kind = zones[above ? n : other.n]
       const own = kind >= KINDS.length && palette ? { color: faceColor(kind, 0, palette) } : {}
-      const face = { kind, steepness: Infinity, bank: true, wall: true, ...own }
+      const face = { kind, steepness: Infinity, bank: true, wall: true, ...own, ...looks(kind) }
       found.push({ ...face, points: [p, p, q], levels: [top[0], foot[0], foot[1]] }, { ...face, points: [p, q, q], levels: [top[0], foot[1], top[1]] })
     }))
     return found
@@ -167,7 +175,8 @@ export function polygonFrom(
     const across = ((bh - ah) * (cz - az) - (ch - ah) * (bz - az)) / det
     const down = ((bx - ax) * (ch - ah) - (cx - ax) * (bh - ah)) / det
     const own = zones[n] >= KINDS.length && palette ? { color: faceColor(zones[n], 0, palette) } : {}
-    const face = { kind: zones[n], steepness: Math.hypot(across, down), ...own }
+    const over = names && covers?.[n].length ? { zones: [...new Set(covers[n].map((kind) => names[kind]))] } : {}
+    const face = { kind: zones[n], steepness: Math.hypot(across, down), ...own, ...looks(zones[n]), ...over }
     if (!raised) return [{ points, ...face }]
     const bank = sloped?.[n]
     return [{ points, ...face, levels: [ah, bh, ch].map((h) => h / LEVEL_HEIGHT), ...(bank && { bank }) }]

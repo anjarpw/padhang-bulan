@@ -272,15 +272,12 @@
   {"id":"forest-tree-54","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["trembesi_4x4"]},"transform":[[1,0,0,36.5],[0,1,0,0],[0,0,1,168.44],[0,0,0,1]]},
   {"id":"forest-tree-55","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["trembesi_4x4"]},"transform":[[1,0,0,37.47],[0,1,0,0],[0,0,1,172.51],[0,0,0,1]]},
   {"id":"hill-tree-6","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["trembesi_3x3"]},"transform":[[1,0,0,40.66],[0,1,0,0],[0,0,1,103.12],[0,0,0,1]]},
-  {"id":"hill-tree-7","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["trembesi_3x3"]},"transform":[[1,0,0,42.29],[0,1,0,0],[0,0,1,111.97],[0,0,0,1]]},
   {"id":"hill-tree-8","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["cemara_4x4"]},"transform":[[1,0,0,40.71],[0,1,0,0],[0,0,1,117.25],[0,0,0,1]]},
   {"id":"hill-tree-9","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["cemara_3x3"]},"transform":[[1,0,0,43.79],[0,1,0,0],[0,0,1,121.76],[0,0,0,1]]},
   {"id":"hill-tree-10","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["cemara_3x3"]},"transform":[[1,0,0,42.95],[0,1,0,0],[0,0,1,127.36],[0,0,0,1]]},
   {"id":"forest-tree-56","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["trembesi_4x4"]},"transform":[[1,0,0,41.18],[0,1,0,0],[0,0,1,166.65],[0,0,0,1]]},
   {"id":"forest-tree-57","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["trembesi_3x3"]},"transform":[[1,0,0,40.71],[0,1,0,0],[0,0,1,171.32],[0,0,0,1]]},
   {"id":"garden-tree-1","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["trembesi_3x3"]},"transform":[[1,0,0,45.49],[0,1,0,0],[0,0,1,15.49],[0,0,0,1]]},
-  {"id":"hill-tree-11","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["cemara_3x3"]},"transform":[[1,0,0,46.83],[0,1,0,0],[0,0,1,112.61],[0,0,0,1]]},
-  {"id":"hill-tree-12","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["cemara_3x3"]},"transform":[[1,0,0,48.56],[0,1,0,0],[0,0,1,118.52],[0,0,0,1]]},
   {"id":"hill-tree-13","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["cemara_3x3"]},"transform":[[1,0,0,46.98],[0,1,0,0],[0,0,1,123.35],[0,0,0,1]]},
   {"id":"hill-tree-14","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["cemara_3x3"]},"transform":[[1,0,0,48.37],[0,1,0,0],[0,0,1,127.64],[0,0,0,1]]},
   {"id":"hill-tree-15","types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["bamboo_3x3"]},"transform":[[1,0,0,47.68],[0,1,0,0],[0,0,1,131.97],[0,0,0,1]]},
@@ -431,7 +428,9 @@
   {"id":"edge-3","types":"follow-path","source":{"path":"models/fences.glb","type":"glb","nodes":["fence_wood_1","fence_wood_2"]},"pathRefOnMap":"edge-3"},
   {"id":"edge-4","types":"follow-path","source":{"path":"models/fences.glb","type":"glb","nodes":["fence_wood_1","fence_wood_2"]},"pathRefOnMap":"edge-4"},
   {"id":"edge-5","types":"follow-path","source":{"path":"models/fences.glb","type":"glb","nodes":["fence_wood_1","fence_wood_2"]},"pathRefOnMap":"edge-5"},
-  {"id":"edge-10","types":"follow-path","source":{"path":"models/fences.glb","type":"glb","nodes":["fence_wood_1","fence_wood_2"]},"pathRefOnMap":"edge-10"}
+  {"id":"edge-10","types":"follow-path","source":{"path":"models/fences.glb","type":"glb","nodes":["fence_wood_1","fence_wood_2"]},"pathRefOnMap":"edge-10"},
+  {"id":"hill-rail","types":"follow-path","source":{"path":"models/fences.glb","type":"glb","nodes":["fence_wood_1","fence_wood_2"]},"pathRefOnMap":"hill-rail"},
+  {"id":"west-hill-path","types":"stepping-stones","width":1,"pathRefOnMap":"hill-trail"}
 ],"decks":[
   {"id":"valley-bridge","length":6,"width":2,"transform":[[1,0,0,118.5],[0,1,0,0],[0,0,1,127.5],[0,0,0,1]],"onBanks":true,"excludes":"grass,rock,gravel,tree,bush,puddle"},
   {"id":"north-lake-deck","length":6,"width":4,"transform":[[1,0,0,123],[0,1,0,0.2],[0,0,1,16],[0,0,0,1]],"onBanks":true,"bare":true,"excludes":"grass,rock,gravel,tree,bush,puddle"},

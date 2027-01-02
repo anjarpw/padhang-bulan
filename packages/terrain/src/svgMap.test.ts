@@ -3,6 +3,7 @@ import type { Heights } from './heights'
 import { areaOf, box, capsule, contains } from './shapes'
 import { gridLayer, gridOf, pointsOfPath, readSvg, writeSvg, type VectorMap } from './svgMap'
 import { fill, paint, VOID, type Painting } from './vectorPaint'
+import { TWICE } from './kinds'
 import { polygonOf } from './svgMesh'
 import { meshFromPaths } from './tin'
 
@@ -130,4 +131,37 @@ test('every cell of the grid is marked with its own coordinate, in small writing
   expect(x - 5).toBeLessThan(1)
   expect(y - 15).toBeGreaterThan(0)
   expect(y - 15).toBeLessThan(2)
+})
+
+test('grounds of one group are saved by their own kind and the group they belong to', () => {
+  const own = [{ name: 'soil@residential', color: [94, 59, 36] as [number, number, number] }, { name: 'grass@residential', color: [102, 122, 52] as [number, number, number] }]
+  const flat = heightsFromContours({ base: 7, lines: [] }, size.width, size.height)
+  const zones = new Map([[1, box({ x: 2, z: 2, w: 3, d: 3 })], [6, box({ x: 8, z: 2, w: 3, d: 3 })], [7, box({ x: 14, z: 2, w: 3, d: 3 })]])
+  const text = writeSvg({ frame, zones, explorable: [], contours: traceContours(flat) }, own)
+  expect(text).toContain('data-kind="soil" data-zone-group="residential"')
+  expect(text).toContain('data-kind="grass" data-zone-group="residential"')
+  expect(text).toContain('<path data-kind="grass" fill="#7eac4c"') // the grass of no group stays as it was
+  const read = readSvg(text)
+  expect(read.own).toEqual(own)
+  expect([...read.map.zones.keys()]).toEqual([1, 6, 7])
+})
+
+test('a zone may be drawn twice over, and they are kept and saved in the order they were drawn', () => {
+  const own = [{ name: 'soil', color: [94, 59, 36] as [number, number, number] }]
+  const at = (x: number) => `M${x} 2L${x + 3} 2L${x + 3} 5L${x} 5Z`
+  const flat = heightsFromContours({ base: 7, lines: [] }, size.width, size.height)
+  const plain = writeSvg({ frame, zones: new Map(), explorable: [], contours: traceContours(flat) }, own)
+  const zoning = `<g id="zoning">\n<path data-kind="grass" fill="#7eac4c" d="${at(2)}"/>\n<path data-kind="soil" fill="#5e3b24" d="${at(3)}"/>\n<path data-kind="grass" fill="#7eac4c" d="${at(4)}"/>`
+  const { map: read, own: kinds } = readSvg(plain.replace('<g id="zoning">', zoning))
+  expect([...read.zones.keys()]).toEqual([1, 6, 1 + TWICE])
+  const text = writeSvg(read, kinds)
+  const order = [...text.matchAll(/<path data-kind="(grass|soil)"/g)].map((m) => m[1])
+  expect(order).toEqual(['grass', 'soil', 'grass'])
+})
+
+test('a marker zone is saved so that it is not seen', () => {
+  const own = [{ name: 'residential', color: [208, 128, 64] as [number, number, number] }]
+  const flat = heightsFromContours({ base: 7, lines: [] }, size.width, size.height)
+  const text = writeSvg({ frame, zones: new Map([[6, box({ x: 2, z: 2, w: 3, d: 3 })]]), explorable: [], contours: traceContours(flat) }, own)
+  expect(text).toMatch(/<path data-kind="residential" fill="#[0-9a-f]{6}" fill-opacity="0"/)
 })

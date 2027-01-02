@@ -14,7 +14,7 @@ import { simplify } from './paths'
 import { insideOf, type Point } from './shapes'
 import type { VectorMap } from './svgMap'
 import type { Mesh } from './vectorize'
-import { KINDS } from './zones'
+import { KINDS, plainKind } from './zones'
 
 const SNAP = 20 // points are rounded to a twentieth of a tile
 const TOUCH = 0.03 // tiles: a point this near a path is taken to be on it
@@ -129,13 +129,15 @@ function clearOf(points: Point[], edges: { from: number; to: number }[]): (at: P
     })
 }
 
-export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, contours: Contours, heights: Heights, told: MeshTold = () => {}): Mesh {
+export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, contours: Contours, heights: Heights, told: MeshTold = () => {}, hidden: (kind: number) => boolean = () => false): Mesh {
   const [wide, deep] = [(heights.width - 1) / 2, (heights.height - 1) / 2]
   const segments: Segment[] = []
   const path = (line: Point[], closed: boolean, outline: boolean) => {
     for (let i = 0; i + (closed ? 0 : 1) < line.length; i++) segments.push({ a: line[i], b: line[(i + 1) % line.length], outline })
   }
-  for (const region of [map.explorable, ...map.zones.values()]) for (const ring of region) path(simplify(ring, true, 0.08), true, true)
+  // a marker zone is not seen, and gives no lines to the ground
+  const seen = [...map.zones].map(([key, region]) => ({ kind: plainKind(key), region })).filter(({ kind }) => !hidden(kind))
+  for (const region of [map.explorable, ...seen.map((zone) => zone.region)]) for (const ring of region) path(simplify(ring, true, 0.08), true, true)
   for (const line of contours.lines) path(simplify(line.points, line.closed, 0.1), line.closed, false)
   // a bevel begins at the outline of a zone, which is there already: a second line a hair off it would leave slivers
   const outlined = distanceTo(contours.bevels ? segments.filter((s) => s.outline).map(({ a, b }) => [a, b]) : [])
@@ -171,8 +173,8 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
   const clear = clearOf(points, edges)
   // water gets points away from its banks: its level is taken at the corners, and with all of them on a bank the
   // surface would lie under the bed
-  const water = map.zones.get(KINDS.indexOf('water'))
-  if (water) {
+  const water = seen.filter((zone) => zone.kind === KINDS.indexOf('water')).flatMap((zone) => zone.region)
+  if (water.length) {
     const wet = insideOf(water)
     for (let x = 1; x < wide; x += 2) {
       for (let z = 1; z < deep; z += 2) {
@@ -224,9 +226,9 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
   // each triangle is asked for itself: where rounding left a path unmade, only the triangles on it can be wrong
   const { triangles } = delaunay
   const walk = insideOf(map.explorable)
-  const zones = [...map.zones].map(([kind, region]) => ({ kind, holds: insideOf(region) }))
+  const zones = seen.map(({ kind, region }) => ({ kind, holds: insideOf(region) }))
 
-  const made: Mesh = { vertices: points, triangles: [], walkable: [], zones: [] }
+  const made: Mesh = { vertices: points, triangles: [], walkable: [], zones: [], covers: [] }
   for (let t = 0; t < triangles.length; t += 3) {
     if (t % (3 * EVERY) === 0) told('zones', t / 3, triangles.length / 3)
     const [i, j, k] = [triangles[t], triangles[t + 1], triangles[t + 2]]
@@ -237,7 +239,10 @@ export function meshFromPaths(map: Pick<VectorMap, 'frame' | 'zones' | 'explorab
     made.triangles.push(turn < 0 ? [i, j, k] : [i, k, j])
     const [x, z] = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3]
     made.walkable.push(walk(x, z))
-    made.zones.push(zones.findLast((zone) => zone.holds(x, z))?.kind ?? 0)
+    // every zone over it, from the one drawn first: the last of them is the one that is seen
+    const over = zones.filter((zone) => zone.holds(x, z)).map((zone) => zone.kind)
+    made.zones.push(over.at(-1) ?? 0)
+    made.covers!.push(over)
   }
   return made
 }

@@ -7,6 +7,13 @@ import type { Color } from './gif.ts'
 /** `auto` leaves the colour to the steepness. A painted zone holds the number of its kind. */
 export const KINDS = ['auto', 'grass', 'sand', 'gravel', 'rock', 'water'] as const
 
+/**
+ * A kind that is drawn again, after others, is kept apart under its number plus this, and again plus twice this, so
+ * that the order the zones were drawn in is not lost.
+ */
+export const TWICE = 256
+export const plainKind = (key: number) => key % TWICE
+
 /** On screen and in the saved image, one for each kind. */
 export const KIND_COLORS: Color[] = [
   [0, 0, 0],

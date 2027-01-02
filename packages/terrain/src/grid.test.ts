@@ -1,4 +1,4 @@
-import { CHUNK, overlaps, touches, visibleArea, widened, type Corners } from './grid'
+import { CHUNK, hull, overlaps, touches, visibleArea, widened, type Corners } from './grid'
 
 const view = visibleArea({ x: 50, z: 50 })
 
@@ -44,4 +44,17 @@ test('an area is in a shape when some of it is inside, not merely inside the box
   expect(touches({ x: 11, z: 3, w: 2, d: 3 }, trapezoid)).toBe(false) // beside a slanted side
   expect(touches({ x: 13, z: -5, w: 5, d: 5 }, trapezoid)).toBe(false) // past the widest point
   expect(touches({ x: -2, z: 6, w: 4, d: 4 }, trapezoid)).toBe(false) // only touches the edge
+})
+
+test('the hull of some points is the convex shape round them, with no point twice and none along a side', () => {
+  const square: Corners = [[0, 0], [10, 0], [10, 10], [0, 10]]
+  const shape = hull([...square, [5, 5], [5, 0], [10, 10], [0, 0]])
+  expect(shape).toHaveLength(4)
+  expect([...shape].sort()).toEqual([...square].sort())
+  expect(widened(shape, 1).flat().every(Number.isFinite)).toBe(true)
+  // two trapezoids, one further off than the other
+  const both = hull([...trapezoid, ...trapezoid.map(([x, z]): [number, number] => [x * 1.5, z * 1.5 - 12])])
+  for (const [x, z] of trapezoid) expect(touches({ x: x - 0.1, z: z - 0.1, w: 0.2, d: 0.2 }, both)).toBe(true)
+  expect(both.length).toBeGreaterThanOrEqual(4)
+  expect(both.length).toBeLessThanOrEqual(8)
 })

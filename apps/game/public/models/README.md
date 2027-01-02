@@ -4,8 +4,8 @@ Put `.glb` files here, named after the object they replace:
 
 | File | Object | Size in tiles (west-east x north-south) |
 |---|---|---|
-| `bagus.glb` | Bagus, about 1.2 tall, with animations `Idle` and `Walk` | 1x1 |
-| `darto.glb` | Pak Darto, made like Bagus by `npm run make:darto`. The men's heads come from `tools/anime.mjs`, built on the outline `MAN` traced in `tools/guides.mjs`. A talk shows either the joint `Smile` or `Talk`, the open mouth | 1x1 |
+| `bagus.glb` | Bagus, about 1.2 tall, in a blangkon and a surjan, with animations `Idle` and `Walk`. His head is `tools/heads/bagus.glb`. He blinks with the joint `Eyes`, and a talk shows either the joint `Smile` or `Talk` | 1x1 |
+| `darto.glb` | Pak Darto, the fisherman, built like Bagus by `npm run make:darto`. His head is `tools/heads/darto.glb`. He blinks with the joint `Lids`, and a talk shows either the joint `Smile` or `Talk`, the open mouth | 1x1 |
 | `ajeng.glb` | Ajeng, made by `npm run make:ajeng`. Her body is built in that script, and her painted head is `tools/heads/ajeng.glb`, put on by `tools/painted-head.mjs`. It has the shape keys `Talk` and `Blink` | 1x1 |
 | `gembul.glb` | A chubby man in a batik shirt, made by `npm run make:gembul` in the same way, with the head `tools/heads/gembul.glb`. He is not in the village yet: to add him, put him in `PEOPLE` in `src/render/assets.ts` and among the `people` of `desa.ts` | 1x1 |
 | `tree.glb` | Tree, about 2.5 tall | 1x1 |
@@ -33,7 +33,7 @@ Note where each downloaded model came from and its license here:
 
 | File | Source | License |
 |---|---|---|
-| `bagus.glb` | Made for this game by `tools/make-bagus.mjs` | Your own |
+| `bagus.glb` | Made for this game by `tools/make-bagus.mjs`, with the head from `tools/heads/bagus.glb` | Your own |
 | `tools/heads/ajeng.glb` | Shaped and painted after a picture supplied for this game, on the base mesh of MakeHuman | Mesh: CC0. Picture: check that you may use it, and the face in it |
 | `tools/heads/gembul.glb` | Shaped and painted after a picture supplied for this game, on the base mesh of MakeHuman | Mesh: CC0. Picture: check that you may use it, and the face in it |
 | Houses | Built by the game from `src/render/house-construction` | Your own |

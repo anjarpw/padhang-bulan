@@ -5,7 +5,8 @@ import type { Polygon } from './polygonGround'
 import { meshFromPaths, type MeshTold } from './tin'
 import type { Point } from './shapes'
 import { gridOf, pointsOfPath, readSvg } from './svgMap'
-import { palette } from './zones'
+import { KINDS, palette } from './zones'
+import { lookOf } from './zoning'
 
 /** Tiles between the points of a guide line's curves: close enough that a small round corner stays round. */
 const GUIDE_STEP = 0.15
@@ -21,13 +22,14 @@ export function polygonFromSvg(text: string, told: Told = () => {}): Polygon {
   const { width, height } = gridOf(map.frame)
   told('heights', 0, map.contours.lines.length)
   const heights = heightsFromContours(map.contours, width, height)
-  const mesh = meshFromPaths(map, map.contours, heights, told satisfies MeshTold)
+  const names = [...KINDS, ...own.map((zone) => zone.name)]
+  const mesh = meshFromPaths(map, map.contours, heights, told satisfies MeshTold, (kind) => !!lookOf(names[kind]).hidden)
   const bare = bareFrom(map.contours, heights, STEP)
   const raise = raiseFrom(map.contours.bevels ?? [], map.frame)
 
   // a corner on an upright step has one height for the triangles above it and another for those below
   const known = new Map<string, number>()
-  const made: Polygon = { ...mesh, vertices: [], heights: [], raised: [], banks: [], palette: palette(own) }
+  const made: Polygon = { ...mesh, vertices: [], heights: [], raised: [], banks: [], palette: palette(own), names }
   made.triangles = mesh.triangles.map((t, n) => {
     if (n % 500 === 0) told('raise', n, mesh.triangles.length)
     const [x, z] = [0, 1].map((k) => (mesh.vertices[t[0]][k] + mesh.vertices[t[1]][k] + mesh.vertices[t[2]][k]) / 3)

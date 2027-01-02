@@ -1,6 +1,6 @@
 import type { GroundSpec } from '@padhang/terrain/ground'
 import { contains, type Rect, type Tile } from '@padhang/terrain/grid'
-import { deckLevel, deckPlace, type Exit, type MapObject, type Person, type RegionId } from './layout'
+import { deckLevel, deckPlace, type Exit, type MapObject, type Person, type RegionId, type Slab } from './layout'
 import type { Pasture } from './pasture'
 import { LEVEL_HEIGHT, SEA_LEVEL } from '@padhang/terrain/terrain'
 
@@ -72,10 +72,13 @@ export class Region {
 
   /** The height someone stands on in this tile, or null when nobody can stand here. */
   standingLevel(t: Tile): number | null {
-    if (!contains(this.spec.bounds, t)) return null
-    if (this.spec.people?.some(({ at }) => at.x === t.x && at.z === t.z)) return null
     // someone standing in the middle of the tile would be in it
-    if (this.boxes(t).some((r) => swept(r, t.x + 0.5, t.z + 0.5, t.x + 0.5, t.z + 0.5))) return null
+    return this.inTheWay(t, t) ? null : this.groundLevel(t)
+  }
+
+  /** The height of the ground of a tile, whatever stands there, or null when it is no ground to stand on. */
+  private groundLevel(t: Tile): number | null {
+    if (!contains(this.spec.bounds, t)) return null
     const deck = this.deckAt(t)
     if (deck) return deckLevel(deck, t.x + 0.5, t.z + 0.5)
     const floor = this.floorAt(t)
@@ -95,19 +98,56 @@ export class Region {
    * longer, so it may climb a bit more, but it never cuts across a blocked corner.
    */
   canStep(from: Tile, to: Tile): boolean {
-    const a = this.standingLevel(from)
-    const b = this.standingLevel(to)
+    return this.standingLevel(from) !== null && this.standingLevel(to) !== null && !this.inTheWay(from, to) && this.canCross(from, to)
+  }
+
+  /**
+   * Whether he can walk from one place to another nearby. A place is where his middle is, less half a tile, so that
+   * it is the tile itself when he stands in the middle of one. His body may not come to lie on ground that he can't
+   * stand on, nor across an edge that he couldn't step over.
+   */
+  canWalk(from: Tile, to: Tile): boolean {
+    const [before, after] = [this.tilesUnder(from), this.tilesUnder(to)]
+    if (after.some((t) => this.groundLevel(t) === null) || this.inTheWay(from, to)) return false
+    const entered = after.filter((t) => !before.some((o) => o.x === t.x && o.z === t.z))
+    return entered.every((t) => [...before, ...entered].every((o) => {
+      const apart = Math.max(Math.abs(t.x - o.x), Math.abs(t.z - o.z))
+      // what stands there is told by `inTheWay`, as it lies: a corner only has to be ground
+      return apart !== 1 || this.canCross(o, t, (c) => this.groundLevel(c))
+    }))
+  }
+
+  /** The tiles that his body is over, at a place. */
+  tilesUnder({ x, z }: Tile): Tile[] {
+    const span = (v: number) => {
+      const first = Math.floor(v + 0.5 - BODY + 1e-9)
+      return Array.from({ length: Math.ceil(v + 0.5 + BODY - 1e-9) - first }, (_, i) => first + i)
+    }
+    return span(x).flatMap((tx) => span(z).map((tz) => ({ x: tx, z: tz })))
+  }
+
+  /** Whether he would meet something that stands there, walking from one place to another. */
+  private inTheWay(from: Tile, to: Tile): boolean {
+    const span = (a: number, b: number) => {
+      const first = Math.floor(Math.min(a, b) + 0.5 - BODY)
+      return Array.from({ length: Math.floor(Math.max(a, b) + 0.5 + BODY) - first + 1 }, (_, i) => first + i)
+    }
+    return span(from.x, to.x).some((x) => span(from.z, to.z).some((z) =>
+      this.boxes({ x, z }).some((r) => swept(r, from.x + 0.5, from.z + 0.5, to.x + 0.5, to.z + 0.5))))
+  }
+
+  /** Whether the ground lets him step from one tile to the next. */
+  private canCross(from: Tile, to: Tile, corner: (t: Tile) => number | null = (t) => this.standingLevel(t)): boolean {
+    const a = this.groundLevel(from)
+    const b = this.groundLevel(to)
     if (a === null || b === null) return false
-    // nothing stands in the way between the two, on them or on the tiles a diagonal step passes
-    const near = [from, to, { x: from.x, z: to.z }, { x: to.x, z: from.z }]
-    if (near.some((t) => this.boxes(t).some((r) => swept(r, from.x + 0.5, from.z + 0.5, to.x + 0.5, to.z + 0.5)))) return false
     const [under, ahead] = [this.deckAt(from), this.deckAt(to)]
     if (under && ahead) return true
     if (under) return pastEnd(under, to)
     if (ahead) return pastEnd(ahead, from)
     const rise = Math.abs(b - a - this.kerbBetween(from.x + 0.5, from.z + 0.5, to.x + 0.5, to.z + 0.5))
     if (from.x === to.x || from.z === to.z) return rise <= 1
-    const cornersFree = this.standingLevel({ x: from.x, z: to.z }) !== null && this.standingLevel({ x: to.x, z: from.z }) !== null
+    const cornersFree = corner({ x: from.x, z: to.z }) !== null && corner({ x: to.x, z: from.z }) !== null
     return cornersFree && rise <= Math.SQRT2
   }
 
@@ -127,9 +167,10 @@ export class Region {
     return this.spec.exits.find((e) => contains(e.area, t)) ?? null
   }
 
-  /** What stands in the way in a tile, as boxes. */
-  private boxes(t: Tile): Rect[] {
-    return this.at(t).flatMap((o) => (o.walkable ? [] : (o.solid ?? [o])))
+  /** What stands in the way in a tile, as boxes: things, and people, who take the whole of theirs. */
+  private boxes(t: Tile): (Rect | Slab)[] {
+    const people = this.spec.people?.filter(({ at }) => at.x === t.x && at.z === t.z) ?? []
+    return [...this.at(t).flatMap(blocksOf), ...people.map(({ at }) => ({ ...at, w: 1, d: 1 }))]
   }
 
   private at(t: Tile): PlacedObject[] {
@@ -147,15 +188,36 @@ export class Region {
   }
 }
 
-/** Whether someone walking straight from a to b would meet a box. Only touching it is not meeting it. */
-function swept(r: Rect, ax: number, az: number, bx: number, bz: number): boolean {
+/** What of an object stands in the way: its slabs where it has them, or its boxes, or all of it. */
+export const blocksOf = (o: PlacedObject | MapObject): (Rect | Slab)[] => (o.walkable ? [] : (o.slabs ?? o.solid ?? [o]))
+
+/** Which way a slab runs, as a step of length 1, and half its length. One with no length is a square post. */
+export function runOf({ from, to, wide }: Slab) {
+  const [dx, dz] = [to[0] - from[0], to[2] - from[2]]
+  const long = Math.hypot(dx, dz)
+  return { ux: long ? dx / long : 1, uz: long ? dz / long : 0, half: (long || wide) / 2 }
+}
+
+/** Whether someone walking straight from a to b would meet a box or a slab. Only touching it is not meeting it. */
+export function swept(r: Rect | Slab, ax: number, az: number, bx: number, bz: number): boolean {
+  // two shapes meet where they overlap along every way that either of them has a side across
+  let sides: [number, number][] = [[1, 0], [0, 1]]
+  let [cx, cz, ux, uz, long, across] = [0, 0, 1, 0, 0, 0]
+  if ('from' in r) {
+    const run = runOf(r)
+    ;[cx, cz, ux, uz, long, across] = [(r.from[0] + r.to[0]) / 2, (r.from[2] + r.to[2]) / 2, run.ux, run.uz, run.half, r.wide / 2]
+    sides = [...sides, [ux, uz], [-uz, ux]]
+  } else [cx, cz, long, across] = [r.x + r.w / 2, r.z + r.d / 2, r.w / 2, r.d / 2]
   let [enter, leave] = [0, 1]
-  for (const [a, d, low, high] of [[ax, bx - ax, r.x - BODY, r.x + r.w + BODY], [az, bz - az, r.z - BODY, r.z + r.d + BODY]]) {
-    if (d === 0) {
-      if (a <= low || a >= high) return false
+  for (const [nx, nz] of sides) {
+    const a = (ax - cx) * nx + (az - cz) * nz
+    const d = (bx - ax) * nx + (bz - az) * nz
+    const reach = BODY * (Math.abs(nx) + Math.abs(nz)) + long * Math.abs(ux * nx + uz * nz) + across * Math.abs(ux * nz - uz * nx)
+    if (Math.abs(d) < 1e-9) {
+      if (Math.abs(a) >= reach - 1e-9) return false
       continue
     }
-    const [one, other] = [(low - a) / d, (high - a) / d]
+    const [one, other] = [(-reach - a) / d, (reach - a) / d]
     enter = Math.max(enter, Math.min(one, other))
     leave = Math.min(leave, Math.max(one, other))
   }

@@ -10,6 +10,7 @@ const PATIENCE = 0.08 // short pauses between two steps don't count as standing 
 export class Character {
   readonly object = new THREE.Group()
   private mixer: THREE.AnimationMixer | null = null
+  private head: THREE.Object3D | null = null // the joint that their head is raised by, if their model has one
   private idle: THREE.AnimationAction | null = null
   private walk: THREE.AnimationAction | null = null
   private walking = 0
@@ -29,6 +30,7 @@ export class Character {
       if (seen) addSilhouette(scene)
       this.object.clear()
       this.object.add(scene)
+      this.head = scene.getObjectByName('Look') ?? null
       this.mixer = new THREE.AnimationMixer(scene)
       const action = (name: string) => {
         const clip = THREE.AnimationClip.findByName(loaded.clips, name)
@@ -48,6 +50,11 @@ export class Character {
     this.walk?.setEffectiveWeight(this.walking)
     this.idle?.setEffectiveWeight(1 - this.walking)
     this.mixer?.update(seconds)
+  }
+
+  /** Holds the head up by so many degrees. No animation moves it. */
+  raiseHead(degrees: number) {
+    if (this.head) this.head.rotation.x = THREE.MathUtils.degToRad(-degrees)
   }
 
   dispose() {

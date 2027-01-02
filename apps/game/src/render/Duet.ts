@@ -89,6 +89,7 @@ export class Duet {
         if (!loaded) return
         const figure = clone(loaded.scene) as THREE.Group
         cartoon(figure)
+        figure.getObjectByName('Look')?.rotation.set(0, 0, 0) // he looks up at the village's camera, but not here
         figure.rotation.y = n ? -TOWARDS : TOWARDS
         const mixer = new THREE.AnimationMixer(figure)
         const idle = THREE.AnimationClip.findByName(loaded.clips, 'Idle')

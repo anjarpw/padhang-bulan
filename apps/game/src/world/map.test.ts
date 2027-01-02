@@ -6,6 +6,8 @@ import { Region } from './map'
 import { polygonFromSvg } from '@padhang/terrain/loadSvg'
 import { AREAS, SPECS, loadMaps, regionOf } from './regions'
 import { walk } from './walk'
+import { pointsOfPath, readSvg } from '@padhang/terrain/svgMap'
+import { KINDS } from '@padhang/terrain/zones'
 
 const ids = Object.keys(SPECS) as RegionId[]
 const desa = regionOf('desa')
@@ -88,10 +90,12 @@ const yard = new Region({
 
 test('he walks in 8 directions, slides along walls, and never cuts corners', () => {
   const open = { x: 7, z: 7 }
-  expect(walk(yard, open, -1, -1)).toMatchObject({ to: { x: 6, z: 6 }, facing: 'NW' })
-  expect(walk(yard, open, 0, -1)).toMatchObject({ to: { x: 7, z: 6 }, facing: 'N' })
-  expect(walk(yard, { x: 4, z: 5 }, -1, -1)).toMatchObject({ to: { x: 4, z: 4 }, facing: 'N' })
-  expect(walk(yard, { x: 4, z: 6 }, -1, -1)).toMatchObject({ to: { x: 3, z: 6 }, facing: 'W' })
+  expect(walk(yard, open, -1, -1)).toMatchObject({ to: { x: 6.5, z: 6.5 }, facing: 'NW' })
+  expect(walk(yard, open, 0, -1)).toMatchObject({ to: { x: 7, z: 6.5 }, facing: 'N' })
+  // flush with the side of the wall, he slides up it
+  expect(walk(yard, { x: 3.75, z: 4.75 }, -1, -1)).toMatchObject({ to: { x: 3.75, z: 4.5 }, facing: 'N' })
+  // and at its corner, along its end
+  expect(walk(yard, { x: 3.75, z: 5.75 }, -1, -1)).toMatchObject({ to: { x: 3.5, z: 5.75 }, facing: 'W' })
 })
 
 /** Every tile of the village. */
@@ -196,8 +200,10 @@ test('no two houses share ground, and none stands in the water or on a bridge', 
 test('no stones or bushes lie on the village slopes: grass, pebbles, and rocks where one cannot walk', () => {
   // the ground around the start, which is what is drawn there
   const kinds = scatterDetail(desa, visibleArea(desa.spec.start)).map((item) => item.kind)
-  expect(kinds.filter((k) => !['tuft', 'pebble', 'cobble', 'boulder', 'leaf'].includes(k))).toEqual([])
-  expect(kinds).toContain('tuft')
+  // what is strewn down bare slopes is nowhere: each zone grows its own
+  expect(kinds.filter((k) => ['scrub', 'brush', 'stone'].includes(k))).toEqual([])
+  expect(kinds).toContain('lawn')
+  expect(kinds).toContain('clod')
   expect(kinds).toContain('pebble')
 })
 
@@ -253,4 +259,277 @@ test('Bagus steps up onto a raised plot as onto level ground', () => {
   const spec = { ...desa.spec, bounds: { x: 0, z: 0, w: 2, d: 1 }, objects: [], walkable: undefined, water: undefined, height: (x: number) => step(x) + (x >= 1 ? 0.5 : 0) }
   expect(new Region({ ...spec, kerb: step }).canStep({ x: 0, z: 0 }, { x: 1, z: 0 })).toBe(true)
   expect(new Region({ ...spec, kerb: undefined }).canStep({ x: 0, z: 0 }, { x: 1, z: 0 })).toBe(false)
+})
+
+test('a narrow path of stepping stones spirals up the west hill, level from side to side and clear', () => {
+  const [trail] = desa.spec.trails ?? []
+  expect(trail?.width).toBe(1)
+  const height = (x: number, z: number) => desa.spec.height!(x, z) * 0.5 // units, from levels
+  /** Places along the path, half a tile apart, each with the way it runs there. */
+  const places: { x: number; z: number; east: number; south: number }[] = []
+  for (let i = 1; i < trail.points.length; i++) {
+    const [[ax, az], [bx, bz]] = [trail.points[i - 1], trail.points[i]]
+    const long = Math.hypot(bx - ax, bz - az)
+    for (let d = 0; d < long; d += 0.5) places.push({ x: ax + ((bx - ax) * d) / long, z: az + ((bz - az) * d) / long, east: (bx - ax) / long, south: (bz - az) / long })
+  }
+  const [tx, tz] = trail.points.at(-1)!
+  let turned = 0
+  for (let i = 1; i < places.length - 8; i++) {
+    const [a, b] = [places[i - 1], places[i]].map((p) => Math.atan2(p.z - tz, p.x - tx))
+    turned += Math.atan2(Math.sin(b - a), Math.cos(b - a))
+  }
+  expect(Math.abs(turned)).toBeGreaterThan(3 * Math.PI) // round and round again
+
+  // north, east, south, west and round once more
+  const headings = places.slice(0, -4).map((p, i) => 'ESWN'[(Math.round(Math.atan2(places[i + 4].z - p.z, places[i + 4].x - p.x) / (Math.PI / 2)) + 4) % 4])
+  const ways = headings.filter((way, i) => headings.slice(i, i + 4).every((w) => w === way)).filter((way, i, all) => way !== all[i - 1]).join('')
+  expect(ways).toMatch(/N.*E.*S.*W.*N.*E.*S/)
+  // but no true spiral: time and again it bends away from the top before it draws nearer
+  let [low, high, bends, away] = [Infinity, 0, 0, false]
+  for (const p of places) {
+    const far = Math.hypot(p.x - tx, p.z - tz)
+    if (away) {
+      high = Math.max(high, far)
+      if (far < high - 0.6) [away, low] = [false, far]
+    } else {
+      low = Math.min(low, far)
+      if (far > low + 0.6) [away, high, bends] = [true, far, bends + 1]
+    }
+  }
+  expect(bends).toBeGreaterThanOrEqual(4)
+
+  const levels = places.map((p) => height(p.x, p.z))
+  expect(levels[0]).toBeLessThan(11) // low on the hill still
+  expect(levels.at(-1)).toBeGreaterThan(16.2) // the top of the hill, 8.4 units up
+  expect(levels.at(-1)).toBeLessThan(16.6)
+  for (let i = 1; i < levels.length; i++) {
+    expect(levels[i] - levels[i - 1]).toBeGreaterThan(-0.15) // up all the way
+    expect(levels[i] - levels[i - 1]).toBeLessThan(0.25) // and gently
+  }
+  for (const p of places) {
+    expect(Math.abs(height(p.x - 0.5 * p.south, p.z + 0.5 * p.east) - height(p.x + 0.5 * p.south, p.z - 0.5 * p.east))).toBeLessThan(0.5)
+    expect(desa.spec.road!(p.x, p.z)).toBe(true)
+    expect(desa.spec.trees!.filter((t) => p.x > t.x && p.x < t.x + t.w && p.z > t.z && p.z < t.z + t.d)).toEqual([])
+  }
+  // its first steps are only slope, with neither stones nor rail, climbed from the road as they are
+  const foot = { x: 54, z: 132.5 }
+  const climbed = [foot]
+  const been = new Set([`${foot.x},${foot.z}`])
+  for (const at of climbed) {
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const to = { x: at.x + dx / 2, z: at.z + dz / 2 }
+      if (to.x < 20 || to.x > 62 || to.z < 95 || to.z > 148 || been.has(`${to.x},${to.z}`) || !desa.canWalk(at, to)) continue
+      been.add(`${to.x},${to.z}`)
+      climbed.push(to)
+    }
+  }
+  expect(Math.min(...climbed.map((p) => Math.hypot(p.x + 0.5 - places[0].x, p.z + 0.5 - places[0].z)))).toBeLessThan(0.8)
+  const early = (x: number, z: number) => (x >= 50 && x < 60 && z >= 130 && z < 140) || (x >= 30 && x < 40 && z >= 130 && z < 140) || (x >= 40 && x < 50 && z >= 140 && z < 150) // J16, H16 and I17
+  expect(trail.points.filter(([x, z]) => early(x, z))).toEqual([])
+  expect(desa.objects.flatMap((o) => (o.kind === 'fence' && o.model?.startsWith('fence_wood') ? (o.slabs ?? []) : [])).filter(({ from }) => early(from[0], from[2]) && desa.spec.height!(from[0], from[2]) * 0.5 > 8.6)).toEqual([])
+
+  // a rail stands along its outer side, but for its two ends, and none along its inner side
+  const rails = desa.objects.flatMap((o) => (o.kind === 'fence' ? (o.slabs ?? []) : [])).map(({ from, to }) => [(from[0] + to[0]) / 2, (from[2] + to[2]) / 2])
+  const along = places.slice(4, Math.floor(places.length * 0.85))
+  const railed = (side: number) => along.filter((p) => rails.some(([x, z]) => {
+    const across = ((x - p.x) * -p.south + (z - p.z) * p.east) * side // to the left of the way up is outwards
+    return Math.abs((x - p.x) * p.east + (z - p.z) * p.south) < 1.5 && across > 0.5 && across < 1.4
+  })).length / along.length
+  expect(railed(-1)).toBeGreaterThan(0.8)
+  expect(railed(1)).toBeLessThan(0.1)
+
+  // and he walks it between them, half a tile at a time, from its foot to the top
+  const near = (x: number, z: number) => places.some((p) => Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.2)
+  const half = (v: number) => Math.round((v - 0.5) * 2) / 2
+  const seen = new Set<string>()
+  const piece = [{ x: half(places[0].x), z: half(places[0].z) }]
+  seen.add(`${piece[0].x},${piece[0].z}`)
+  for (const at of piece) {
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const to = { x: at.x + dx / 2, z: at.z + dz / 2 }
+      if (seen.has(`${to.x},${to.z}`) || !near(to.x, to.z) || !desa.canWalk(at, to)) continue
+      seen.add(`${to.x},${to.z}`)
+      piece.push(to)
+    }
+  }
+  const top = places.at(-1)!
+  expect(Math.min(...piece.map((p) => Math.hypot(p.x + 0.5 - top.x, p.z + 0.5 - top.z)))).toBeLessThan(0.8)
+})
+
+test('the west hill fills its garden and no more, steep on one side and gentle on another', async () => {
+  const height = (x: number, z: number) => desa.spec.height!(x, z) * 0.5 // units, from levels
+  /** The green the roads and houses close in round the hill: the ring of the garden that holds its label. */
+  const { map, own } = readSvg(await readFile('public/maps/desa/map.svg', 'utf8'))
+  const holds = (ring: [number, number][], x: number, z: number) => ring.reduce((found, [ax, az], i) => {
+    const [bx, bz] = ring[(i + 1) % ring.length]
+    return az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az) ? !found : found
+  }, false)
+  const garden = map.zones.get(KINDS.length + own.findIndex((z) => z.name === 'garden'))! as [number, number][][]
+  const size = (ring: [number, number][]) => Math.abs(ring.reduce((s, [ax, az], i) => s + ax * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * az, 0) / 2)
+  // in the map's tiles, then in the game's: its west edge lies twenty tiles further out
+  const label = [67 + map.frame.margin, 119 + map.frame.margin]
+  const ring = garden.filter((r) => holds(r, label[0], label[1])).sort((p, q) => size(p) - size(q))[0]
+  const block = ring.map(([x, z]) => [x - map.frame.margin - 20, z - map.frame.margin])
+  expect(size(ring)).toBeGreaterThan(1300) // with what houses 23, 24 and 30 gave up
+  // the gate of house 23 looks away from the hill
+  const gate = pointsOfPath(map.guides!.find((g) => g.id === 'fence-23')!.d, map.frame.margin)[0].points
+  const middle = [(gate[0][0] + gate.at(-1)![0]) / 2, (gate[0][1] + gate.at(-1)![1]) / 2]
+  expect(Math.min(...ring.map(([x, z]) => Math.hypot(x - middle[0], z - middle[1])))).toBeGreaterThan(5)
+  const inside = (x: number, z: number) => block.reduce((found, [ax, az], i) => {
+    const [bx, bz] = block[(i + 1) % block.length]
+    return az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az) ? !found : found
+  }, false)
+  const slopes: number[] = []
+  let [within, raised] = [0, 0]
+  for (let x = 0.25; x < 65; x += 0.5) for (let z = 88.25; z < 162; z += 0.5) {
+    if (!inside(x, z)) continue
+    within++
+    if (height(x, z) > 8.5) raised++ // the ground round it stands up to 8.3
+    const slope = Math.hypot(height(x + 0.25, z) - height(x - 0.25, z), height(x, z + 0.25) - height(x, z - 0.25)) / 0.5
+    if (slope > 0.15) slopes.push(slope)
+  }
+  // nor a stone of its path
+  const edge = (x: number, z: number) => Math.min(...block.map(([ax, az], i) => {
+    const [bx, bz] = block[(i + 1) % block.length]
+    const u = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)))
+    return Math.hypot(x - ax - u * (bx - ax), z - az - u * (bz - az))
+  }))
+  expect(desa.spec.trails![0].points.filter(([x, z]) => !inside(x, z) || edge(x, z) < 0.55)).toEqual([])
+  // not a step of it past the garden: every line of the hill is drawn within it
+  const svg = await readFile('public/maps/desa/map.svg', 'utf8')
+  const drawn = [...svg.matchAll(/<path data-bevel="hill"[^>]*? d="([^"]*)"/g)].flatMap((m) => [...m[1].matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((p) => [Number(p[1]) - 20, Number(p[2])]))
+  expect(drawn.length).toBeGreaterThan(100)
+  expect(drawn.filter(([x, z]) => !inside(x, z))).toEqual([])
+  expect(raised / within).toBeGreaterThan(0.65) // its foot drawn well in on the south west
+  slopes.sort((a, b) => a - b)
+  expect(slopes[Math.floor(slopes.length * 0.9)] / slopes[Math.floor(slopes.length * 0.1)]).toBeGreaterThan(2.5)
+})
+
+test('house ground is grass beside its fences, soil within, and soil at its gates', async () => {
+  const { map, own } = readSvg(await readFile('public/maps/desa/map.svg', 'utf8'))
+  type Point = [number, number]
+  const ring = (name: string) => (map.zones.get(KINDS.length + own.findIndex((z) => z.name === name)) ?? []) as Point[][]
+  const [soil, grass] = [ring('soil@residential'), ring('grass@residential')]
+  const within = (rings: Point[][], [x, z]: Point) => rings.reduce((found, r) => r.reduce((found, [ax, az], i) => {
+    const [bx, bz] = r[(i + 1) % r.length]
+    return az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az) ? !found : found
+  }, found), false)
+  const config = JSON.parse(await readFile('public/maps/desa/config.json', 'utf8'))
+  const wood = new Set(config.Objects.map((o: { pathRefOnMap?: string }) => o.pathRefOnMap ?? '').filter((id: string) => /^fence-\d+$/.test(id))) // the houses', not the hill's rails
+  /** Cells that are to have no grass, by their names on the map, as x and z of their north west corners in its tiles. */
+  const bare = ['E6', 'F5', 'G5', 'M5', 'N5'].map((name) => [(name.charCodeAt(0) - 65) * 10, (Number(name.slice(1)) - 1) * 10])
+  const cleared = ([x, z]: Point, by = 0) => bare.some(([left, top]) => x > left + by && x < left + 10 - by && z > top + by && z < top + 10 - by)
+  expect(grass.flat().filter((p) => cleared(p, 0.1))).toEqual([])
+  const fences = map.guides!.filter((g) => wood.has(g.id)).flatMap((g) => pointsOfPath(g.d, map.frame.margin).map((s) => s.points as Point[]))
+  expect(fences.length).toBeGreaterThanOrEqual(54) // one round each house, but for its gate
+  const toFence = ([x, z]: Point, but?: Point[]) => fences.reduce((least, line) => (line === but ? least : line.slice(1).reduce((least, [bx, bz], i) => {
+    const [ax, az] = line[i]
+    const u = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)))
+    return Math.min(least, Math.hypot(x - ax - u * (bx - ax), z - az - u * (bz - az)))
+  }, least)), Infinity)
+  expect(Math.max(...grass.flat().map((p) => toFence(p)))).toBeLessThan(3.2) // none far from a fence
+  // beside the middle of a fence, on the side of its house, there is lawn
+  const beside = fences.flatMap((line) => {
+    const i = Math.floor((line.length - 1) / 2)
+    const [[ax, az], [bx, bz]] = [line[i], line[i + 1]]
+    const long = Math.hypot(bx - ax, bz - az)
+    return [1, -1].map((side): Point => [(ax + bx) / 2 - ((bz - az) / long) * 0.4 * side, (az + bz) / 2 + ((bx - ax) / long) * 0.4 * side]).filter((p) => within([...soil, ...grass], p) && !cleared(p, -0.5))
+  })
+  expect(beside.filter((p) => within(grass, p)).length / beside.length).toBeGreaterThan(0.9)
+  // and just past the end of one, in its gate, none
+  const gates = fences.flatMap((line) => [[line[0], line[1]], [line.at(-1)!, line.at(-2)!]].flatMap(([end, before]): Point[] => {
+    const long = Math.hypot(end[0] - before[0], end[1] - before[1]) || 1
+    const past: Point = [end[0] + ((end[0] - before[0]) / long) * 0.5, end[1] + ((end[1] - before[1]) / long) * 0.5]
+    return within([...soil, ...grass], past) && toFence(past, line) > 3 ? [past] : []
+  }))
+  expect(gates.length).toBeGreaterThan(20)
+  expect(gates.filter((p) => within(grass, p))).toEqual([])
+  // and the game knows the two for house ground, and a marker round them that it does not draw
+  const zoned = (name: string) => desa.spec.faces!.filter((f) => f.zones?.includes(name))
+  expect(new Set([...zoned('soil@residential'), ...zoned('grass@residential')].map((f) => f.color))).toEqual(new Set(['#5e3b24', '#667a34']))
+  expect(ring('residential').length).toBeGreaterThan(50)
+  expect(zoned('residential')).toEqual([])
+})
+
+test('the west hill and the edge of where one can walk are garden, and forest lies only beyond', () => {
+  const zoned = (name: string) => desa.spec.faces!.filter((f) => !f.wall && f.zones?.includes(name))
+  const middle = (f: { points: [number, number][] }) => [0, 1].map((k) => f.points.reduce((sum, p) => sum + p[k], 0) / 3)
+  expect(zoned('garden').length).toBeGreaterThan(1000)
+  expect(zoned('forest').length).toBeGreaterThan(300)
+  expect(zoned('grass')).toEqual([]) // grass is only round the houses
+  // nowhere that can be walked on is forest
+  const walked = zoned('forest').filter((f) => {
+    const [x, z] = middle(f)
+    return desa.spec.walkable!(x, z)
+  })
+  expect(walked.length / zoned('forest').length).toBeLessThan(0.02)
+  expect(desa.spec.faces!.find((f) => !f.wall && f.zones?.includes('garden') && Math.hypot(middle(f)[0] - 47, middle(f)[1] - 119.5) < 3)).toBeDefined()
+})
+
+test('beyond where one can walk the jungle starts right away, with no garden between', () => {
+  const zoned = (name: string) => desa.spec.faces!.filter((f) => !f.wall && f.zones?.includes(name))
+  const middle = (f: { points: [number, number][] }) => [0, 1].map((k) => f.points.reduce((sum, p) => sum + p[k], 0) / 3)
+  // ground he cannot walk on, nor next to where he can
+  const beyond = ([x, z]: number[]) => [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([dx, dz]) => !desa.spec.walkable!(x + dx, z + dz))
+  /** Faces out there, west of the village, south of it and east of it. */
+  const out = (name: string) => {
+    const found = zoned(name).map(middle).filter(beyond)
+    return [found.filter(([x]) => x < 20).length, found.filter(([x, z]) => x >= 20 && x < 200 && z > 130).length, found.filter(([x]) => x >= 200).length]
+  }
+  const [jungle, garden] = [out('forest'), out('garden')]
+  jungle.forEach((faces, side) => {
+    expect(faces).toBeGreaterThan(100)
+    expect(garden[side] / (faces + garden[side])).toBeLessThan(0.02)
+  })
+})
+
+test('the west hill has a wide level top, reaching into cell I14, that he can climb to and walk about', () => {
+  const [trail] = desa.spec.trails ?? []
+  const height = (x: number, z: number) => desa.spec.height!(x, z) * 0.5 // units, from levels
+  const summit = height(...trail.points.at(-1)!)
+  // everywhere he can get to from the foot of the path, half a tile at a time
+  const half = (v: number) => Math.round((v - 0.5) * 2) / 2
+  const reached = [{ x: half(trail.points[0][0]), z: half(trail.points[0][1]) }]
+  const been = new Set([`${reached[0].x},${reached[0].z}`])
+  for (const at of reached) {
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const to = { x: at.x + dx / 2, z: at.z + dz / 2 }
+      if (to.x < 20 || to.x > 70 || to.z < 95 || to.z > 148 || been.has(`${to.x},${to.z}`) || !desa.canWalk(at, to)) continue
+      been.add(`${to.x},${to.z}`)
+      reached.push(to)
+    }
+  }
+  const top = reached.filter((p) => height(p.x + 0.5, p.z + 0.5) > summit - 0.25)
+  expect(top.length / 4).toBeGreaterThan(40) // tiles
+  expect(top.filter((p) => p.x >= 40 && p.x < 50 && p.z >= 110 && p.z < 120).length / 4).toBeGreaterThan(25) // of them in I14
+}, 60000)
+
+test('the foot of the west hill in cells H15, H16, I16 and I17 is a smooth slope, without banks', () => {
+  const height = (x: number, z: number) => desa.spec.height!(x, z) * 0.5 // units, from levels
+  const slopes: number[] = []
+  for (const [west, north] of [[30, 120], [30, 130], [40, 130], [40, 140]]) {
+    for (let x = west + 0.25; x < west + 10; x += 0.5) for (let z = north + 0.25; z < north + 10; z += 0.5) {
+      if (height(x, z) <= 8.35) continue // not on the hill
+      slopes.push(Math.hypot(height(x + 0.25, z) - height(x - 0.25, z), height(x, z + 0.25) - height(x, z - 0.25)) / 0.5)
+    }
+  }
+  expect(slopes.length).toBeGreaterThan(300)
+  expect(slopes.filter((s) => s > 1).length / slopes.length).toBeLessThan(0.08) // rise over run
+  expect(Math.max(...slopes)).toBeLessThan(1.25)
+})
+
+test('on its south west side, cells H14, H15, I16 and J16, the west hill is steep but no sheer cliff', () => {
+  const height = (x: number, z: number) => desa.spec.height!(x, z) * 0.5 // units, from levels
+  const slopes: number[] = []
+  // the cells, ten tiles each way, in the game's tiles
+  for (const [west, north] of [[30, 110], [30, 120], [40, 130], [50, 130]]) {
+    for (let x = west + 0.25; x < west + 10; x += 0.5) for (let z = north + 0.25; z < north + 10; z += 0.5) {
+      if (height(x, z) <= 8.35) continue // not on the hill
+      slopes.push(Math.hypot(height(x + 0.25, z) - height(x - 0.25, z), height(x, z + 0.25) - height(x, z - 0.25)) / 0.5)
+    }
+  }
+  expect(slopes.length).toBeGreaterThan(300)
+  // twice as high as it was, its banks are steeper: its path is what is walked
+  expect(slopes.filter((s) => s > 1).length / slopes.length).toBeLessThan(0.35) // rise over run
+  expect(Math.max(...slopes)).toBeLessThan(3.2)
 })

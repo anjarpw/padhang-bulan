@@ -10,7 +10,7 @@ import { box, contains, insideOf, intersect, offset, piecesOf, regionOfPiece, ri
 import type { Frame } from './size'
 import type { VectorMap } from './svgMap'
 import { lumps } from './wild'
-import { KINDS } from './zones'
+import { KINDS, plainKind } from './zones'
 
 /** One line of a bevel: the ground inside it stands at least `height` units over the bare ground. */
 export type Bevel = {
@@ -39,7 +39,7 @@ const landOf = ({ w, d, margin }: Frame): Region => box({ x: 0, z: 0, w: w + 2 *
 /** The bevels that go with a map's zones, from the outside in. */
 export function makeBevels({ frame, zones, explorable }: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>): Bevel[] {
   const land = landOf(frame)
-  const all = (test: (kind: number) => boolean) => [...zones].filter(([kind]) => test(kind)).reduce<Region>((sum, [, region]) => union(sum, region), [])
+  const all = (test: (kind: number) => boolean) => [...zones].filter(([key]) => test(plainKind(key))).reduce<Region>((sum, [, region]) => union(sum, region), [])
   const [gravel, water, grass, rock] = (['gravel', 'water', 'grass', 'rock'] as const).map((name) => KINDS.indexOf(name))
   const low = all((kind) => kind === gravel || kind === water)
   // grass is a plot wherever it is

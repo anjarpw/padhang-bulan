@@ -34,14 +34,31 @@ function corners(accessor: number) {
   const from = (bufferViews[bufferView].byteOffset ?? 0) + byteOffset
   return Array.from({ length: count }, (_, i) => [0, 1, 2].map((a) => binary.readFloatLE(from + i * 12 + a * 4)))
 }
+/** Which corners make each triangle: the tool shares a corner between triangles that agree on all of it. */
+function cornerNumbers(accessor: number) {
+  const { bufferView, byteOffset = 0, count, componentType } = accessors[accessor]
+  const from = (bufferViews[bufferView].byteOffset ?? 0) + byteOffset
+  return Array.from({ length: count }, (_, i) => (componentType === 5125 ? binary.readUInt32LE(from + i * 4) : binary.readUInt16LE(from + i * 2)))
+}
 const shapesOf = (name: string) => nodes.find((n: any) => n.name === name).children.flatMap((c: number) => meshes[nodes[c].mesh].primitives) as any[]
 
 test.each(all)('the %s of %i tiles is cut in few flat faces, with no rounded ball', (kind, size) => {
   const shapes = shapesOf(`${kind}_${size}x${size}`)
-  expect(shapes.reduce((sum, p) => sum + accessors[p.attributes.POSITION].count / 3, 0)).toBeLessThan(3500)
+  expect(shapes.reduce((sum, p) => sum + accessors[p.indices].count / 3, 0)).toBeLessThan(3500)
   for (const p of shapes.filter((p) => ['leaf', 'sprig'].includes(materials[p.material].name))) {
     const normals = corners(p.attributes.NORMAL)
+    const used = cornerNumbers(p.indices).map((i) => normals[i])
     // the three corners of a face look the same way, as on a block and unlike on a smooth ball
-    expect(normals.filter((n, i) => n.some((v, a) => Math.abs(v - normals[i - (i % 3)][a]) > 1e-3))).toHaveLength(0)
+    expect(used.filter((n, i) => n.some((v, a) => Math.abs(v - used[i - (i % 3)][a]) > 1e-3))).toHaveLength(0)
+  }
+})
+
+test.each(all.filter(([kind]) => ['trembesi', 'beringin', 'moringa'].includes(kind)))('the leaves of the %s of %i tiles are lumps of uneven faces, not cubes', (kind, size) => {
+  for (const p of shapesOf(`${kind}_${size}x${size}`).filter((p) => ['leaf', 'sprig'].includes(materials[p.material].name))) {
+    const normals = corners(p.attributes.NORMAL)
+    const used = cornerNumbers(p.indices)
+    const faces = Array.from({ length: used.length / 3 }, (_, f) => normals[used[3 * f]].map((v) => v.toFixed(3)).join())
+    // a cube's faces come in pairs of triangles that look the same way: uneven ones each look their own
+    expect(new Set(faces).size / faces.length).toBeGreaterThan(0.85)
   }
 })

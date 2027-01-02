@@ -220,8 +220,8 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
     }
     return found
   }
-  for (const { points, kind, color: own, bank, wall, levels, steepness: lean } of within(area)) {
-    const rock = KINDS[kind] === 'water' ? 0 : outcrop(wall ? Infinity : lean)
+  for (const { points, kind, color: own, cliff, bank, wall, levels, steepness: lean } of within(area)) {
+    const rock = cliff === 'bare' || KINDS[kind] === 'water' ? 0 : outcrop(wall ? Infinity : lean)
     const [a, b, c] = points
     /** The corner i steps towards b and j towards c, as x, level, z. */
     const at = (i: number, j: number): [number, number, number] => {

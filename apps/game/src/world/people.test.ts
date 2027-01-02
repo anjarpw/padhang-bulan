@@ -36,4 +36,6 @@ test('he hits whoever stands where he steps, and nobody he only passes', () => {
   expect(personHit([person], { x: 4, z: 5 }, 0, 1)).toBeNull()
   expect(personHit([person], { x: 3, z: 5 }, 1, 0)).toBeNull()
   expect(personHit(undefined, { x: 4, z: 5 }, 1, 0)).toBeNull()
+  // flush with their tile, which is as near as he gets
+  expect(personHit([person], { x: 4.25, z: 5 }, 1, 0)).toBe(person)
 })

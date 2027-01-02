@@ -51,7 +51,7 @@ test('stones lie across the layers, not a row to each', () => {
 
 test('the stones are of all sizes from the smallest to three times as big', () => {
   const sizes = patches.map((p) => Math.sqrt(p.length)).sort((a, b) => a - b)
-  expect(sizes[0]).toBeGreaterThan(15) // about a quarter of a tile across, as they were
+  expect(sizes[0]).toBeGreaterThan(15) // about a fifth of a tile across, and as much up
   expect(sizes[0]).toBeLessThan(23)
   expect(sizes.at(-1)! / sizes[0]).toBeGreaterThan(2.5)
   expect(sizes.at(-1)! / sizes[0]).toBeLessThan(3.5)
@@ -134,23 +134,30 @@ function cornersOf(patch: [number, number][], slack: number) {
   return 2 + kept(hull.slice(0, across + 1)).length + kept([...hull.slice(across), hull[0]]).length
 }
 
-test('a stone has straight sides and few corners, not a round outline', () => {
+test('a stone is a flat polygon of some six to ten sides, each stone its own', () => {
   const big = patches.filter((p) => Math.sqrt(p.length) > 30)
   expect(big.length).toBeGreaterThan(5)
-  expect(Math.max(...big.map((p) => cornersOf(p, 2)))).toBeLessThanOrEqual(8)
+  const corners = big.map((p) => cornersOf(p, 1.2))
+  expect(Math.min(...corners)).toBeGreaterThanOrEqual(6)
+  expect(Math.max(...corners)).toBeLessThanOrEqual(12) // the pixels' steps count for one or two
+  expect(new Set(corners).size).toBeGreaterThanOrEqual(3)
+  for (const patch of big) {
+    const [wide, high] = [0, 1].map((k) => Math.max(...patch.map((p) => p[k])) - Math.min(...patch.map((p) => p[k])) + 1)
+    expect(patch.length / (wide * high)).toBeLessThan(0.88) // no rectangle
+  }
 })
 
-test('a stone is cut in a few flat faces, lit from above, so that it stands out', () => {
-  const upper: number[] = []
-  const lower: number[] = []
-  for (const patch of patches) {
-    const levels = new Set(patch.map(([x, y]) => lightAt(x, y)))
-    expect(levels.size).toBeGreaterThanOrEqual(3)
-    expect(levels.size).toBeLessThanOrEqual(7)
-    const middle = mean(patch.map(([, y]) => y)) // a higher row is higher up the bank
-    for (const [x, y] of patch) (y > middle ? upper : lower).push(lightAt(x, y))
+test('a stone has one flat face, and a narrow rim round it that is lit at the top and shaded at the foot', () => {
+  for (const patch of patches.filter((p) => Math.sqrt(p.length) > 30)) {
+    const lights = patch.map(([x, y]) => lightAt(x, y))
+    expect(new Set(lights).size).toBeLessThanOrEqual(6)
+    const face = [...new Set(lights)].reduce((a, b) => (lights.filter((l) => l === b).length > lights.filter((l) => l === a).length ? b : a))
+    expect(lights.filter((l) => l === face).length / lights.length).toBeGreaterThan(0.5)
+    const [low, high] = [Math.min(...patch.map((p) => p[1])), Math.max(...patch.map((p) => p[1]))] // a higher row is higher up the bank
+    const column = (row: number) => Math.round(mean(patch.filter(([, y]) => y === row).map(([x]) => x)))
+    expect(lightAt(column(high - 1), high - 1)).toBeGreaterThan(face + 10)
+    expect(lightAt(column(low + 1), low + 1)).toBeLessThan(face - 15)
   }
-  expect(mean(upper) - mean(lower)).toBeGreaterThan(20)
 })
 
 test('a stone throws a shadow on the ground below it', () => {

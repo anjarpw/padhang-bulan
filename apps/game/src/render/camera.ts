@@ -1,3 +1,5 @@
+import { hull, touches, type Corners } from '@padhang/terrain/grid'
+
 export type CameraSettings = {
   /** Degrees looking down: 0 is the horizon, 90 is straight down. Keep it below 90. */
   tilt: number
@@ -30,11 +32,55 @@ export const GAME_DIRECTION: Direction = { x: 11.5, y: -40, z: -31.5 }
 export const GAME_CAMERA: CameraSettings = { ...anglesOf(GAME_DIRECTION), viewHeight: 12, fov: 25 }
 
 /**
- * Tiles drawn past each side of what the camera sees of flat ground at Bagus's height. It covers what stands
- * outside and reaches into the picture, as a tall tree or a shadow does, ground lower than his, and a step
- * that the camera has yet to catch up with.
+ * Tiles drawn past each side of the ground in view, see `groundInView`. It covers what stands outside and reaches
+ * into the picture, as a tall tree or a shadow does, ground higher than his, and a step that the camera has yet
+ * to catch up with.
  */
 export const MARGIN = 8
+
+/** Land that lies no more than this below his feet is as good as level with them. */
+const LEVEL = 0.5
+/** Tiles between the places where the height of the land in view is looked at. */
+const LOOK = 2
+
+/**
+ * The ground in view: what the camera sees of flat ground at Bagus's height, and of the lowest land there is in
+ * sight below him. The higher he stands over the land, the further it reaches. Null when the camera sees the sky.
+ */
+export function groundInView(
+  /** What the camera sees of flat ground at a height, or null when it sees the sky. */
+  cornersAt: (height: number) => Corners | null,
+  his: number,
+  /** The height of the land at a place, in units, or null where there is none. */
+  heightAt: (x: number, z: number) => number | null,
+): { view: Corners; floor: number } | null {
+  const level = cornersAt(his)
+  if (!level) return null
+  let [view, floor] = [level, his]
+  // lower land in view widens the view, which may bring land lower still into it
+  for (let pass = 0; pass < 3; pass++) {
+    const low = lowest(view, heightAt)
+    if (low === null || low > floor - LEVEL) break
+    const below = cornersAt(low)
+    if (!below) return null
+    ;[view, floor] = [hull([...level, ...below]), low]
+  }
+  return { view, floor }
+}
+
+/** The height of the lowest land in a shape, or null when there is none. */
+function lowest(shape: Corners, heightAt: (x: number, z: number) => number | null): number | null {
+  const [xs, zs] = [shape.map((p) => p[0]), shape.map((p) => p[1])]
+  let least: number | null = null
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += LOOK) {
+    for (let z = Math.min(...zs); z <= Math.max(...zs); z += LOOK) {
+      if (!touches({ x: x - 0.01, z: z - 0.01, w: 0.02, d: 0.02 }, shape)) continue
+      const height = heightAt(x, z)
+      if (height !== null && (least === null || height < least)) least = height
+    }
+  }
+  return least
+}
 
 export function cameraDistance({ viewHeight, fov }: CameraSettings): number {
   return viewHeight / (2 * Math.tan(rad(fov) / 2))
@@ -74,6 +120,17 @@ function reachOf(s: CameraSettings, aspect: number): number {
 export function viewHeightFor(s: CameraSettings, aspect: number): number {
   const [widest, here] = [reachOf(s, 16 / 9), reachOf(s, aspect)]
   return Number.isFinite(widest) && Number.isFinite(here) ? (s.viewHeight * widest) / here : s.viewHeight
+}
+
+/** Degrees his head is held up when he faces the camera, and when he is side on to it or turned away. */
+const [FACING, SIDE_ON] = [24, 14]
+
+/**
+ * Degrees up to hold the head of someone who faces so, that the camera sees the face. `turn` is the camera's, in
+ * degrees, and `facing` theirs about the upright, in radians, where 0 faces south.
+ */
+export function headTilt(turn: number, facing: number): number {
+  return SIDE_ON + (FACING - SIDE_ON) * Math.max(0, Math.cos(facing + rad(turn)))
 }
 
 /** Quarter turns to add to a key press, so the up arrow walks away from the camera. */

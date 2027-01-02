@@ -48,6 +48,10 @@ export function paintedHead(joint, name, { scale, chin, back = 0, neck = 1, long
     g.setAttribute('position', new THREE.BufferAttribute(at, 3))
     g.setAttribute('normal', new THREE.BufferAttribute(read(attributes.NORMAL), 3))
     if (attributes.TEXCOORD_0 !== undefined) g.setAttribute('uv', new THREE.BufferAttribute(read(attributes.TEXCOORD_0), 2))
+    if (attributes.COLOR_0 !== undefined) { // soft shadows
+      g.setAttribute('color', new THREE.BufferAttribute(read(attributes.COLOR_0), 3))
+      materials[material].vertexColors = true
+    }
     g.setIndex(new THREE.BufferAttribute(read(indices), 1))
     if (targets.length) {
       g.morphTargetsRelative = true
@@ -64,4 +68,23 @@ export function paintedHead(joint, name, { scale, chin, back = 0, neck = 1, long
   }
   return { face, pictures }
 }
+
+/**
+ * Draws a neck in to `radius` where it goes into the collar, at the height of the head's joint, and carries on below it.
+ * The joint is in the middle of the collar, so the neck stays within it however the head is held. `from` is the height
+ * where it starts to get narrower. With `jaw`, only what is behind and under the jaw moves.
+ */
+export function tuckNeck(mesh, { radius, from, jaw = false }) {
+  const at = mesh.geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)]
+    const low = 1 - THREE.MathUtils.smoothstep(y, 0.005, from)
+    const behind = jaw && y > 0.005 ? 1 - THREE.MathUtils.smoothstep(z, -0.05, 0.06) : 1
+    const k = 1 + (Math.min(1, radius / Math.hypot(x, z)) - 1) * low * behind
+    at.setXYZ(i, x * k, y < 0 ? Math.max(y * 1.5, -0.05) : y, z * k)
+  }
+}
+/** What is seen of the neck inside a collar: it closes the gap around it. `radius` is the collar's, on the inside. */
+export const throat = (radius) => new THREE.SphereGeometry(1, 28, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(radius, 0.022, radius)
+
 const CHIN = 0.036 // how high the chin is in the files of tools/heads

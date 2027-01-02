@@ -7,6 +7,7 @@ import { CHUNK } from './grid'
 import type { Heights } from './heights'
 import { heightAt } from './heights'
 import { areaOf, box, contains, intersect, piecesOf, subtract, union, type Point, type Region } from './shapes'
+import { plainKind } from './kinds'
 import type { VectorMap } from './svgMap'
 import type { Mesh } from './vectorize'
 
@@ -16,7 +17,7 @@ type Cell = { i: number; j: number; w: number; h: number } // in corners of the 
 type Class = { kind: number; walkable: boolean; region: Region }
 
 /** The parts of the land that differ in kind or in whether one can walk there. */
-function classes({ zones, explorable }: Pick<VectorMap, 'zones' | 'explorable'>, within: Region): Class[] {
+function classes({ zones, explorable }: Pick<VectorMap, 'zones' | 'explorable'>, within: Region, markers?: ReadonlySet<number>): Class[] {
   const found: Class[] = []
   const walk = intersect(explorable, within)
   let rest = within
@@ -27,8 +28,11 @@ function classes({ zones, explorable }: Pick<VectorMap, 'zones' | 'explorable'>,
     if (areaOf(off) > 1e-3) found.push({ kind, walkable: false, region: off })
   }
   let taken: Region = []
-  for (const [kind, region] of zones) {
-    const here = intersect(region, within)
+  // from the one drawn last, which hides what it lies over
+  for (const [key, region] of [...zones].reverse()) {
+    const kind = plainKind(key)
+    if (markers?.has(kind)) continue
+    const here = subtract(intersect(region, within), taken)
     if (!here.length) continue
     add(kind, here)
     taken = union(taken, here)
@@ -39,7 +43,7 @@ function classes({ zones, explorable }: Pick<VectorMap, 'zones' | 'explorable'>,
 }
 
 /** `cells` is the size in tiles of every cell. */
-export function meshOf(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, heights: Heights, cells = 1): Mesh {
+export function meshOf(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, heights: Heights, cells = 1, markers?: ReadonlySet<number>): Mesh {
   const [wide, deep] = [heights.width - 1, heights.height - 1]
   const block = CHUNK * PER_TILE
   const leaves: { cell: Cell; block: number }[] = []
@@ -66,7 +70,7 @@ export function meshOf(map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>, h
         for (let i = x; i < Math.min(x + wider, wide); i += block) {
           const cell = { i, j, w: Math.min(block, wide - i), h: Math.min(block, deep - j) }
           const within = box({ x: i / PER_TILE, z: j / PER_TILE, w: cell.w / PER_TILE, d: cell.h / PER_TILE })
-          split(cell, blocks.push(classes(near, within)) - 1)
+          split(cell, blocks.push(classes(near, within, markers)) - 1)
         }
       }
     }

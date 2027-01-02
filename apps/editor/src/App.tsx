@@ -6,6 +6,7 @@ import { PADDING, STEP } from '@padhang/terrain/size'
 import { meshOf } from '@padhang/terrain/svgMesh'
 import { fill, paint as paintShape, VOID, type Paint } from '@padhang/terrain/vectorPaint'
 import { KINDS, palette, zonesFrom } from '@padhang/terrain/zones'
+import { lookOf } from '@padhang/terrain/zoning'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BOX_COLOUR } from './colours'
 import { draw, type View } from './draw'
@@ -90,6 +91,8 @@ export default function App() {
   }, [area])
   const colors = useMemo(() => palette(area?.own ?? []), [area?.own])
   const titles = [...KINDS, ...(area?.own ?? []).map((zone) => zone.name)]
+  /** The marker zones, by number. */
+  const markers = useMemo(() => new Set([...KINDS, ...(area?.own ?? []).map((zone) => zone.name)].flatMap((title, kind) => (lookOf(title).hidden ? [kind] : []))), [area?.own])
   const mapSize = useMapSize({ area, version: changes.ground + changes.heights, overlay })
   const loadSize = mapSize.load
 
@@ -130,9 +133,9 @@ export default function App() {
         contours: !explore && overlay,
       } as const
       const picked = picking ? { ring: picking.now, ends: picking.ends } : undefined
-      draw(canvas, view, { width: width - 1, height: height - 1, map: area.map, colors, box, padding: explore, show, picked })
+      draw(canvas, view, { width: width - 1, height: height - 1, map: area.map, colors, markers, box, padding: explore, show, picked })
     },
-    [area, step, box, colors, overlay, picking],
+    [area, step, box, colors, markers, overlay, picking],
   )
 
   /** Notes a change to a layer, with the way to take it back. */
@@ -146,7 +149,7 @@ export default function App() {
   const shaping = step === ELEVATION
   /** A tile-fine mesh of the ground, for the 3D view. Its outlines change only in the zoning steps. */
   const mesh = useMemo(
-    () => (area && shaping ? meshOf(area.map, area.heights, 1) : null),
+    () => (area && shaping ? meshOf(area.map, area.heights, 1, markers) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the outlines are changed in place, so the count says when
     [area, shaping, changes.ground],
   )
@@ -193,7 +196,7 @@ export default function App() {
     before.current = painting()
     if (tool === 'shape') return choose(spot(at), shift, reach / PIXELS)
     // the right button rubs out what this step drew
-    brush.current = { explorable: step === EXPLORE, kind: right ? null : kinds[step], box: area!.within, only: onlys[step] }
+    brush.current = { explorable: step === EXPLORE, kind: right ? null : kinds[step], box: area!.within, only: onlys[step], markers }
     if (tool === 'brush') return brushStroke(at, at)
     keep(fill(painting(), ...spot(at), brush.current, stopAtKinds))
   }

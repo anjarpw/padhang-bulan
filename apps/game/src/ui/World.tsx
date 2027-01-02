@@ -4,7 +4,9 @@ import { WorldView, type Mode, type Stats } from '../render/WorldView'
 import { loadCamera, saveCamera } from './cameraStore'
 import MiniMap from './MiniMap'
 import NumberField from './NumberField'
+import { cellAt } from '@padhang/terrain/cells'
 import type { Tile } from '@padhang/terrain/grid'
+import type { Spot } from '../render/spot'
 import type { Exit, Person, RegionId } from '../world/layout'
 import { personHit } from '../world/people'
 import { regionOf, SPECS } from '../world/regions'
@@ -13,7 +15,7 @@ import { walk } from '../world/walk'
 
 const KEYS = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft']
 const WAYS = [[0, -1], [1, 0], [0, 1], [-1, 0]]
-const STEP_MS = 180
+const STEP_MS = 180 // to walk one tile
 const RELEASE_MS = 60 // two keys are never let go at exactly the same time
 const SLIDERS: { key: keyof CameraSettings; label: string; min: number; max: number }[] = [
   { key: 'tilt', label: 'Tilt °', min: 15, max: 89 },
@@ -49,6 +51,7 @@ export default function World({ onTalk, still = false }: Props) {
   const [hit, setHit] = useState<Person | null>(null) // until he steps away
   const travel = useRef<(to: Pick<Exit, 'to' | 'at' | 'facing'>) => void>(undefined)
   const [hover, setHover] = useState<Tile | null>(null)
+  const [clicked, setClicked] = useState<(Spot & { region: RegionId }) | null>(null)
   const [stats, setStats] = useState<Stats | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -98,12 +101,13 @@ export default function World({ onTalk, still = false }: Props) {
         if (step) {
           const into = personHit(here.spec.people, at, dx, dz)
           if (into || step.to.x !== at.x || step.to.z !== at.z) setHit(into)
-          const diagonal = step.to.x !== at.x && step.to.z !== at.z
+          const gone = Math.hypot(step.to.x - at.x, step.to.z - at.z)
           at = step.to
           setBagus(at)
           v.setCenter(at, step.facing)
           if (step.exit) go(step.exit)
-          next = now + STEP_MS * (diagonal ? Math.SQRT2 : 1)
+          // counted from when the step was due, so that short steps don't add up the wait for each picture
+          next = Math.max(next, now - 20) + STEP_MS * (gone || 0.5)
         }
       }
       loop = requestAnimationFrame(tick)
@@ -179,6 +183,20 @@ export default function World({ onTalk, still = false }: Props) {
     setCamera({ ...camera, tilt: Math.min(89, tilt), turn: straightDown ? camera.turn : turn })
   }
 
+  const click = (e: React.MouseEvent) => {
+    if (mode !== 'debug') return
+    const spot = view.current?.spotAt(e.clientX, e.clientY)
+    setClicked(spot ? { ...spot, region } : null)
+  }
+  const place = (p: { x: number; z: number }) => `${p.x.toFixed(2)}, ${p.z.toFixed(2)}`
+  /** The clicked place from the north-west corner of the area's land, which its grid is counted from. */
+  const onLand = () => {
+    if (clicked?.region !== region) return null
+    const { bounds, margin } = regionOf(region).spec
+    return { drawn: { x: clicked.x - bounds.x, z: clicked.z - bounds.z }, cell: cellAt(clicked.x - bounds.x + margin, clicked.z - bounds.z + margin) }
+  }
+  const at = mode === 'debug' ? onLand() : null
+
   const copy = async () => {
     await navigator.clipboard.writeText(`Direction (${direction.x}, ${direction.y}, ${direction.z}), view height ${camera.viewHeight}, FOV ${camera.fov}`)
     setCopied(true)
@@ -194,6 +212,7 @@ export default function World({ onTalk, still = false }: Props) {
         className="world"
         onPointerMove={(e) => setHover(view.current?.tileAt(e.clientX, e.clientY) ?? null)}
         onWheel={zoom}
+        onClick={click}
       />
       <MiniMap region={regionOf(region)} at={bagus} />
       <p className="region" key={region} role="status">{SPECS[region].name}</p>
@@ -240,6 +259,9 @@ export default function World({ onTalk, still = false }: Props) {
           <dl>
             <dt>Bagus</dt><dd>{bagus.x},{bagus.z} level {regionOf(region).surfaceAt(bagus.x + 0.5, bagus.z + 0.5).toFixed(1)}</dd>
             <dt>Mouse</dt><dd>{hover ? `${hover.x},${hover.z} level ${regionOf(region).surfaceAt(hover.x + 0.5, hover.z + 0.5).toFixed(1)}` : '-'}</dd>
+            <dt>Clicked</dt><dd>{at && clicked ? `${place(clicked)} · ${at.cell}` : 'click the map'}</dd>
+            {at && region === FIRST.id && <><dt>In map.svg</dt><dd>{place(at.drawn)}</dd></>}
+            {at && clicked?.object && <><dt>Object</dt><dd>{clicked.object.name} at {place(clicked.object)}</dd></>}
             <dt>Chunks drawn</dt><dd>{stats?.chunks}</dd>
             <dt>Objects drawn</dt><dd>{stats?.objects}</dd>
           </dl>

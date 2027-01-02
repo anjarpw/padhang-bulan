@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { anglesOf, cameraDistance, cameraOffset, directionOf, GAME_CAMERA, GAME_DIRECTION, keyQuarters, viewHeightFor } from './camera'
+import { touches, type Corners } from '@padhang/terrain/grid'
+import { anglesOf, cameraDistance, cameraOffset, directionOf, GAME_CAMERA, GAME_DIRECTION, groundInView, headTilt, keyQuarters, viewHeightFor } from './camera'
 
 test('the game camera looks as it was set up', () => {
   expect(GAME_DIRECTION).toEqual({ x: 11.5, y: -40, z: -31.5 })
@@ -68,3 +69,66 @@ test('a narrower screen is taller in tiles', () => {
 
 test('a camera that sees the sky keeps the height it was given', () =>
   expect(viewHeightFor({ ...GAME_CAMERA, tilt: 10, fov: 40 }, 1)).toBe(12))
+
+/** What the game camera, looking at someone who stands so high at 0, 0, sees of flat ground at a height. */
+function cornersFrom(his: number) {
+  const camera = new THREE.PerspectiveCamera(GAME_CAMERA.fov, 16 / 9, 0.5, 500)
+  const at = cameraOffset(GAME_CAMERA)
+  camera.position.set(at.x, at.y + his, at.z)
+  camera.lookAt(0, his, 0)
+  camera.updateMatrixWorld()
+  return (height: number): Corners => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
+    const ray = new THREE.Raycaster()
+    ray.setFromCamera(new THREE.Vector2(x, y), camera)
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -height), new THREE.Vector3())!
+    return [hit.x, hit.z]
+  })
+}
+const area = (shape: Corners) => Math.abs(shape.reduce((sum, [x, z], n) => sum + x * shape[(n + 1) % shape.length][1] - shape[(n + 1) % shape.length][0] * z, 0)) / 2
+/** A hill so high at 0, 0, on flat ground. */
+const hillOf = (his: number) => (x: number, z: number) => (Math.hypot(x, z) < 4 ? his : 0)
+const inView = (his: number) => groundInView(cornersFrom(his), his, hillOf(his))!
+
+test('on flat ground what is in view is what the camera sees at his height', () => {
+  const flat = groundInView(cornersFrom(0), 0, () => 0)!
+  expect(flat.view).toEqual(cornersFrom(0)(0))
+  expect(flat.floor).toBe(0)
+})
+
+test('the higher he stands over the land, the more ground is in view', () => {
+  expect(inView(12).floor).toBe(0)
+  expect(area(inView(6).view)).toBeGreaterThan(1.2 * area(inView(0).view))
+  expect(area(inView(12).view)).toBeGreaterThan(1.3 * area(inView(6).view))
+})
+
+test('what is in view from a height takes in both the ground far below and the ground at his feet', () => {
+  const { view } = inView(12)
+  const corners = [...cornersFrom(12)(0), ...cornersFrom(12)(12)]
+  for (const [x, z] of corners) expect(touches({ x: x - 0.05, z: z - 0.05, w: 0.1, d: 0.1 }, view)).toBe(true)
+})
+
+test('where there is no land there is no lower ground to see, and a camera that sees the sky sees no edge', () => {
+  expect(groundInView(cornersFrom(12), 12, () => null)!.view).toEqual(cornersFrom(12)(12))
+  expect(groundInView(() => null, 3, () => 0)).toBeNull()
+})
+
+/** The way someone faces, as their turn about the upright: 0 faces south, and a quarter turn faces east. */
+const facing = (degrees: number) => (degrees * Math.PI) / 180
+
+test('he holds his head up 24 degrees when he faces the camera, and 14 when he is side on', () => {
+  // the camera of `turn` 0 looks north, from the south of him
+  expect(headTilt(0, facing(0))).toBeCloseTo(24)
+  expect(headTilt(0, facing(90))).toBeCloseTo(14)
+  expect(headTilt(0, facing(-90))).toBeCloseTo(14)
+  // and one that looks east, from the west of him
+  expect(headTilt(90, facing(-90))).toBeCloseTo(24)
+  expect(headTilt(90, facing(0))).toBeCloseTo(14)
+})
+
+test('his head comes down gradually as he turns away, and no lower than side on', () => {
+  const tilts = [0, 30, 60, 90].map((d) => headTilt(0, facing(d)))
+  expect([...tilts].sort((a, b) => b - a)).toEqual(tilts)
+  expect(tilts[1]).toBeLessThan(24)
+  expect(tilts[2]).toBeGreaterThan(14)
+  expect(headTilt(0, facing(180))).toBeCloseTo(14)
+})

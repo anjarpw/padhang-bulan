@@ -36,3 +36,9 @@ test('what is not shown is clicked through, and empty sky gives nothing', () => 
   expect(spotOn(down(2, 5), [{ object: ground() }, { object: hidden, name: 'house', at: { x: 2, z: 5 } }])!.object).toBeUndefined()
   expect(spotOn(down(50, 50), [{ object: ground() }])).toBeNull()
 })
+
+test('a click on the ground that a thin thing stands on names it, though the click passed beside it', () => {
+  const rail = { object: model(20, 20), name: 'fence_wood_2', at: { x: 3, z: 4 }, boxes: [{ x: 2.75, z: 4, w: 0.25, d: 0.25 }] }
+  expect(spotOn(down(2.9, 4.1), [{ object: ground() }, rail])!.object).toEqual({ name: 'fence_wood_2', x: 3, z: 4 })
+  expect(spotOn(down(3.1, 4.1), [{ object: ground() }, rail])!.object).toBeUndefined() // off its ground
+})

@@ -17,6 +17,9 @@ const BEND = 45
 const EVEN = 0.1
 /** Tiles: how finely what a fence blocks is told. */
 const FINE = 0.25
+/** How wide the slab is that stands in the way of each unit of rails. */
+const RAILS = 0.2
+
 /** Tiles to either side of its path that boulders take too, being broader than rails. */
 const BROAD = 0.2
 
@@ -112,7 +115,9 @@ export function fenceObjects(path: Point[], nodes: string[], height: Height): Ma
     const level = (height(...from) + height(...to)) / 2
     const [ux, uz] = [along[0] / Math.hypot(...along), along[1] / Math.hypot(...along)]
     const transform = [[along[0], 0, -uz || 0, x], [climb * LEVEL_HEIGHT, 1, 0, level * LEVEL_HEIGHT], [along[1], 0, ux, z], [0, 0, 0, 1]]
-    return { ...rect, id: `${model} ${x},${z}`, kind: 'fence', model, height: 1, walkable: false, at: { x, z }, level, transform }
+    const end = (p: Point): [number, number, number] => [p[0], height(...p), p[1]]
+    const slabs = [{ from: end(from), to: end(to), wide: RAILS + 2 * half }]
+    return { ...rect, id: `${model} ${x},${z}`, kind: 'fence', model, height: 1, walkable: false, at: { x, z }, level, transform, slabs }
   }
 
   const objects = pieces.map(({ from, to, long }) => {

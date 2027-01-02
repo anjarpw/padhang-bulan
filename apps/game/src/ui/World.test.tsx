@@ -8,12 +8,13 @@ const setMode = vi.fn()
 const setSettings = vi.fn()
 const setVertices = vi.fn()
 const spotAt = vi.fn()
+const setCenter = vi.fn()
 vi.mock('../render/WorldView', () => ({
   WorldView: class {
     setMode = setMode
     setSettings = setSettings
     setVertices = setVertices
-    setCenter() {}
+    setCenter = setCenter
     spotAt = spotAt
     tileAt() { return null }
     dispose() {}
@@ -136,4 +137,15 @@ test('in debug mode, a click tells the place, its cell of the grid, and what was
   expect(panel).toHaveTextContent('82.35, 143.10 · M17')
   expect(panel).toHaveTextContent('102.35, 143.10') // where map.svg has it, 20 tiles further from its west side
   expect(panel).toHaveTextContent('palm_3x3 at 81.50, 143.00')
+})
+
+test('a held arrow walks him half a tile at a time', async () => {
+  const user = userEvent.setup()
+  const { start } = SPECS.desa
+  setCenter.mockClear()
+  render(<World />)
+  await user.keyboard('{ArrowUp>}')
+  await vi.waitFor(() => expect(setCenter.mock.calls.length).toBeGreaterThan(1))
+  await user.keyboard('{/ArrowUp}')
+  expect(setCenter.mock.calls.slice(0, 2).map(([at]) => at)).toEqual([{ x: start.x, z: start.z - 0.5 }, { x: start.x, z: start.z - 1 }])
 })

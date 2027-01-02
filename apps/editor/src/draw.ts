@@ -5,6 +5,7 @@ import { PIXELS } from '@padhang/terrain/groundMap'
 import type { Point, Region } from '@padhang/terrain/shapes'
 import type { VectorMap } from '@padhang/terrain/svgMap'
 import { faceColor } from '@padhang/terrain/zones'
+import { plainKind } from '@padhang/terrain/kinds'
 import { BOX_COLOUR, darker } from './colours'
 
 /** `x` and `y` are the map pixel in the middle of the canvas, and `scale` is canvas pixels for each map pixel. */
@@ -17,6 +18,8 @@ export type Scene = {
   map: VectorMap
   /** The colour of each kind of ground. */
   colors: Color[]
+  /** Marker zones, which are not seen. */
+  markers?: ReadonlySet<number>
   /** The explorable rectangle, in map pixels, to outline. */
   box: Rect
   /** Whether unpainted ground past the box is shown as padding. */
@@ -42,14 +45,14 @@ function outlineOf(rings: Region | Point[][], closed = true): Path2D {
 }
 
 /** The outlines themselves, so that they are as smooth as they are saved at any zoom. */
-function drawMap(context: CanvasRenderingContext2D, view: View, { width, height, map, colors, box, padding, show }: Scene): void {
+function drawMap(context: CanvasRenderingContext2D, view: View, { width, height, map, colors, markers, box, padding, show }: Scene): void {
   context.fillStyle = padding ? PADDING_COLOUR : VOID_COLOUR
   context.fillRect(0, 0, width, height)
   if (padding) {
     context.fillStyle = VOID_COLOUR
     context.fillRect(box.x, box.z, box.w, box.d)
   }
-  const zones = [...map.zones].map(([kind, region]) => ({ kind, path: outlineOf(region) }))
+  const zones = [...map.zones].map(([key, region]) => ({ kind: plainKind(key), path: outlineOf(region) })).filter(({ kind }) => !markers?.has(kind))
   const paint = (colour: string, path: Path2D) => {
     context.fillStyle = colour
     context.fill(path, 'evenodd')

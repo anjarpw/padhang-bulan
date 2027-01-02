@@ -17,6 +17,8 @@ export type Mesh = {
   walkable: boolean[]
   /** The kind of ground of each triangle, 0 where none was given. */
   zones: number[]
+  /** Every kind of ground over each triangle, the one that is seen last, where zones may overlap. */
+  covers?: number[][]
 }
 export type VectorizeOptions = {
   /** How long a triangle's side is, in tiles. */

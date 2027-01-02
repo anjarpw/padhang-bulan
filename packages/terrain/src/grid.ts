@@ -41,6 +41,21 @@ export function widened(shape: Corners, margin: number): Corners {
   })
 }
 
+/** The convex shape round some points, its corners in turn: none twice, and none along a side. */
+export function hull(points: Corners): Corners {
+  const sorted = [...points].sort(([ax, az], [bx, bz]) => ax - bx || az - bz)
+  const turns = ([ox, oz]: [number, number], [ax, az]: [number, number], [bx, bz]: [number, number]) => (ax - ox) * (bz - oz) - (az - oz) * (bx - ox)
+  const half = (along: Corners) => {
+    const kept: Corners = []
+    for (const p of along) {
+      while (kept.length > 1 && turns(kept[kept.length - 2], kept[kept.length - 1], p) <= 1e-9) kept.pop()
+      kept.push(p)
+    }
+    return kept.slice(0, -1) // its last corner starts the other half
+  }
+  return [...half(sorted), ...half([...sorted].reverse())]
+}
+
 /** Whether some of an area is inside a convex shape. Only touching its edge is not enough. */
 export function touches(area: Rect, shape: Corners): boolean {
   const box: Corners = [[area.x, area.z], [area.x + area.w, area.z], [area.x + area.w, area.z + area.d], [area.x, area.z + area.d]]

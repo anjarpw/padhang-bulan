@@ -2,6 +2,7 @@
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import { crossings } from './drawn'
 import { SPECIES, TREES, type Footprint } from './areas'
+import { distanceTo } from '@padhang/terrain/bevel'
 import { fenceObjects } from './fence'
 import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
@@ -293,20 +294,24 @@ export function* buildSteps(info: AreaInfo, config: MapConfig, images: Map<strin
   const excluded = exclusionsOf(config.decks ?? [])
   // the trees were painted for flat ground: none stays where the polygon now has a river
   const dry = made ? trees.filter((t) => made.waterDistanceAt(t.at!.x, t.at!.z) < 0) : trees
-  // nor on a road, which may have been drawn over where trees were painted
-  const onRoad = (t: Rect) => !!made && Array.from({ length: t.w * t.d }, (_, i) => made.onRoad(t.x + (i % t.w) + 0.5, t.z + Math.floor(i / t.w) + 0.5)).some(Boolean)
-  /** Whether a tree covers any of a box that excludes trees. */
-  const shutOut = (t: Rect) => excluded.some(({ floor, what }) => what.includes('tree')
-    && Array.from({ length: t.w * t.d }, (_, i) => on(floor, t.x + (i % t.w) + 0.5, t.z + Math.floor(i / t.w) + 0.5, 0)).some(Boolean))
-  const clear = dry.filter((t) => !decks.some((d) => covers(d, t)) && !onRoad(t) && !shutOut(t)) // nor through a bridge
-  yield 'fences'
-  /** The strokes of the path a fence follows: its own places, or a guide line of the map, which starts where the land does. */
+  /** The strokes of the path an object follows: its own places, or a guide line of the map, which starts where the land does. */
   const strokes = (o: { path: [number, number][] } | { pathRefOnMap: string }): [number, number][][] => {
     if (!('pathRefOnMap' in o)) return [o.path]
     const drawn = polygon?.guides?.[o.pathRefOnMap]
     if (!drawn) throw new Error(`${config.name}'s map has no guide line ${o.pathRefOnMap}`)
     return drawn.map((line) => line.map(([x, z]) => [land.x + x, land.z + z]))
   }
+  // the paths of stepping stones are road too, as far as what grows is concerned
+  const trails = config.Objects.flatMap((o) => (o.types === 'stepping-stones' ? strokes(o).map((points) => ({ points, width: o.width })) : []))
+  const trodden = trails.map(({ points, width }) => ({ near: distanceTo(points.slice(1).map((b, i): [[number, number], [number, number]] => [points[i], b])), reach: Math.max(width / 2, 1.1) /* every tile the path goes through is clear, and no trunk stands between it and its rail */ }))
+  const road = made && ((x: number, z: number) => made.onRoad(x, z) || trodden.some((t) => t.near([x, z]) <= t.reach))
+  // nor on a road, which may have been drawn over where trees were painted
+  const onRoad = (t: Rect) => !!road && Array.from({ length: t.w * t.d }, (_, i) => road(t.x + (i % t.w) + 0.5, t.z + Math.floor(i / t.w) + 0.5)).some(Boolean)
+  /** Whether a tree covers any of a box that excludes trees. */
+  const shutOut = (t: Rect) => excluded.some(({ floor, what }) => what.includes('tree')
+    && Array.from({ length: t.w * t.d }, (_, i) => on(floor, t.x + (i % t.w) + 0.5, t.z + Math.floor(i / t.w) + 0.5, 0)).some(Boolean))
+  const clear = dry.filter((t) => !decks.some((d) => covers(d, t)) && !onRoad(t) && !shutOut(t)) // nor through a bridge
+  yield 'fences'
   const fences = config.Objects.flatMap((o) => (o.types === 'follow-path' ? strokes(o).flatMap((path) => fenceObjects(path, fileOf(o.source).nodes ?? [], ground.levelAt)) : []))
   const pastures = config.Objects.flatMap((o) => (o.types === 'pasture' ? [o] : []))
   const middles = pastures.flatMap((p) => middlesOf(p, ground.levelAt))
@@ -316,7 +321,8 @@ export function* buildSteps(info: AreaInfo, config: MapConfig, images: Map<strin
     ...info,
     height: ground.levelAt,
     sand: ground.sandAt,
-    ...(made && { walkable: made.walkableAt, faces: made.faces, kerb: made.kerbAt, road: made.onRoad, faceCuts: 1 }), // flat triangles, cut where they bend
+    ...(made && { walkable: made.walkableAt, faces: made.faces, kerb: made.kerbAt, road, faceCuts: 1 }), // flat triangles, cut where they bend
+    trails,
     built: [...houses.map((h) => h.outline!.base), ...middles.map((m) => m.rim!)],
     pastures,
     trees: clear,
