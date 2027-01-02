@@ -9,7 +9,7 @@ import type { Face } from './polygonGround'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
 import { faceColor, KINDS, soilShare } from './zones'
 
-export type Kind = 'scrub' | 'brush' | 'stone' | 'tuft' | 'pebble' | 'cobble' | 'boulder' | 'leaf'
+export type Kind = 'scrub' | 'brush' | 'stone' | 'tuft' | 'pebble' | 'cobble' | 'boulder' | 'leaf' | 'reed' | 'fern' | 'bloom' | 'pine' | 'bamboo'
 /** `shade` is from 0 to 1, between the colours of its kind. A tuft has the `color` of the ground it grows on. */
 export type Item = { kind: Kind; x: number; y: number; z: number; size: number; turn: number; shade: number; color?: string }
 
@@ -171,9 +171,50 @@ function boulders(ground: Ground, area: Rect): Item[] {
   return items
 }
 
+/** What grows over raised ground, and how often each is a patch's own. */
+const PLANTS = [['reed', 0.3], ['fern', 0.3], ['bloom', 0.2], ['scrub', 0.2]] as const
+const PATCH = 5 // tiles across a patch, which is thick or thin, and mostly one kind
+const pickPlant = (pick: number) => {
+  let past = 0
+  return (PLANTS.find(([, share]) => pick < (past += share)) ?? PLANTS[0])[0]
+}
+
+/** Tall grass, ferns, flowers, bushes, pines and bamboo on raised ground that nobody walks on, fewer where steep. */
+function plants(ground: Ground, area: Rect): Item[] {
+  const { walkable, kerb, water, overgrown } = ground.spec
+  if (!overgrown || !walkable || !kerb) return []
+  const items: Item[] = []
+  for (let tx = area.x; tx < area.x + area.w; tx++) {
+    for (let tz = area.z; tz < area.z + area.d; tz++) {
+      const patch = randomAt(Math.floor(tx / PATCH) + 911, Math.floor(tz / PATCH) - 347)
+      const [thick, own] = [0.4 + 0.9 * patch(), pickPlant(patch())]
+      const random = randomAt(tx + 4409, tz - 1733)
+      for (let n = 0; n < TRIES; n++) {
+        const [x, z, chance, other, pick, size, turn, shade] = [tx + random(), tz + random(), random(), random(), random(), random(), random(), random()]
+        if (walkable(x, z) || kerb(x, z) < 0.2 || (water?.(x, z) ?? -1) > -0.3) continue
+        const across = ground.heightAt(x + 0.5, z) - ground.heightAt(x - 0.5, z)
+        const down = ground.heightAt(x, z + 0.5) - ground.heightAt(x, z - 0.5)
+        const steepness = Math.hypot(across, down) * LEVEL_HEIGHT // rise over run
+        if (chance >= thick * (0.8 - 0.5 * smoothstep(0.7, 1.4, steepness))) continue
+        const kind: Kind = other < 0.65 ? own : pickPlant(pick)
+        const scale = kind === 'scrub' ? 1.1 + 1.3 * size : 0.75 + 0.75 * size
+        items.push({ kind, x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size: scale, turn: turn * Math.PI * 2, shade })
+      }
+      // and here and there a pine, or a clump of a bamboo grove: not at the foot, nor on a steep face
+      const [x, z, chance, size, turn, shade] = [tx + random(), tz + random(), random(), random(), random(), random()]
+      if (walkable(x, z) || kerb(x, z) < 1 || (water?.(x, z) ?? -1) > -0.3) continue
+      if (Math.hypot(ground.heightAt(x + 0.5, z) - ground.heightAt(x - 0.5, z), ground.heightAt(x, z + 0.5) - ground.heightAt(x, z - 0.5)) * LEVEL_HEIGHT > 0.6) continue
+      const grove = randomAt(Math.floor(tx / (2 * PATCH)) - 613, Math.floor(tz / (2 * PATCH)) + 271)() < 0.25
+      if (chance >= (grove ? 0.12 : 0.025)) continue
+      items.push({ kind: grove ? 'bamboo' : 'pine', x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size: 0.75 + 0.6 * size, turn: turn * Math.PI * 2, shade })
+    }
+  }
+  return items
+}
+
 export function scatterDetail(ground: Ground, area: Rect): Item[] {
   const { faces, water, sand, bare, clean } = ground.spec
-  const covered = [...(faces ? cover(ground, faces, area) : []), ...boulders(ground, area), ...leaves(ground, area)]
+  const covered = [...(faces ? cover(ground, faces, area) : []), ...(ground.spec.boulders === false ? [] : boulders(ground, area)), ...plants(ground, area), ...leaves(ground, area)]
   if (clean) return covered
   const items: Item[] = []
   for (let tx = area.x; tx < area.x + area.w; tx++) {
@@ -217,6 +258,55 @@ function tuft(): THREE.BufferGeometry {
   const tips = [[0.03, 0.26], [-0.13, 0.19], [0.13, 0.22], [-0.07, 0.21], [0.08, 0.18]]
   const corners = tips.flatMap(([x, y]): [number, number, number][] => [[x * 0.25 - 0.03, 0, 0.82], [x * 0.25 + 0.03, 0, 0.82], [x, y, 1.25]])
   return sprite(corners, corners.map((_, i) => i)).scale(TUFT, TUFT, 1)
+}
+
+/** Long thin blades, taller than a tuft and paler at the tips. */
+function reed(): THREE.BufferGeometry {
+  const tips = [[0.01, 0.5], [-0.16, 0.38], [0.17, 0.42], [-0.08, 0.44], [0.09, 0.34], [-0.2, 0.26], [0.21, 0.29]]
+  const corners = tips.flatMap(([x, y]): [number, number, number][] => [[x * 0.2 - 0.018, 0, 0.75], [x * 0.2 + 0.018, 0, 0.75], [x, y, 1.35]])
+  return sprite(corners, corners.map((_, i) => i)).scale(TUFT, TUFT, 1)
+}
+
+/** Grass with small flowers over it. Their colour is the grass's, turned towards yellow. */
+function bloom(): THREE.BufferGeometry {
+  const blades = [[0.02, 0.17], [-0.1, 0.12], [0.11, 0.14]].flatMap(([x, y]) => [[x * 0.25 - 0.03, 0, 0], [x * 0.25 + 0.03, 0, 0], [x, y, 0]])
+  const heads = [[-0.07, 0.19], [0.05, 0.24], [0.13, 0.16]].flatMap(([x, y]) => [[x - 0.035, y, 1], [x, y - 0.035, 1], [x + 0.035, y, 1], [x - 0.035, y, 1], [x + 0.035, y, 1], [x, y + 0.035, 1]])
+  const corners = [...blades, ...heads]
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(corners.flatMap(([x, y]) => [x, y, 0]), 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(corners.flatMap(([, , head]) => (head ? [7, 3.2, 4] : [1, 1, 1])), 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(corners.flatMap(() => [0, 1, 0]), 3))
+  g.setIndex(corners.map((_, i) => i))
+  return g.scale(TUFT, TUFT, 1)
+}
+
+/** Flat fronds that arch out of one root. */
+function fern(): THREE.BufferGeometry {
+  return mergeGeometries(Array.from({ length: 6 }, (_, i) =>
+    new THREE.ConeGeometry(0.08, 0.4 - 0.08 * (i % 2), 4).translate(0, 0.2 - 0.04 * (i % 2), 0).scale(1, 1, 0.25).rotateZ(1.05 - 0.35 * (i % 2)).rotateY((i * Math.PI) / 3)))
+}
+
+/** Every corner of a shape in one tint, which the colour of the item is multiplied by. */
+function tinted(geometry: THREE.BufferGeometry, r: number, g: number, b: number): THREE.BufferGeometry {
+  const plain = geometry.index ? geometry.toNonIndexed() : geometry
+  const corners = plain.getAttribute('position').count
+  return plain.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: corners }, () => [r, g, b]).flat(), 3))
+}
+
+/** Three skirts of needles, each smaller than the one below, on a short brown trunk. */
+function pine(): THREE.BufferGeometry {
+  return mergeGeometries([
+    tinted(new THREE.CylinderGeometry(0.09, 0.13, 0.7, 5).translate(0, 0.35, 0), 1.9, 0.9, 1),
+    ...[[0.75, 1.1, 1, 0.9], [0.58, 0.95, 1.6, 1.05], [0.4, 0.85, 2.15, 1.2]].map(([r, h, y, light]) => tinted(new THREE.ConeGeometry(r, h, 7).translate(0, y, 0), light, light, light)),
+  ])
+}
+
+/** A clump of thin canes, each with a tuft of leaves at its top. */
+function bamboo(): THREE.BufferGeometry {
+  return mergeGeometries([[0, 0, 2.6], [0.28, 0.1, 2.1], [-0.24, 0.18, 2.3], [0.06, -0.27, 1.8], [-0.2, -0.16, 1.5]].flatMap(([x, z, h]) => [
+    tinted(new THREE.CylinderGeometry(0.03, 0.045, h, 5).translate(0, h / 2, 0).rotateZ(-x / 3).rotateX(z / 3).translate(x, 0, z), 1.7, 1.25, 0.8),
+    tinted(new THREE.IcosahedronGeometry(0.27, 0).scale(1, 0.75, 1).translate(x + (x / 3) * h, h, z + (z / 3) * h), 1, 1, 1),
+  ]))
 }
 
 /** A lumpy six-sided stone, light on top and dark underneath. */
@@ -265,6 +355,11 @@ function leaf(): THREE.BufferGeometry {
 const SHAPES: Record<Kind, THREE.BufferGeometry> = {
   leaf: leaf(),
   tuft: tuft(),
+  reed: reed(),
+  fern: fern(),
+  bloom: bloom(),
+  pine: pine(),
+  bamboo: bamboo(),
   pebble: pebble(),
   cobble: pebble(),
   boulder: boulder(),
@@ -276,7 +371,12 @@ const SHAPES: Record<Kind, THREE.BufferGeometry> = {
 const PEBBLES = [0x9d9c9a, 0xb4a998, 0xc2a57c, 0x8d6a4a, 0xd8ccb4].map((c) => new THREE.Color(c))
 /** Greys of the rock they lie on. */
 const COBBLES = [0x8b8780, 0x9d9a92, 0x76726b, 0xa9a398].map((c) => new THREE.Color(c))
-const COLOURS: Record<'scrub' | 'brush' | 'stone' | 'boulder', [THREE.Color, THREE.Color]> = {
+const COLOURS: Record<'scrub' | 'brush' | 'stone' | 'boulder' | 'reed' | 'fern' | 'bloom' | 'pine' | 'bamboo', [THREE.Color, THREE.Color]> = {
+  pine: [new THREE.Color(0x1f4a30), new THREE.Color(0x3f6f3a)],
+  bamboo: [new THREE.Color(0x5d8a2e), new THREE.Color(0x9fb645)],
+  reed: [new THREE.Color(0x6f8a34), new THREE.Color(0xb3ad55)],
+  fern: [new THREE.Color(0x24562a), new THREE.Color(0x4a8436)],
+  bloom: [new THREE.Color(0x4c7a32), new THREE.Color(0x76984a)],
   boulder: [new THREE.Color(0x5f5a53), new THREE.Color(0x928c82)],
   scrub: [new THREE.Color(0x2f5a22), new THREE.Color(0x688f36)],
   brush: [new THREE.Color(0x4f3a22), new THREE.Color(0x977640)],
@@ -288,6 +388,7 @@ const MATERIAL = new THREE.MeshLambertMaterial({ flatShading: true })
 // drawn over the ground it lies on, which it would otherwise flicker into
 const LITTER = new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
 const SPRITES = new THREE.MeshLambertMaterial({ vertexColors: true })
+const TINTED = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) // trunks and leaves of one shape
 // Each sprite's spot is placed as usual, and its shape is then laid out around that spot as the camera sees it. They
 // lean, each by its own turn, so that neighbours don't look stamped. The small lift keeps the map view's clear of the ground.
 SPRITES.onBeforeCompile = (shader) => {
@@ -317,8 +418,8 @@ export function buildDetail(items: Item[]): THREE.InstancedMesh[] {
   return (Object.keys(SHAPES) as Kind[]).flatMap((kind) => {
     const these = items.filter((i) => i.kind === kind)
     if (these.length === 0) return []
-    const flat = kind === 'tuft' || kind === 'pebble' || kind === 'cobble'
-    const mesh = new THREE.InstancedMesh(SHAPES[kind], flat ? SPRITES : kind === 'leaf' ? LITTER : MATERIAL, these.length)
+    const flat = kind === 'tuft' || kind === 'reed' || kind === 'bloom' || kind === 'pebble' || kind === 'cobble'
+    const mesh = new THREE.InstancedMesh(SHAPES[kind], flat ? SPRITES : kind === 'leaf' ? LITTER : kind === 'pine' || kind === 'bamboo' ? TINTED : MATERIAL, these.length)
     these.forEach((item, n) => {
       spot.position.set(item.x, item.y + (kind === 'leaf' ? 0.12 : 0), item.z) // caught on the grass, where they can be seen
       spot.rotation.y = item.turn

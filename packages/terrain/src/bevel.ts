@@ -13,7 +13,16 @@ import { lumps } from './wild'
 import { KINDS } from './zones'
 
 /** One line of a bevel: the ground inside it stands at least `height` units over the bare ground. */
-export type Bevel = { name: string; height: number; strict: boolean; region: Region }
+export type Bevel = {
+  name: string
+  height: number
+  strict: boolean
+  region: Region
+  /** Not a line: the ground inside is left as it is by the lines of this name, and its edge is upright. */
+  cut?: boolean
+  /** With `cut`: inside the edge the ground slopes over this many tiles, from what lies just outside it. */
+  bank?: number
+}
 
 /** The plots, or any other ground to walk on but the streets: a kerb, and then a gentle slope. */
 const YARD = { name: 'yard', kerb: 0.1, rise: 0.5, slope: 0.5, lines: [0.1, 0.35, 0.6] }
@@ -53,6 +62,19 @@ export function makeBevels({ frame, zones, explorable }: Pick<VectorMap, 'frame'
     ...YARD.lines.map((height) => ({ name: YARD.name, height, strict: height === YARD.kerb, region: tidied(inset(yard, street, (height - YARD.kerb) / YARD.slope)) })),
     ...WILD.lines.map((height) => ({ name: WILD.name, height, strict: false, region: lumpy(height) })),
   ].filter(({ region }) => region.length)
+}
+
+const MADE = [YARD.name, WILD.name]
+
+/**
+ * The bevels of a map whose ground has been cut or painted anew. Those drawn by hand, under names of their own,
+ * are kept and cut to the land; those that are made from the paint are made again, where the map had them.
+ */
+export function remadeBevels(before: Bevel[], map: Pick<VectorMap, 'frame' | 'zones' | 'explorable'>): Bevel[] {
+  const land = landOf(map.frame)
+  const own = before.filter((b) => !MADE.includes(b.name)).map((b) => ({ ...b, region: intersect(b.region, land) })).filter((b) => b.region.length)
+  const had = new Set(before.map((b) => b.name))
+  return [...own, ...(MADE.some((name) => had.has(name)) ? makeBevels(map).filter((b) => had.has(b.name)) : [])]
 }
 
 export type Side = [Point, Point]
@@ -110,26 +132,39 @@ export function distanceTo(sides: Side[]): (p: Point) => number {
   }
 }
 
-type Layer = { height: number; strict: boolean; holds: (p: Point) => boolean; sides: Side[]; far: (p: Point) => number; inner: Layer[]; next: (p: Point) => number }
+/** The lines of one height that lie next inside a line. */
+type Slope = { height: number; strict: boolean; far: (p: Point) => number }
+type Layer = { height: number; strict: boolean; holds: (p: Point) => boolean; sides: Side[]; far: (p: Point) => number; inner: Layer[]; slopes: Slope[] }
+
+function slopesTo(inner: Layer[]): Slope[] {
+  const alike = new Map<string, Layer[]>()
+  for (const layer of inner) {
+    const key = `${layer.height} ${layer.strict}`
+    alike.set(key, [...(alike.get(key) ?? []), layer])
+  }
+  return [...alike.values()].map((layers) => ({ height: layers[0].height, strict: layers[0].strict, far: distanceTo(layers.flatMap((l) => l.sides)) }))
+}
 
 const ON = 0.12 // tiles: the triangles' corners are this near the lines they were made from
 
 const MOST = 40 // tiles: a line further off than this counts as this far
 
 /**
- * How high ground stands over the bare ground at a place, in units. On a line the side counts, so `inside` is a
+ * How high ground stands over the bare ground at a place, in units. Lines of one name lie inside one another, the
+ * outer ones listed first, or apart, as the pads of several houses do. Those of different names may overlap, and
+ * what they raise adds up: a river, the lie of the land and a house's ground are each drawn under their own name. On a line the side counts, so `inside` is a
  * place off the lines, in the same triangle. `climbs` tells whether the ground is on its way up there.
  */
 export function raiseFrom(bevels: Bevel[], frame: Frame): { at: (at: Point, inside: Point) => number; climbs: (p: Point) => boolean } {
   const [wide, deep] = [frame.w + 2 * frame.margin, frame.d + 2 * frame.margin]
   const onBorder = ([[ax, az], [bx, bz]]: Side) => (ax === bx && (ax <= 0 || ax >= wide)) || (az === bz && (az <= 0 || az >= deep))
   const names = [...new Set(bevels.map((b) => b.name))]
-  const outermost = names.flatMap((name) => {
+  const stacks = names.map((name) => {
     let within: Layer[] = []
     // from the inside out, so that each piece can be given the pieces inside it
-    for (const { height, strict, region } of bevels.filter((b) => b.name === name).reverse()) {
+    for (const { height, strict, region } of bevels.filter((b) => b.name === name && !b.cut).reverse()) {
       const left = new Set(within)
-      within = piecesOf(region).map((piece): Layer => {
+      const pieces = piecesOf(region).map((piece): Layer => {
         const rings = regionOfPiece(piece)
         const sides = rings.flatMap((ring) => ring.map((a, i): Side => [a, ring[(i + 1) % ring.length]])).filter((side) => !onBorder(side))
         const [xs, zs] = [0, 1].map((k) => piece.outer.map((p) => p[k]))
@@ -138,30 +173,98 @@ export function raiseFrom(bevels: Bevel[], frame: Frame): { at: (at: Point, insi
         const holds = ([x, z]: Point) => x >= west && x <= east && z >= north && z <= south && covers(x, z)
         const inner = [...left].filter((layer) => holds((layer as Layer & { some: Point }).some))
         inner.forEach((layer) => left.delete(layer))
-        const next = distanceTo(inner.flatMap((layer) => layer.sides))
-        return { height, strict, holds, sides, far: distanceTo(sides), inner, next, some: middleOf(piece.outer, rings) } as Layer
+        return { height, strict, holds, sides, far: distanceTo(sides), inner, slopes: slopesTo(inner), some: middleOf(piece.outer, rings) } as Layer
       })
+      // what no line of this one holds stands apart, and is kept
+      within = [...pieces, ...left]
     }
-    return within
+    return { outermost: within, cut: insideOf(bevels.filter((b) => b.name === name && b.cut).flatMap((b) => b.region)) }
   })
-  const layerOf = (p: Point) => {
+  const layerOf = (outermost: Layer[], p: Point) => {
     let layer = outermost.find((l) => l.holds(p))
     for (let deeper = layer; deeper; deeper = layer!.inner.find((l) => l.holds(p))) layer = deeper
     return layer
   }
-  const raise = (at: Point, inside: Point) => {
-    const layer = layerOf(inside)
+  const raiseBy = (outermost: Layer[], at: Point, inside: Point) => {
+    const layer = layerOf(outermost, inside)
     if (!layer) return 0
-    if (!layer.inner.length || layer.inner[0].strict) return layer.height
+    const slopes = layer.slopes.filter((s) => !s.strict)
+    if (!slopes.length) return layer.height
     // a place in wide open ground can be further from a line than is looked for, and counts as that far
-    const up = Math.min(MOST, layer.next(at))
-    const top = layer.inner[0].height
-    if (up < ON) return top
+    const ups = slopes.map((s) => Math.min(MOST, s.far(at)))
+    const on = ups.findIndex((up) => up < ON)
+    if (on >= 0) return slopes[on].height
     const down = Math.min(MOST, layer.far(at))
     if (down < ON) return layer.height
-    return layer.height + ((top - layer.height) * down) / (down + up)
+    // each height counts for as much as its line is near: between two lines this is an even slope
+    let [sum, weight] = [layer.height / down, 1 / down]
+    slopes.forEach((s, n) => {
+      sum += s.height / ups[n]
+      weight += 1 / ups[n]
+    })
+    return sum / weight
   }
-  return { at: raise, climbs: (p) => Boolean(layerOf(p)?.inner.length) }
+  const plain = (at: Point, inside: Point) => stacks.reduce((sum, { outermost, cut }) => sum + (cut(...inside) ? 0 : raiseBy(outermost, at, inside)), 0)
+  const banks = bevels.filter((b) => b.bank).map((b) => ({ run: b.bank!, edge: edgeOf(b.region, b.bank!) }))
+  /** The bank a place is on: how far up it, from 0 at the edge to 1, and the place just outside. */
+  const banked = (at: Point, inside: Point) => {
+    for (const { run, edge } of banks) {
+      const near = edge(at, inside)
+      if (near) return { up: near.far / run, foot: near.foot, out: near.out }
+    }
+    return null
+  }
+  return {
+    at: (at, inside) => {
+      const bank = banked(at, inside)
+      return bank ? plain(bank.foot, bank.out) * (1 - bank.up) + plain(at, inside) * bank.up : plain(at, inside)
+    },
+    climbs: (p) => {
+      const bank = banked(p, p)
+      if (bank && Math.abs(plain(p, p) - plain(bank.foot, bank.out)) > 0.2) return true
+      return stacks.some(({ outermost, cut }) => !cut(...p) && Boolean(layerOf(outermost, p)?.inner.length))
+    },
+  }
+}
+
+type Near = { far: number; foot: Point; out: Point }
+
+/**
+ * Finds the nearest edge of some ground within `run` of a place in it, with the place just outside that edge. `inside`
+ * tells the side, as above. Null for a place that is outside the ground, or further in.
+ */
+function edgeOf(region: Region, run: number): (at: Point, inside: Point) => Near | null {
+  const holds = insideOf(region)
+  const cells = new Map<string, Side[]>()
+  for (const ring of region) {
+    ring.forEach((a, n) => {
+      const b = ring[(n + 1) % ring.length]
+      for (let x = Math.floor((Math.min(a[0], b[0]) - run) / run); x <= Math.floor((Math.max(a[0], b[0]) + run) / run); x++) {
+        for (let z = Math.floor((Math.min(a[1], b[1]) - run) / run); z <= Math.floor((Math.max(a[1], b[1]) + run) / run); z++) {
+          const key = `${x},${z}`
+          if (!cells.has(key)) cells.set(key, [])
+          cells.get(key)!.push([a, b])
+        }
+      }
+    })
+  }
+  return ([x, z], inside) => {
+    if (!holds(...inside)) return null
+    let best: Near | null = null
+    for (const [[ax, az], [bx, bz]] of cells.get(`${Math.floor(x / run)},${Math.floor(z / run)}`) ?? []) {
+      const [dx, dz] = [bx - ax, bz - az]
+      const long = Math.hypot(dx, dz)
+      if (!long) continue
+      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (long * long)))
+      const foot: Point = [ax + t * dx, az + t * dz]
+      const far = Math.hypot(x - foot[0], z - foot[1])
+      if (far >= (best?.far ?? run)) continue
+      const [nx, nz] = [(-dz / long) * 0.05, (dx / long) * 0.05]
+      const out: Point = holds(foot[0] + nx, foot[1] + nz) ? [foot[0] - nx, foot[1] - nz] : [foot[0] + nx, foot[1] + nz]
+      best = { far, foot, out }
+    }
+    return best
+  }
 }
 
 /** A place inside a piece, just off the middle of one of its sides. */

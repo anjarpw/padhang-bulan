@@ -153,6 +153,11 @@ test('huge rocks, 1 to 3 tiles across, lie only where one cannot walk, clear of 
   expect(new Set(found.map((i) => Math.round(i.size))).size).toBe(3)
 })
 
+test('ground that is to have no huge rocks has none', () => {
+  const bare = { ...drawnMap, spec: { ...drawnMap.spec, boulders: false } } as Ground
+  expect(scatterDetail(bare, { x: 0, z: 0, w: 40, d: 40 }).filter((i) => i.kind === 'boulder')).toEqual([])
+})
+
 test('the rocks are solid, a tile across at size 1, and cast shadows', () => {
   const [mesh] = buildDetail(boulders({ x: 0, z: 0, w: 40, d: 40 }))
   mesh.geometry.computeBoundingBox()
@@ -210,4 +215,41 @@ test('grass grows on a bank too, thinner the steeper it is, and none on bare soi
 test('the grass is thin under a tree, so that the leaves show', () => {
   const tufts = (trees: object[]) => scatterDetail({ heightAt: () => 0, spec: { ...fields.spec, trees } } as unknown as Ground, { x: 2, z: 2, w: 4, d: 4 }).filter((i) => i.kind === 'tuft').length
   expect(tufts([{ x: 0, z: 0, w: 8, d: 8 }])).toBeLessThan(tufts([]) / 2)
+})
+
+/** Level ground that can be walked on west of x = 10, and raised east of x = 20. */
+const slopes = (overgrown: boolean) => ({
+  heightAt: () => 2,
+  spec: { clean: true, boulders: false, overgrown, walkable: (x: number) => x < 10, kerb: (x: number) => (x < 20 ? 0 : x < 30 ? 2 : 8) },
+}) as unknown as Ground
+const PLANTS = ['reed', 'fern', 'bloom', 'scrub', 'pine', 'bamboo']
+const plants = (ground: Ground) => scatterDetail(ground, { x: 0, z: 0, w: 40, d: 40 }).filter((i) => PLANTS.includes(i.kind))
+
+test('raised ground that cannot be walked on is grown over, with several kinds of plant', () => {
+  const found = plants(slopes(true))
+  expect(found.length).toBeGreaterThan(200)
+  expect(Math.min(...found.map((i) => i.x))).toBeGreaterThanOrEqual(20) // not on what is walked on, nor on what is flat
+  expect(new Set(found.map((i) => i.kind))).toEqual(new Set(PLANTS))
+  expect(plants(slopes(false))).toEqual([])
+})
+
+test('each kind of plant has a shape, and stands as high as a clump of grass or more', () => {
+  const meshes = buildDetail(plants(slopes(true)))
+  expect(meshes).toHaveLength(PLANTS.length)
+  for (const mesh of meshes) {
+    mesh.geometry.computeBoundingBox()
+    expect(mesh.geometry.boundingBox!.max.y).toBeGreaterThan(0.1)
+  }
+})
+
+test('pines and bamboo stand above the grass, fewer than it, and back from what is walked on', () => {
+  const found = plants(slopes(true))
+  const tall = found.filter((i) => i.kind === 'pine' || i.kind === 'bamboo')
+  expect(tall.length).toBeGreaterThan(5)
+  expect(tall.length).toBeLessThan(found.length / 5)
+  for (const mesh of buildDetail(tall)) {
+    mesh.geometry.computeBoundingBox()
+    expect(mesh.geometry.boundingBox!.max.y).toBeGreaterThan(1.5)
+  }
+  expect(Math.min(...tall.map((i) => i.x))).toBeGreaterThanOrEqual(20)
 })

@@ -17,14 +17,16 @@ type Func = () => object
 
 /** A walkable bridge or pier, `length` along it and `width` across, in units. */
 export type Deck = {
+    id?: string // its name in a saved config
     length: number, width: number
     transform: number[][] // places its middle and turns it about y in steps of 45°; y is the height of its ends
     onBanks?: boolean // each end rests on the ground there, with y on top of that
+    bare?: boolean // a platform, without guardrails
     rise?: number // the levels its middle arches above its ends; left out, it is flat and stands on legs
     ramp?: number // the share of its length each end of the arch climbs over; left out, a half, a round arch
 }
 
-export type ObjectDescription = {
+export type ObjectDescription = { id?: string } & ({ // id: its name in a saved config
     source: SourceFile | Func
     types: "determined-single"
     transform: number[][] // 4x4, row by row, so the object could be rotated, sheared, translated. In units, y is up    
@@ -44,7 +46,7 @@ export type ObjectDescription = {
     source: (SourceFile | Func)
     types: "follow-path"
     path: [number, number][]
-} | ({ types: "pasture" } & Pasture)
+} | ({ types: "pasture" } & Pasture))
 
 export type MapConfig = {
     name: string

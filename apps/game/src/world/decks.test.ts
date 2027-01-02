@@ -89,3 +89,7 @@ test('a bridge with short ramps clears a bank near its end without towering over
     expect([u, deckLevel(levelled, at, at) >= hump(at) - 0.01]).toEqual([u, true])
   }
 })
+
+test('a deck can be a bare platform, without guardrails', () => {
+  expect(deckObject({ length: 8, width: 2, transform: turned(15, 0, 15, 0), bare: true }, () => 0).deck!.bare).toBe(true)
+})

@@ -2,8 +2,8 @@
 import * as THREE from 'three'
 import type { Ground } from './ground'
 import { LEVEL_HEIGHT } from './terrain'
-import { buildGround, facesWithin, SLOPE_SHADES } from './terrainMesh'
-import { faceColor } from './zones'
+import { buildGround, buildWater, facesWithin, SLOPE_SHADES } from './terrainMesh'
+import { faceColor, KINDS } from './zones'
 
 const color = 0x808080
 const region = {
@@ -103,4 +103,29 @@ test('the triangles are split into blocks of 10 x 10 tiles, by where their middl
 
 test('a triangle belongs to the piece of ground its middle is in', () => {
   expect(buildGround(faceted, { x: 1, z: 0, w: 1, d: 1 }).getAttribute('position').count).toBe(27)
+})
+
+test('water that runs down steeply is broken into white, level water keeps its colour', () => {
+  const kind = KINDS.indexOf('water')
+  const at = (x: number) => ({ kind, steepness: 0, points: [[x, 0], [x + 1, 0], [x, 1]] })
+  const stream = {
+    // level up to x = 10, then one unit up for each tile
+    waterLevelAt: (x: number) => Math.max(0, x - 10) * 2,
+    spec: { water: () => 1, faces: [at(2), at(20)] },
+  } as unknown as Ground
+  const color = buildWater(stream, { x: 0, z: 0, w: 30, d: 30 })!.getAttribute('color')
+  const red = [0, 1, 2, 3, 4, 5].map((n) => color.getX(n))
+  expect(red.slice(0, 3)).toEqual([1, 1, 1])
+  expect(Math.min(...red.slice(3))).toBeGreaterThan(3) // red is what the water's blue lacks
+})
+
+test('a little water that stands up against its shore stays its own colour', () => {
+  const kind = KINDS.indexOf('water')
+  const pond = {
+    // lifted by three quarters of a level over one corner, as over a bed that rises to the bank
+    waterLevelAt: (x: number, z: number) => (x === 3 && z === 0 ? 0.75 : 0),
+    spec: { water: () => 1, faces: [{ kind, steepness: 0, points: [[2, 0], [3, 0], [2, 1]] }] },
+  } as unknown as Ground
+  const color = buildWater(pond, { x: 0, z: 0, w: 30, d: 30 })!.getAttribute('color')
+  expect([0, 1, 2].map((n) => color.getX(n))).toEqual([1, 1, 1])
 })

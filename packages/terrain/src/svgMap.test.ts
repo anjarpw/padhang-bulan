@@ -1,7 +1,7 @@
 import { heightsFromContours, STEP, traceContours } from './contours'
 import type { Heights } from './heights'
 import { areaOf, box, capsule, contains } from './shapes'
-import { gridOf, readSvg, writeSvg, type VectorMap } from './svgMap'
+import { gridOf, pointsOfPath, readSvg, writeSvg, type VectorMap } from './svgMap'
 import { fill, paint, VOID, type Painting } from './vectorPaint'
 import { polygonOf } from './svgMesh'
 import { meshFromPaths } from './tin'
@@ -85,4 +85,27 @@ test('flat ground takes few triangles, none wider than a block, and they cover t
     total += Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2
   }
   expect(total).toBeCloseTo(900, 0)
+})
+
+test('a path of cubic Bezier curves is read as points along them, as finely as they bend', () => {
+  const [{ points, closed }] = pointsOfPath('M0 0C0 10 10 10 10 0L10 -2Z', 20)
+  expect(closed).toBe(true)
+  expect(points[0]).toEqual([20, 20])
+  expect(points.at(-1)).toEqual([30, 18])
+  expect(points.length).toBeGreaterThan(12)
+  // the top of the arch, three quarters of the way to its controls
+  expect(Math.max(...points.map(([, z]) => z))).toBeCloseTo(27.5, 1)
+  for (let i = 1; i < points.length - 1; i++) expect(Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1])).toBeLessThan(1)
+  // a curve may follow a curve, and a map may hold them
+  expect(pointsOfPath('M0 0C1 0 2 0 3 0C4 0 5 0 6 0', 0)[0].points.at(-1)).toEqual([6, 0])
+  const text = writeSvg(map(), [{ name: 'lava', color: [200, 40, 20] }]).replace(/(<path data-kind="[a-z]+"[^>]*?) d="[^"]*"\/>/, '$1 d="M0 0C0 8 8 8 8 0Z"/>')
+  expect(areaOf([...readSvg(text).map.zones.values()][0])).not.toBe(0)
+  expect(() => pointsOfPath('M0 0Q1 1 2 0', 0)).toThrow()
+  expect(() => pointsOfPath('M0 0c1 1 2 2 3 3', 0)).toThrow()
+})
+
+test('a bevel that cuts ground out is still one after writing and reading', () => {
+  const { map } = readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" data-w="20" data-d="20" data-margin="0"><g id="zoning"></g><g id="explorable"></g><g id="contour" data-base="0"><path data-bevel="valley" data-height="0" data-cut="true" data-bank="2" d="M2 2L8 2L8 8Z"/></g></svg>`)
+  expect(map.contours.bevels![0].cut).toBe(true)
+  expect(readSvg(writeSvg(map)).map.contours.bevels![0]).toMatchObject({ cut: true, bank: 2 })
 })

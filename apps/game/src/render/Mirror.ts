@@ -6,6 +6,9 @@ import * as THREE from 'three'
 
 const SHARE = 0.5 // of the screen's pixels each way
 
+/** How much of what is above it a river or a lake shows. */
+const REFLECTED = '0.22'
+
 export class Mirror {
   private target = new THREE.WebGLRenderTarget(1, 1, { samples: 2, type: THREE.HalfFloatType })
   private camera = new THREE.PerspectiveCamera()
@@ -59,6 +62,68 @@ export class Mirror {
         #include <colorspace_fragment>
       }`,
   })
+
+  /**
+   * The water of rivers and lakes: lit like the ground, with a little of what is above it on slow ripples, and
+   * where it runs, streaks that drift downstream. Each corner tells which way in `flow`.
+   */
+  readonly water = this.waters()
+
+  private waters() {
+    const material = new THREE.MeshLambertMaterial({ color: 0x4a9fc0, vertexColors: true, transparent: true, opacity: 0.82 })
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.uniforms)
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>
+          attribute vec2 flow;
+          uniform mat4 look;
+          uniform float plane;
+          varying vec4 seen;
+          varying vec2 at;
+          varying vec2 runs;`)
+        .replace('#include <fog_vertex>', `#include <fog_vertex>
+          vec4 world = modelMatrix * vec4(transformed, 1.0);
+          at = world.xz;
+          runs = flow;
+          seen = look * vec4(world.x, 2.0 * plane - world.y, world.z, 1.0);`)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform sampler2D picture;
+          uniform float time;
+          uniform float shown;
+          varying vec4 seen;
+          varying vec2 at;
+          varying vec2 runs;
+          float chance(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = smoothstep(0.0, 1.0, fract(p));
+            return mix(mix(chance(i), chance(i + vec2(1.0, 0.0)), f.x), mix(chance(i + vec2(0.0, 1.0)), chance(i + 1.0), f.x), f.y);
+          }
+          /* noise drawn out along a way */
+          float streak(vec2 p, vec2 way) {
+            float sum = 0.0;
+            for (int k = 0; k < 5; k++) sum += noise((p - way * float(k) * 0.28) * 2.4);
+            return sum / 5.0;
+          }`)
+        .replace('#include <opaque_fragment>', `
+          vec2 slope = vec2(sin(at.x * 2.3 + at.y * 1.3 + time * 0.9), sin(at.y * 2.9 - at.x * 1.1 + time * 0.8));
+          vec3 mirrored = texture2D(picture, seen.xy / seen.w * 0.5 + 0.5 + slope * 0.003).rgb;
+          outgoingLight = mix(outgoingLight, mirrored, ${REFLECTED} * shown);
+          float pace = length(runs);
+          if (pace > 0.01) {
+            vec2 way = runs / pace;
+            /* two drifts that take turns, so that neither is ever drawn far out of shape */
+            float a = fract(time * 0.45), b = fract(time * 0.45 + 0.5);
+            float drift = mix(streak(at - way * a * 2.6, way), streak(at - way * b * 2.6 + 17.0, way), abs(1.0 - 2.0 * a));
+            float line = smoothstep(0.54, 0.74, drift) * pace;
+            outgoingLight += vec3(0.16, 0.2, 0.22) * line;
+            diffuseColor.a = mix(diffuseColor.a, 1.0, line * 0.5);
+          }
+          #include <opaque_fragment>`)
+    }
+    return material
+  }
 
   /** The clear water of a pond: what is above it over what lies under it, with slow ripples and a glitter of sun. */
   readonly pond = this.sheet(/* glsl */ `
@@ -154,7 +219,7 @@ export class Mirror {
 
     const shadows = renderer.shadowMap.autoUpdate
     renderer.shadowMap.autoUpdate = false // the ones of the last picture do
-    const surfaces = [this.material, this.pond, this.mud]
+    const surfaces = [this.material, this.pond, this.mud, this.water]
     for (const m of surfaces) m.visible = false
     renderer.setRenderTarget(this.target)
     renderer.render(scene, c)
@@ -165,6 +230,6 @@ export class Mirror {
 
   dispose() {
     this.target.dispose()
-    for (const m of [this.material, this.pond, this.mud]) m.dispose()
+    for (const m of [this.material, this.pond, this.mud, this.water]) m.dispose()
   }
 }

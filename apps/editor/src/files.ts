@@ -1,6 +1,6 @@
 /** Talks to the dev server, which reads and writes the game's map folders. */
 import type { BlockOptions, Blocks } from '@padhang/terrain/blocks'
-import { makeBevels } from '@padhang/terrain/bevel'
+import { remadeBevels } from '@padhang/terrain/bevel'
 import { heightsFromContours, keepStrict, traceContours } from '@padhang/terrain/contours'
 import { decodeGif, type Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
@@ -96,8 +96,11 @@ export async function resizeArea(name: string, area: Area, size: MapSize): Promi
   const to = frameOf(size)
   const { zones, explorable, heights } = reframed({ ...area.map, heights: area.heights }, area.frame, to)
   const map: VectorMap = { frame: to, zones, explorable, contours: keepStrict(traceContours(heights), { ...area.map.contours, bevels: undefined }) }
-  // the outlines were cut to the new size, so the bevels are drawn again
-  if (area.map.contours.bevels) map.contours.bevels = makeBevels(map)
+  // the outlines were cut to the new size: the bevels made from them are drawn again, and the others cut to it
+  if (area.map.contours.bevels) map.contours.bevels = remadeBevels(area.map.contours.bevels, map)
+  // the names stay by the places they name
+  const shift = to.margin - area.frame.margin
+  map.names = area.map.names?.map(({ text, at: [x, z] }) => ({ text, at: [x + shift, z + shift] }))
   await post(`/api/areas/${name}/size`, { size, svg: writeSvg(map, area.own) })
 }
 

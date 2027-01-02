@@ -9,7 +9,7 @@ import type { Region } from './map'
 /** A bridge: its middle, its turn in degrees clockwise on the map from running west to east, and its length. */
 export type Crossing = { x: number; z: number; degrees: number; length: number }
 
-const LONGEST = 30 // tiles a bridge may span
+const LONGEST = 10 // tiles a bridge may span: enough for a river, so that none is built across a lake
 const RUN = 5 // tiles of road that must lead to it, in line, from each side
 const DRY = 4 // tiles of the gap that may be dry
 const NEAR = 3 // tiles; crossings whose middles are this close are over the same cut

@@ -1,4 +1,4 @@
-import { makeBevels, raiseFrom } from './bevel'
+import { makeBevels, raiseFrom, remadeBevels } from './bevel'
 import { heightsFromContours } from './contours'
 import { polygonFromSvg } from './loadSvg'
 import { polygonFrom } from './polygonGround'
@@ -158,4 +158,74 @@ test('a narrow strip of rock has only its rim, and a map without rock or forest 
   expect(wild(2).length).toBeGreaterThan(0)
   expect(Math.max(...wild(2).map((b) => b.height))).toBeLessThanOrEqual(1.5)
   expect(wild(0)).toEqual([])
+})
+
+test('bevels of different names may overlap, and what they raise adds up', () => {
+  const frame = { w: 30, d: 20, margin: 0 }
+  const plot = { name: 'garden', height: 1, strict: false, region: box({ x: 5, z: 0, w: 20, d: 20 }) }
+  const flat = { name: 'pond', height: 0, strict: false, region: box({ x: 10, z: 5, w: 10, d: 10 }) }
+  const bed = { name: 'pond', height: -0.5, strict: false, region: box({ x: 12, z: 7, w: 6, d: 6 }) }
+  const at = (x: number, z: number) => raiseFrom([plot, flat, bed], frame).at([x, z], [x, z])
+  expect(at(7, 10)).toBeCloseTo(1) // on the garden alone
+  expect(at(11, 10)).toBeCloseTo(0.75) // half way down into the pond
+  expect(at(15, 10)).toBeCloseTo(0.5) // its bed, half a unit under the garden
+  expect(at(2, 10)).toBeCloseTo(0)
+  // in whichever order they are listed
+  expect(raiseFrom([flat, bed, plot], frame).at([15, 10], [15, 10])).toBeCloseTo(0.5)
+})
+
+test('shapes that share a name may stand apart, each raised by its own lines', () => {
+  const frame = { w: 30, d: 20, margin: 0 }
+  const line = (height: number, x: number, w: number) => ({ name: 'house', height, strict: false, region: box({ x, z: (20 - w) / 2, w, d: w }) })
+  const house = (x: number, height: number) => [line(0, x, 8), line(height, x + 2, 4)]
+  const { at } = raiseFrom([...house(2, 0.5), ...house(20, 1)], frame)
+  expect(at([6, 10], [6, 10])).toBeCloseTo(0.5)
+  expect(at([24, 10], [24, 10])).toBeCloseTo(1)
+  expect(at([3, 10], [3, 10])).toBeCloseTo(0.25) // half way up the first one's slope
+})
+
+test('inside one line, each shape of the same name is climbed to at its own height', () => {
+  const frame = { w: 40, d: 20, margin: 0 }
+  const line = (height: number, x: number, z: number, w: number, d: number) => ({ name: 'land', height, strict: false, region: box({ x, z, w, d }) })
+  const { at } = raiseFrom([line(0, 1, 1, 38, 18), line(1, 5, 5, 5, 10), line(0.5, 30, 5, 5, 10)], frame)
+  expect(at([32, 10], [32, 10])).toBeCloseTo(0.5)
+  expect(at([7, 10], [7, 10])).toBeCloseTo(1)
+  // a tile from one, 19 from the other, and 9 from the outline
+  expect(at([29, 10], [29, 10])).toBeCloseTo((0.5 + 1 / 19) / (1 + 1 / 19 + 1 / 9))
+  expect(at([11, 10], [11, 10])).toBeCloseTo((1 + 0.5 / 19) / (1 + 1 / 19 + 1 / 9))
+})
+
+test('bevels drawn by hand are kept when the others are made again', () => {
+  const river = { name: 'river', height: -0.5, strict: false, region: box({ x: 20, z: 0, w: 20, d: 20 }) }
+  const map = { ...plain(), explorable: plain().explorable }
+  const own = remadeBevels([river], map)
+  expect(own.map((b) => b.name)).toEqual(['river'])
+  expect(areaOf(own[0].region)).toBeCloseTo(200) // cut to the land, which ends at 30
+  const both = remadeBevels([river, { name: 'yard', height: 9, strict: false, region: box({ x: 0, z: 0, w: 1, d: 1 }) }], map)
+  expect([...new Set(both.map((b) => b.name))]).toEqual(['river', 'yard'])
+  expect(Math.max(...both.map((b) => b.height))).toBeCloseTo(0.6) // the yard is made from the paint again
+})
+
+test('ground that a bevel is cut out of stays as it is, right up to an upright edge', () => {
+  const line = (height: number, x: number) => ({ name: 'valley', height, strict: false, region: box({ x, z: 0, w: 20 - x, d: 20 }) })
+  const plot = { name: 'valley', height: 0, strict: false, cut: true, region: box({ x: 10, z: 5, w: 5, d: 5 }) }
+  const { at } = raiseFrom([line(0, 2), line(-2, 8), plot], { w: 20, d: 20, margin: 0 })
+  const on = (x: number, z: number) => at([x, z], [x, z])
+  expect(on(10.01, 7)).toBe(0) // inside the plot
+  expect(on(9.99, 7)).toBe(-2) // the ground beside it goes on down
+})
+
+test('the edge of ground with a bank slopes from what lies outside it, over its run', () => {
+  const pad = { name: 'pad', height: 3, strict: false, region: box({ x: 5, z: 5, w: 10, d: 10 }) }
+  const bank = { name: 'edge', height: 0, strict: false, cut: true, bank: 2, region: pad.region }
+  const { at } = raiseFrom([pad, bank], { w: 20, d: 20, margin: 0 })
+  const on = (x: number, z: number) => at([x, z], [x, z])
+  expect(on(4.9, 10)).toBe(0) // outside
+  expect(on(5.01, 10)).toBeCloseTo(0, 1)
+  expect(on(6, 10)).toBeCloseTo(1.5)
+  expect(on(7, 10)).toBeCloseTo(3)
+  expect(on(10, 10)).toBe(3)
+  // a corner of a triangle that lies on the edge takes its side from inside the triangle
+  expect(at([5, 10], [5.3, 10])).toBeCloseTo(0)
+  expect(at([5, 10], [4.7, 10])).toBe(0)
 })

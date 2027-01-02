@@ -29,7 +29,7 @@ export type MapObject = Rect & {
   /** The ground level it stands on. Left out, it uses the ground at its middle. */
   level?: number
   /** Decks only: how long and wide it is, the levels of its two ends, and how far its middle arches above them. */
-  deck?: { length: number; width: number; ends: [number, number]; rise?: number; ramp?: number }
+  deck?: { length: number; width: number; ends: [number, number]; rise?: number; ramp?: number; bare?: boolean }
   color?: number
   /** What animals roam around: its edge, in turn. */
   rim?: [number, number][]

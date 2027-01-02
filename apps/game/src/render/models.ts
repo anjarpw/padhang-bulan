@@ -59,7 +59,7 @@ const PALM = plant([
 /** Deck of planks, with beams and railings that follow its curve. */
 /** Built west to east around its middle; the object's transform turns it. */
 function buildDeck(g: THREE.Group, o: PlacedObject) {
-  const { length, width, rise } = o.deck!
+  const { length, width, rise, bare } = o.deck!
   const deck = (x: number) => (deckProfile(o.deck!, x / length + 0.5) - o.level) * LEVEL_HEIGHT
   const curve = (z: number, lift: number) =>
     new THREE.CatmullRomCurve3(Array.from({ length: 41 }, (_, i) => new THREE.Vector3((i / 40 - 0.5) * length, deck((i / 40 - 0.5) * length) + lift, z)))
@@ -70,13 +70,14 @@ function buildDeck(g: THREE.Group, o: PlacedObject) {
   }
   for (const side of [-1, 1]) {
     const z = side * (width / 2 - 0.04)
-    for (const [lift, radius, color] of [[-0.16, 0.13, 0x7d5231], [0.62, 0.05, 0x8d5f39]]) {
+    const beam = [-0.16, 0.13, 0x7d5231], handrail = [0.62, 0.05, 0x8d5f39]
+    for (const [lift, radius, color] of bare ? [beam] : [beam, handrail]) {
       part(g, new THREE.TubeGeometry(curve(z, lift), 60, radius, 8), color, [1, 1, 1], [0, 0, 0]).userData.own = true
     }
     const posts = Math.round(length)
     for (let i = 0; i <= posts; i++) {
       const x = (i / posts - 0.5) * (length - 0.1)
-      part(g, POST, 0x7d5231, [0.1, 0.8, 0.1], [x, deck(x) + 0.26, z])
+      if (!bare) part(g, POST, 0x7d5231, [0.1, 0.8, 0.1], [x, deck(x) + 0.26, z])
       if (rise === undefined && i % 3 === 0) part(g, POST, 0x6a4529, [0.2, 1.4, 0.2], [x, -0.7, z]) // pier legs
     }
   }

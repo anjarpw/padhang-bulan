@@ -8,7 +8,7 @@ import { faceColor } from '@padhang/terrain/zones'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { BOX_COLOUR, darker } from './colours'
-import { gridMarks } from './grid'
+import { linesAlong } from '@padhang/terrain/cells'
 import { litScene, orbitCamera } from './orbit'
 
 type Props = {
@@ -98,8 +98,8 @@ export function ElevationView({ mesh, colors, heights, within, version, ...brush
 
     // the grid, following the ground: lines every 10 tiles, as pairs of points half a tile apart
     const gridPoints: [number, number][] = []
-    for (const { at } of gridMarks(wide, within?.x ?? 0)) for (let z = 0; z < deep; z += 0.5) gridPoints.push([at, z], [at, z + 0.5])
-    for (const { at } of gridMarks(deep, within?.z ?? 0)) for (let x = 0; x < wide; x += 0.5) gridPoints.push([x, at], [x + 0.5, at])
+    for (const at of linesAlong(wide)) for (let z = 0; z < deep; z += 0.5) gridPoints.push([at, z], [at, z + 0.5])
+    for (const at of linesAlong(deep)) for (let x = 0; x < wide; x += 0.5) gridPoints.push([x, at], [x + 0.5, at])
     const gridPositions = new THREE.BufferAttribute(new Float32Array(gridPoints.length * 3), 3)
     const gridGeometry = new THREE.BufferGeometry().setAttribute('position', gridPositions)
     const gridMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 })

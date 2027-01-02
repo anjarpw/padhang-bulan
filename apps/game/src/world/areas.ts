@@ -1,7 +1,6 @@
 /** One MapConfig per area: the images of its ground, and what stands on it. */
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import type { Rect } from '@padhang/terrain/grid'
-import type { Crossing } from './drawn'
 import type { RegionId } from './layout'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
 
@@ -22,8 +21,6 @@ export type Footprint = { w: number; d: number; solid: Rect[] }
 /** The items too big to walk through. */
 const BLOCKING = ['chair']
 
-/** An arched bridge over the village river. Its ends rest on the ground. */
-const bridge = ({ x, z, degrees, length }: Crossing): Deck => ({ length, width: 3, transform: turned(x, 0, z, degrees), onBanks: true, rise: 2 })
 /** The pier at the beach, a little above the sand so that its planks stay clear of it. */
 export const DERMAGA: Deck = { length: 15, width: 2, transform: turned(41.5, 1.25, 30, 0) }
 
@@ -60,7 +57,7 @@ export function areaConfigs(plans: Record<string, Plan>) {
   ]
 
   const configs: Record<RegionId, MapConfig> = {
-    desa: { name: 'desa', polygon: { path: 'maps/desa/map.svg', type: 'svg' }, saved: { path: 'maps/desa/config.json', type: 'json' }, Objects: [], bridge },
+    desa: { name: 'desa', polygon: { path: 'maps/desa/map.svg', type: 'svg' }, saved: { path: 'maps/desa/config.json', type: 'json' }, Objects: [] },
     hutan: { ...ground('hutan', true), Objects: forest },
     lembah: ground('lembah', true),
     bukit: { ...ground('bukit'), base: 12 }, // high enough that its greys start from 12 units

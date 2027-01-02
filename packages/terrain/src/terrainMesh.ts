@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { flowOf } from './flow'
 import { CHUNK, contains, type Rect, type Tile } from './grid'
 import { PIXELS } from './groundMap'
 import type { Ground } from './ground'
@@ -223,6 +224,27 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
   return g
 }
 
+/** What white water is, as a share of the colour of the water's own material, which it is multiplied by. */
+const FOAM = [9, 2.4, 1.7]
+const REACH = 2 // tiles
+
+/**
+ * The colour of each corner of the water: its own where it lies level, broken white where it runs down. The fall is
+ * taken over a few tiles, so that the little the surface stands up against a shore does not count.
+ */
+function foam(ground: Ground, positions: number[]): number[] {
+  const colors: number[] = []
+  for (let n = 0; n < positions.length; n += 3) {
+    const [x, z] = [positions[n], positions[n + 2]]
+    const here = positions[n + 1] / LEVEL_HEIGHT
+    const falls = [[REACH, 0], [-REACH, 0], [0, REACH], [0, -REACH]].map(([dx, dz]) => Math.abs(here - ground.waterLevelAt(x + dx, z + dz)))
+    const white = smoothstep(0.25, 0.8, (Math.max(...falls) * LEVEL_HEIGHT) / REACH) // rise over run
+    const broken = 0.55 + 0.45 * Math.sin(x * 7.3 + z * 3.1) * Math.sin(x * 2.9 - z * 8.7) // streaks and gaps
+    colors.push(...FOAM.map((most) => 1 + (most - 1) * white * broken))
+  }
+  return colors
+}
+
 /** The water surface over one piece of ground, or null when it has none. Rivers can slope. */
 export function buildWater(ground: Ground, area: Rect): THREE.BufferGeometry | null {
   const { water } = ground.spec
@@ -245,6 +267,9 @@ export function buildWater(ground: Ground, area: Rect): THREE.BufferGeometry | n
   if (positions.length === 0) return null
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(foam(ground, positions), 3))
+  const flow = flowOf(ground)
+  g.setAttribute('flow', new THREE.Float32BufferAttribute(positions.flatMap((_, i) => (i % 3 ? [] : flow(positions[i], positions[i + 2]))), 2))
   // lit as level water, so that the triangles of a painted pond don't show
   if (faces) g.setAttribute('normal', new THREE.Float32BufferAttribute(positions.map((_, i) => Number(i % 3 === 1)), 3))
   else g.computeVertexNormals()

@@ -112,3 +112,12 @@ test('soil shows through on a bank, half as much as it is steep', () => {
   }
   expect([0, 0.5, 2, 5].map((rise) => `#${colour(rise)}`)).toEqual([0, 0.5, 2, 2].map((rise) => faceColor(0, rise)))
 })
+
+test('a road is gravel that one can walk on', () => {
+  const both = (walkable: boolean[], zones: number[]) => {
+    const ground = polygonFrom(land, { ...square, walkable, zones })
+    return [ground.roadAt(11, 27), ground.roadAt(17, 21)]
+  }
+  expect(both([true, false], [3, 3])).toEqual([true, false]) // gravel, but only one half can be walked on
+  expect(both([true, true], [1, 3])).toEqual([false, true]) // grass is no road
+})

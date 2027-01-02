@@ -171,7 +171,7 @@ function stood(house: MapObject, height: (x: number, z: number) => number, { w, 
 }
 
 /** A bridge or pier, where its transform puts it. `height` is the ground's, for ends that rest on it. */
-export function deckObject({ length, width, transform, onBanks, rise, ramp }: Deck, height: (x: number, z: number) => number): MapObject {
+export function deckObject({ length, width, transform, onBanks, rise, ramp, bare }: Deck, height: (x: number, z: number) => number): MapObject {
   const [[cos, , , x], [, , , y], [sin, , , z]] = transform
   const eighths = Math.atan2(sin, cos) / (Math.PI / 4)
   if (Math.abs(eighths - Math.round(eighths)) > 1e-6) throw new Error(`The deck at ${x}, ${z} must be turned in steps of 45°`)
@@ -196,7 +196,7 @@ export function deckObject({ length, width, transform, onBanks, rise, ramp }: De
   const [[left, w], [top, d]] = [span(x, cos, sin), span(z, sin, cos)]
   return {
     id: `deck ${x},${z}`, kind: 'deck', x: left, z: top, w, d, height: 1, walkable: true,
-    at: { x, z }, level: (ends[0] + ends[1]) / 2, deck: { length, width, ends, rise: arch, ramp }, transform,
+    at: { x, z }, level: (ends[0] + ends[1]) / 2, deck: { length, width, ends, rise: arch, ramp, bare }, transform,
   }
 }
 
@@ -251,7 +251,7 @@ export function* buildSteps(info: AreaInfo, config: MapConfig, images: Map<strin
   ]
   yield 'bridges'
   // the village's bridges go where its drawing needs them
-  const cut = made && config.bridge ? crossings(info.bounds, made.walkableAt, (x, z) => made.waterDistanceAt(x, z) > 0).map(config.bridge) : []
+  const cut = made && config.bridge ? crossings(info.bounds, made.roadAt, (x, z) => made.waterDistanceAt(x, z) > 0).map(config.bridge) : []
   const decks = [...(config.decks ?? []), ...cut].map((d) => deckObject(d, ground.levelAt))
   // the trees were painted for flat ground: none stays where the polygon now has a river
   const dry = made ? trees.filter((t) => made.waterDistanceAt(t.at!.x, t.at!.z) < 0) : trees

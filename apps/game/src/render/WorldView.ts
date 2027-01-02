@@ -67,7 +67,6 @@ export class WorldView {
   private items: Item[] = []
   private near = new THREE.MeshLambertMaterial({ vertexColors: true })
   private far = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x55607a })
-  private water = new THREE.MeshLambertMaterial({ color: 0x4a9fc0, transparent: true, opacity: 0.82 })
   private farWater = new THREE.MeshLambertMaterial({ color: 0x1d3a5c })
   private mirror = new Mirror()
   private puddled = true // whether a puddle was in sight in the last picture
@@ -264,8 +263,9 @@ export class WorldView {
     this.world.add(c.ground)
     const surface = buildWater(this.region, c.area)
     if (surface) {
-      c.water = new THREE.Mesh(surface, this.water)
+      c.water = new THREE.Mesh(surface, this.mirror.water)
       c.water.receiveShadow = true
+      c.water.onBeforeRender = () => { this.puddled = true }
       this.world.add(c.water)
     }
     const puddles = buildPuddles(puddlesIn(this.region, c.area))
@@ -512,7 +512,7 @@ export class WorldView {
       if (c.puddles) c.puddles.visible = loaded && !debug
       if (c.water) {
         c.water.visible = c.ground.visible
-        c.water.material = loaded ? this.water : this.farWater
+        c.water.material = loaded ? this.mirror.water : this.farWater
       }
     }
     this.mirror.show(!debug) // the map view looks from elsewhere

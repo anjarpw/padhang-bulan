@@ -172,5 +172,8 @@ export function polygonFrom(
   })
   if (raised) faces.push(...walls())
 
-  return { ...shores, levelAt, kerbAt, waterLevelAt, walkableAt: (x: number, z: number) => walkable[find(x, z).n], faces }
+  const walkableAt = (x: number, z: number) => walkable[find(x, z).n]
+  const roadAt = (x: number, z: number) => walkableAt(x, z) && KINDS[zones[find(x, z).n]] === 'gravel'
+
+  return { ...shores, levelAt, kerbAt, waterLevelAt, walkableAt, roadAt, faces }
 }

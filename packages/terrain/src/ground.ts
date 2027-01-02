@@ -29,6 +29,10 @@ export type GroundSpec = {
   bare?: boolean
   /** No scrub, brushwood or stones lie on it. */
   clean?: boolean
+  /** False for no huge rocks where one cannot walk. */
+  boulders?: boolean
+  /** Raised ground that cannot be walked on is grown over with tall grass, ferns, flowers, bushes, pines and bamboo. */
+  overgrown?: boolean
   /** Grass gets paler between these two levels. */
   paleBetween: [number, number]
   colors: { base: number; alt: number; high: number; slopes?: readonly number[] } // `slopes` replaces the steepness chart

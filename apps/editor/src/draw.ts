@@ -1,3 +1,4 @@
+import { cellsAlong, columnName, linesAlong } from '@padhang/terrain/cells'
 import type { Color } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
 import { PIXELS } from '@padhang/terrain/groundMap'
@@ -5,7 +6,6 @@ import type { Point, Region } from '@padhang/terrain/shapes'
 import type { VectorMap } from '@padhang/terrain/svgMap'
 import { faceColor } from '@padhang/terrain/zones'
 import { BOX_COLOUR, darker } from './colours'
-import { gridMarks, type GridMark } from './grid'
 
 /** `x` and `y` are the map pixel in the middle of the canvas, and `scale` is canvas pixels for each map pixel. */
 export type View = { x: number; y: number; scale: number }
@@ -110,13 +110,13 @@ function drawPicked(context: CanvasRenderingContext2D, view: View, { ring, ends 
 const RULER = 16 // canvas pixels across it
 
 /** Faint lines every 10 tiles over the whole map. */
-function drawGrid(context: CanvasRenderingContext2D, view: View, width: number, height: number, across: GridMark[], down: GridMark[]): void {
+function drawGrid(context: CanvasRenderingContext2D, view: View, width: number, height: number): void {
   context.beginPath()
-  for (const { at } of across) {
+  for (const at of linesAlong(width / PIXELS)) {
     context.moveTo(at * PIXELS, 0)
     context.lineTo(at * PIXELS, height)
   }
-  for (const { at } of down) {
+  for (const at of linesAlong(height / PIXELS)) {
     context.moveTo(0, at * PIXELS)
     context.lineTo(width, at * PIXELS)
   }
@@ -125,8 +125,8 @@ function drawGrid(context: CanvasRenderingContext2D, view: View, width: number, 
   context.stroke()
 }
 
-/** The numbers of the grid's lines, along the top and the left of the map, or of the canvas where the map runs past it. */
-function drawRuler(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement, view: View, across: GridMark[], down: GridMark[]): void {
+/** The names of the grid's columns and rows, along the top and the left of the map, or of the canvas where the map runs past it. */
+function drawRuler(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement, view: View, width: number, height: number): void {
   context.setTransform(1, 0, 0, 1, 0, 0)
   const onCanvas = (at: number, middle: number, size: number) => size / 2 + (at * PIXELS - middle) * view.scale
   const top = Math.max(0, onCanvas(0, view.y, canvas.height) - RULER)
@@ -138,14 +138,28 @@ function drawRuler(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement,
   context.font = '11px system-ui, sans-serif'
   context.textBaseline = 'middle'
   context.textAlign = 'center'
-  for (const { at, label } of across) {
-    const x = onCanvas(at, view.x, canvas.width)
-    if (x > left + 2 * RULER) context.fillText(String(label), x, top + RULER / 2)
+  for (const { index, middle } of cellsAlong(width / PIXELS)) {
+    const x = onCanvas(middle, view.x, canvas.width)
+    if (x > left + 2 * RULER) context.fillText(columnName(index), x, top + RULER / 2)
   }
   context.textAlign = 'right'
-  for (const { at, label } of down) {
-    const y = onCanvas(at, view.y, canvas.height)
-    if (y > top + RULER) context.fillText(String(label), left + 2 * RULER - 4, y)
+  for (const { index, middle } of cellsAlong(height / PIXELS)) {
+    const y = onCanvas(middle, view.y, canvas.height)
+    if (y > top + RULER) context.fillText(String(index + 1), left + 2 * RULER - 4, y)
+  }
+}
+
+/** What places are called, as big on screen at any zoom. */
+function drawNames(context: CanvasRenderingContext2D, view: View, names: NonNullable<VectorMap['names']>): void {
+  context.font = `bold ${14 / view.scale}px system-ui, sans-serif`
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.lineWidth = 3 / view.scale
+  context.strokeStyle = '#000'
+  context.fillStyle = '#ffe14d'
+  for (const { text, at: [x, z] } of names) {
+    context.strokeText(text, x * PIXELS, z * PIXELS)
+    context.fillText(text, x * PIXELS, z * PIXELS)
   }
 }
 
@@ -166,10 +180,9 @@ export function draw(canvas: HTMLCanvasElement, view: View, scene: Scene): void 
   // from here on, lengths are in map pixels
   context.setTransform(view.scale, 0, 0, view.scale, canvas.width / 2 - view.x * view.scale, canvas.height / 2 - view.y * view.scale)
   drawMap(context, view, scene)
-  const across = gridMarks(width / PIXELS, box.x / PIXELS)
-  const down = gridMarks(height / PIXELS, box.z / PIXELS)
-  drawGrid(context, view, width, height, across, down)
+  drawGrid(context, view, width, height)
   drawBox(context, view, box)
+  if (scene.map.names) drawNames(context, view, scene.map.names)
   if (scene.picked) drawPicked(context, view, scene.picked)
-  drawRuler(context, canvas, view, across, down)
+  drawRuler(context, canvas, view, width, height)
 }
