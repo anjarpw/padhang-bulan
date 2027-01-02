@@ -71,3 +71,10 @@ test('a barrier of stones is boulders about waist high, in pieces of 1 and 2 uni
     expect(z).toBeLessThan(0.9)
   }
 })
+
+test('a barrier boulder is cut with few faces, not rounded', () => {
+  const node = json.nodes.find((n: any) => n.name === 'fence_stones_0')
+  const meshes = [node, ...(node.children ?? []).map((c: number) => json.nodes[c])].filter((n: any) => n.mesh !== undefined)
+  const corners = meshes.flatMap((n: any) => json.meshes[n.mesh].primitives).reduce((sum: number, p: any) => sum + json.accessors[p.attributes.POSITION].count, 0)
+  expect(corners / 3).toBeLessThanOrEqual(20)
+})

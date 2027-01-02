@@ -24,3 +24,24 @@ test.each(all.filter(([kind]) => kind === 'trembesi' || kind === 'beringin'))('t
   const { low, high } = boxOf(`${kind}_${size}x${size}`)
   for (const a of [0, 2]) expect(high[a] - low[a]).toBeGreaterThan(size * 0.85)
 })
+
+const binary = file.subarray(28 + file.readUInt32LE(12))
+const { bufferViews, materials } = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)))
+
+/** The three numbers of each corner of a shape: the tool writes them as plain floats, in order. */
+function corners(accessor: number) {
+  const { bufferView, byteOffset = 0, count } = accessors[accessor]
+  const from = (bufferViews[bufferView].byteOffset ?? 0) + byteOffset
+  return Array.from({ length: count }, (_, i) => [0, 1, 2].map((a) => binary.readFloatLE(from + i * 12 + a * 4)))
+}
+const shapesOf = (name: string) => nodes.find((n: any) => n.name === name).children.flatMap((c: number) => meshes[nodes[c].mesh].primitives) as any[]
+
+test.each(all)('the %s of %i tiles is cut in few flat faces, with no rounded ball', (kind, size) => {
+  const shapes = shapesOf(`${kind}_${size}x${size}`)
+  expect(shapes.reduce((sum, p) => sum + accessors[p.attributes.POSITION].count / 3, 0)).toBeLessThan(3500)
+  for (const p of shapes.filter((p) => ['leaf', 'sprig'].includes(materials[p.material].name))) {
+    const normals = corners(p.attributes.NORMAL)
+    // the three corners of a face look the same way, as on a block and unlike on a smooth ball
+    expect(normals.filter((n, i) => n.some((v, a) => Math.abs(v - normals[i - (i % 3)][a]) > 1e-3))).toHaveLength(0)
+  }
+})

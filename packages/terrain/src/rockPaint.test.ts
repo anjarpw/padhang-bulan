@@ -107,3 +107,66 @@ test('a ground material paints the stones solid, in the shades of the layers', (
   expect(shader.uniforms.rockMap.value).toBeInstanceOf(THREE.DataTexture)
   expect(shader.uniforms.rockShades.value).toEqual(SHADES.map((hex) => new THREE.Color(hex)))
 })
+
+/** How a pixel is lit: 128 leaves its colour as it is, more brightens it and less darkens it. */
+const lightAt = (x: number, y: number) => at((x + width) % width, (y + height + height) % height, 3)
+const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
+
+/** The corners a shape needs when its outline is drawn with straight sides, never more than `slack` pixels off. */
+function cornersOf(patch: [number, number][], slack: number) {
+  const points = [...patch].sort(([a, b], [c, d]) => a - c || b - d)
+  const turns = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const half = (list: [number, number][]) => list.reduce<[number, number][]>((hull, p) => {
+    while (hull.length > 1 && turns(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop()
+    return [...hull, p]
+  }, []).slice(0, -1)
+  const hull = [...half(points), ...half([...points].reverse())]
+  const off = (p: number[], a: number[], b: number[]) => Math.abs(turns(a, b, p)) / Math.hypot(b[0] - a[0], b[1] - a[1])
+  /** The places kept between two of the outline, its ends left off. */
+  const kept = (line: [number, number][]): [number, number][] => {
+    const far = line.slice(1, -1).map((p) => off(p, line[0], line[line.length - 1]))
+    const most = Math.max(0, ...far)
+    if (most <= slack) return []
+    const i = far.indexOf(most) + 1
+    return [...kept(line.slice(0, i + 1)), line[i], ...kept(line.slice(i))]
+  }
+  const across = hull.reduce((best, p, i) => (Math.hypot(p[0] - hull[0][0], p[1] - hull[0][1]) > Math.hypot(hull[best][0] - hull[0][0], hull[best][1] - hull[0][1]) ? i : best), 0)
+  return 2 + kept(hull.slice(0, across + 1)).length + kept([...hull.slice(across), hull[0]]).length
+}
+
+test('a stone has straight sides and few corners, not a round outline', () => {
+  const big = patches.filter((p) => Math.sqrt(p.length) > 30)
+  expect(big.length).toBeGreaterThan(5)
+  expect(Math.max(...big.map((p) => cornersOf(p, 2)))).toBeLessThanOrEqual(8)
+})
+
+test('a stone is cut in a few flat faces, lit from above, so that it stands out', () => {
+  const upper: number[] = []
+  const lower: number[] = []
+  for (const patch of patches) {
+    const levels = new Set(patch.map(([x, y]) => lightAt(x, y)))
+    expect(levels.size).toBeGreaterThanOrEqual(3)
+    expect(levels.size).toBeLessThanOrEqual(7)
+    const middle = mean(patch.map(([, y]) => y)) // a higher row is higher up the bank
+    for (const [x, y] of patch) (y > middle ? upper : lower).push(lightAt(x, y))
+  }
+  expect(mean(upper) - mean(lower)).toBeGreaterThan(20)
+})
+
+test('a stone throws a shadow on the ground below it', () => {
+  const shaded = patches.filter((patch) => {
+    const low = patch.reduce((a, b) => (b[1] < a[1] ? b : a))
+    return lightAt(low[0], low[1] - 2) < 110
+  })
+  expect(shaded.length / patches.length).toBeGreaterThan(0.9)
+  expect(pixels.filter((p, n) => p.stone === 0 && data[n * 4 + 3] === 128).length / pixels.length).toBeGreaterThan(0.4) // most ground is untouched
+})
+
+test('a ground material lights the faces of the stones and the shadows under them', () => {
+  const material = paintRock(new THREE.MeshLambertMaterial({ vertexColors: true }))
+  const shader = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader }
+  material.onBeforeCompile(shader as never, null as never)
+  expect(shader.fragmentShader).toContain('float light = stone.a')
+  expect(shader.fragmentShader).toContain('min(light, 1.0)') // the shadow
+  expect(shader.fragmentShader).toContain('rockShades[int(shade)] * light') // the faces
+})

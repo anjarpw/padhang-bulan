@@ -7,12 +7,14 @@ import World from './World'
 const setMode = vi.fn()
 const setSettings = vi.fn()
 const setVertices = vi.fn()
+const spotAt = vi.fn()
 vi.mock('../render/WorldView', () => ({
   WorldView: class {
     setMode = setMode
     setSettings = setSettings
     setVertices = setVertices
     setCenter() {}
+    spotAt = spotAt
     tileAt() { return null }
     dispose() {}
   },
@@ -119,4 +121,19 @@ test('he can talk with someone only after he walks into them, and not after he s
   } finally {
     ajeng.at = at
   }
+})
+
+test('in debug mode, a click tells the place, its cell of the grid, and what was clicked', async () => {
+  const user = userEvent.setup()
+  spotAt.mockReturnValue({ x: 82.349, z: 143.1, object: { name: 'palm_3x3', x: 81.5, z: 143 } })
+  const { container } = render(<World />)
+  const world = container.querySelector('.world')!
+  await user.click(world)
+  expect(spotAt).not.toHaveBeenCalled() // in the game a click means nothing
+  await user.keyboard('{F2}')
+  await user.click(world)
+  const panel = screen.getByRole('region', { name: 'Debug' })
+  expect(panel).toHaveTextContent('82.35, 143.10 · M17')
+  expect(panel).toHaveTextContent('102.35, 143.10') // where map.svg has it, 20 tiles further from its west side
+  expect(panel).toHaveTextContent('palm_3x3 at 81.50, 143.00')
 })

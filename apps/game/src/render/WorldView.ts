@@ -5,6 +5,7 @@ import type { PlacedObject, Region } from '../world/map'
 import { LEVEL_HEIGHT } from '@padhang/terrain/terrain'
 import { cameraDistance, cameraOffset, GAME_CAMERA, MARGIN, viewHeightFor, type CameraSettings } from './camera'
 import { loadModel, MODELED } from './assets'
+import { collisionBoxes } from './collisions'
 import { buildBagus, buildObject, disposeObject, showRoof } from './models'
 import { Character } from './Character'
 import { Mirror } from './Mirror'
@@ -280,6 +281,7 @@ export class WorldView {
     const { bounds } = this.region.spec
     this.lines.add(chunkLines(bounds), segments(contourPoints(this.region), 0xf4ead2, 0.6), segments(steepEdges(this.region), 0xff9d5c, 1))
     this.lines.add(segments(this.region.spec.exits.flatMap((e) => outline(e.area)), 0xff5fd2, 1))
+    this.lines.add(segments(collisionBoxes(this.region), 0xff4040, 0.9))
   }
 
   private clearLines() {

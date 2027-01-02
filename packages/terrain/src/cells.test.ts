@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cellsAlong, columnName, linesAlong } from './cells'
+import { cellAt, cellsAlong, columnName, linesAlong } from './cells'
 import { gridLayer } from './svgMap'
 
 test('columns are named as a spreadsheet names them', () => {
@@ -20,4 +20,10 @@ test('the grid of a map starts in the north-west corner of all of it, margin inc
   expect(layer).toContain('x="-18" y="-14">1</text>')
   expect(layer).toContain('>21</text>')
   expect(layer).not.toContain('>22</text>')
+})
+
+test('a place is named by the cell it is in, measured from the north-west corner of the map', () => {
+  expect(cellAt(0, 0)).toBe('A1')
+  expect(cellAt(9.99, 10)).toBe('A2')
+  expect(cellAt(265.5, 5)).toBe('AA1')
 })

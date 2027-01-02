@@ -388,3 +388,18 @@ test('stones stand out of the road by different amounts', () => {
   const normal = mesh.geometry.getAttribute('normal')
   expect(Math.min(...Array.from({ length: normal.count }, (_, i) => normal.getY(i)))).toBeLessThan(0.9)
 })
+
+test('a cobble is cut in flat faces of different light', () => {
+  const [{ geometry }] = buildDetail(scatterDetail(fields, whole).filter((t) => t.kind === 'cobble'))
+  const light = geometry.getAttribute('color')
+  const corners = geometry.index ? Array.from(geometry.index.array) : [...Array(light.count).keys()]
+  const faces = Array.from({ length: corners.length / 3 }, (_, f) => new Set([0, 1, 2].map((k) => light.getX(corners[f * 3 + k]).toFixed(3))))
+  expect(faces.filter((f) => f.size > 1)).toEqual([])
+  expect(new Set(faces.flatMap((f) => [...f])).size).toBeGreaterThanOrEqual(4)
+})
+
+test('the rocks are cut with few flat faces, not rounded', () => {
+  const [mesh] = buildDetail(boulders({ x: 0, z: 0, w: 40, d: 40 }))
+  expect(mesh.geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(20)
+  expect((mesh.material as THREE.MeshLambertMaterial).flatShading).toBe(true)
+})

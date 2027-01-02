@@ -2,7 +2,7 @@ import type { GroundSpec } from '@padhang/terrain/ground'
 import { contains, type Rect, type Tile } from '@padhang/terrain/grid'
 import { deckLevel, deckPlace, type Exit, type MapObject, type Person, type RegionId } from './layout'
 import type { Pasture } from './pasture'
-import { SEA_LEVEL } from '@padhang/terrain/terrain'
+import { LEVEL_HEIGHT, SEA_LEVEL } from '@padhang/terrain/terrain'
 
 export type RegionSpec = Omit<GroundSpec, 'objects'> & {
   id: RegionId
@@ -24,6 +24,10 @@ export type RegionSpec = Omit<GroundSpec, 'objects'> & {
 
 export type PlacedObject = MapObject & { level: number }
 
+const STEEPEST = 1 // units up for each unit along: ground steeper than this can't be stood on
+const KERB = 2 // levels: a raise no higher than this is a kerb, which is stepped up; a higher one is a bank
+const BODY = 0.25 // tiles from the middle of someone walking to their sides
+
 /** A separate map, with the rules for where Bagus can stand and walk. */
 export class Region {
   readonly spec: RegionSpec
@@ -38,13 +42,16 @@ export class Region {
     this.land = { x: b.x - m, z: b.z - m, w: b.w + 2 * m, d: b.d + 2 * m }
     this.objects = spec.objects.map((o) => ({ ...o, level: o.level ?? this.heightAt(o.at?.x ?? o.x + o.w / 2, o.at?.z ?? o.z + o.d / 2) }))
     for (const o of this.objects) {
-      for (let x = o.x; x < o.x + o.w; x++) {
-        for (let z = o.z; z < o.z + o.d; z++) {
-          if (o.kind === 'deck' && !covers(o, { x, z })) continue
-          const key = `${x},${z}`
-          this.occupied.set(key, [...(this.occupied.get(key) ?? []), o])
+      // each tile it or a box of it reaches into, which may be only a part of one
+      const keys = new Set<string>()
+      for (const r of [o, ...(o.solid ?? [])]) {
+        for (let x = Math.floor(r.x); x < r.x + r.w; x++) {
+          for (let z = Math.floor(r.z); z < r.z + r.d; z++) {
+            if (o.kind !== 'deck' || covers(o, { x, z })) keys.add(`${x},${z}`)
+          }
         }
       }
+      for (const key of keys) this.occupied.set(key, [...(this.occupied.get(key) ?? []), o])
     }
   }
 
@@ -67,14 +74,15 @@ export class Region {
   standingLevel(t: Tile): number | null {
     if (!contains(this.spec.bounds, t)) return null
     if (this.spec.people?.some(({ at }) => at.x === t.x && at.z === t.z)) return null
-    if (this.at(t).some((o) => !o.walkable && (!o.solid || o.solid.some((r) => contains(r, t))))) return null
+    // someone standing in the middle of the tile would be in it
+    if (this.boxes(t).some((r) => swept(r, t.x + 0.5, t.z + 0.5, t.x + 0.5, t.z + 0.5))) return null
     const deck = this.deckAt(t)
     if (deck) return deckLevel(deck, t.x + 0.5, t.z + 0.5)
     const floor = this.floorAt(t)
     if (floor !== null) return floor
     const [x, z] = [t.x + 0.5, t.z + 0.5]
     const drawn = this.spec.walkable?.(x, z)
-    if (drawn === false) return null
+    if (drawn === false || this.slopeAt(x, z) > STEEPEST) return null
     const level = this.heightAt(x, z)
     // ground drawn as explorable is walked on, water or not
     const wet = !drawn && (this.spec.water?.(x, z) ?? -1) > 0 && level < this.waterLevelAt(x, z)
@@ -90,19 +98,38 @@ export class Region {
     const a = this.standingLevel(from)
     const b = this.standingLevel(to)
     if (a === null || b === null) return false
+    // nothing stands in the way between the two, on them or on the tiles a diagonal step passes
+    const near = [from, to, { x: from.x, z: to.z }, { x: to.x, z: from.z }]
+    if (near.some((t) => this.boxes(t).some((r) => swept(r, from.x + 0.5, from.z + 0.5, to.x + 0.5, to.z + 0.5)))) return false
     const [under, ahead] = [this.deckAt(from), this.deckAt(to)]
     if (under && ahead) return true
     if (under) return pastEnd(under, to)
     if (ahead) return pastEnd(ahead, from)
-    const kerb = (t: Tile) => this.spec.kerb?.(t.x + 0.5, t.z + 0.5) ?? 0
-    const rise = Math.abs(a - kerb(from) - (b - kerb(to)))
+    const rise = Math.abs(b - a - this.kerbBetween(from.x + 0.5, from.z + 0.5, to.x + 0.5, to.z + 0.5))
     if (from.x === to.x || from.z === to.z) return rise <= 1
     const cornersFree = this.standingLevel({ x: from.x, z: to.z }) !== null && this.standingLevel({ x: to.x, z: from.z }) !== null
     return cornersFree && rise <= Math.SQRT2
   }
 
+  /** How much of the way up from one place to another is a kerb's, which counts for no climb. */
+  private kerbBetween(ax: number, az: number, bx: number, bz: number): number {
+    const raise = (this.spec.kerb?.(bx, bz) ?? 0) - (this.spec.kerb?.(ax, az) ?? 0)
+    return Math.abs(raise) <= KERB ? raise : 0
+  }
+
+  /** How steep the ground is across the tile round a place, its kerbs left out. */
+  private slopeAt(x: number, z: number): number {
+    const climb = (ax: number, az: number, bx: number, bz: number) => this.heightAt(bx, bz) - this.heightAt(ax, az) - this.kerbBetween(ax, az, bx, bz)
+    return Math.hypot(climb(x - 0.5, z, x + 0.5, z), climb(x, z - 0.5, x, z + 0.5)) * LEVEL_HEIGHT
+  }
+
   exitAt(t: Tile): Exit | null {
     return this.spec.exits.find((e) => contains(e.area, t)) ?? null
+  }
+
+  /** What stands in the way in a tile, as boxes. */
+  private boxes(t: Tile): Rect[] {
+    return this.at(t).flatMap((o) => (o.walkable ? [] : (o.solid ?? [o])))
   }
 
   private at(t: Tile): PlacedObject[] {
@@ -118,6 +145,21 @@ export class Region {
   private deckAt(t: Tile): PlacedObject | undefined {
     return this.at(t).find((o) => o.kind === 'deck')
   }
+}
+
+/** Whether someone walking straight from a to b would meet a box. Only touching it is not meeting it. */
+function swept(r: Rect, ax: number, az: number, bx: number, bz: number): boolean {
+  let [enter, leave] = [0, 1]
+  for (const [a, d, low, high] of [[ax, bx - ax, r.x - BODY, r.x + r.w + BODY], [az, bz - az, r.z - BODY, r.z + r.d + BODY]]) {
+    if (d === 0) {
+      if (a <= low || a >= high) return false
+      continue
+    }
+    const [one, other] = [(low - a) / d, (high - a) / d]
+    enter = Math.max(enter, Math.min(one, other))
+    leave = Math.min(leave, Math.max(one, other))
+  }
+  return enter < leave - 1e-9
 }
 
 /** The middle of a tile, along and across a deck. */

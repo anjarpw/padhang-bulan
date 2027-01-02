@@ -427,12 +427,12 @@ function slab(): THREE.BufferGeometry {
   return g
 }
 
-/** A lumpy six-sided stone, light on top and dark underneath. */
+/** A five-cornered stone cut in flat faces round its top: light on those that look up, dark underneath. */
 function pebble(): THREE.BufferGeometry {
-  return sprite(
-    [[-0.045, 0, 0.66], [0.04, 0, 0.66], [0.08, 0.045, 0.9], [0.035, 0.1, 1.2], [-0.045, 0.09, 1.2], [-0.08, 0.04, 0.9]],
-    [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5],
-  )
+  const rim = [[-0.05, 0], [0.05, 0], [0.08, 0.05], [0.01, 0.105], [-0.08, 0.05]]
+  const light = [0.62, 0.82, 1.05, 1.3, 0.92] // of the face on each side, from the foot round
+  const corners = rim.flatMap((a, i): [number, number, number][] => [[-0.012, 0.055], a, rim[(i + 1) % rim.length]].map(([x, y]) => [x, y, light[i]]))
+  return sprite(corners, corners.map((_, i) => i))
 }
 
 /** A part of a shape, moved and turned into place. */
@@ -444,15 +444,15 @@ const clump = (r: number) => new THREE.IcosahedronGeometry(r, 0)
 /** A twig that stands on the ground and leans outwards. */
 const twig = (height: number) => new THREE.ConeGeometry(0.025, height, 4).translate(0, height / 2, 0).toNonIndexed()
 
-/** A lumpy rock one tile across, a little sunk into the ground. */
+/** A jagged rock one tile across, in twenty flat faces, a little sunk into the ground. */
 function boulder(): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(0.5, 1)
+  const g = new THREE.IcosahedronGeometry(0.5, 0)
   const at = g.getAttribute('position')
   const p = new THREE.Vector3()
   for (let i = 0; i < at.count; i++) {
     p.fromBufferAttribute(at, i)
     // by where the corner is, so that it moves the same way for every face that meets there
-    p.multiplyScalar(0.72 + 0.28 * Math.abs(Math.sin(p.x * 12.9 + p.y * 7.8 + p.z * 3.7)))
+    p.multiplyScalar(0.62 + 0.38 * Math.abs(Math.sin(p.x * 12.9 + p.y * 7.8 + p.z * 3.7)))
     at.setXYZ(i, p.x, p.y * 0.8 + 0.22, p.z)
   }
   g.computeBoundingBox()

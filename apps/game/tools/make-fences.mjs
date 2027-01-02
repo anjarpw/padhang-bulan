@@ -126,16 +126,16 @@ function grassFence(long) {
 
 const STONE = mat('stone', 0x938d82)
 
-/** A rounded, lumpy boulder, its foot in the ground: `r` across and `high` up from its middle. */
+/** A jagged boulder in twenty flat faces, its foot in the ground: `r` across and `high` up from its middle. */
 function boulder(x, z, r, high) {
-  const g = new THREE.IcosahedronGeometry(1, 1)
+  const g = new THREE.IcosahedronGeometry(1.1, 0) // with few corners it falls short of its size, so it is made a little bigger
   const at = g.getAttribute('position')
   const p = new THREE.Vector3()
   const turn = pieces.random() * Math.PI * 2
   for (let i = 0; i < at.count; i++) {
     p.fromBufferAttribute(at, i)
     // by where the corner is, so that it moves the same way for every face that meets there
-    p.multiplyScalar(0.8 + 0.2 * Math.abs(Math.sin(p.x * 12.9 + p.y * 7.8 + p.z * 3.7 + turn)))
+    p.multiplyScalar(0.72 + 0.28 * Math.abs(Math.sin(p.x * 12.9 + p.y * 7.8 + p.z * 3.7 + turn)))
     at.setXYZ(i, p.x, p.y, p.z)
   }
   g.computeVertexNormals()

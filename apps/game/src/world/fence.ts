@@ -15,6 +15,10 @@ const LONGEST = 1.5
 const BEND = 45
 /** Levels: ground this close to straight under it takes a piece 2 units long. */
 const EVEN = 0.1
+/** Tiles: how finely what a fence blocks is told. */
+const FINE = 0.25
+/** Tiles to either side of its path that boulders take too, being broader than rails. */
+const BROAD = 0.2
 
 const between = ([ax, az]: Point, [bx, bz]: Point) => Math.hypot(bx - ax, bz - az)
 const mix = ([ax, az]: Point, [bx, bz]: Point, t: number): Point => [ax + (bx - ax) * t, az + (bz - az) * t]
@@ -78,16 +82,18 @@ export function fencePieces(path: Point[], height: Height, longPieces = true): P
   })
 }
 
-/** The tiles a straight stretch passes through, and the rectangle around them. */
-function tilesUnder(from: Point, to: Point): Rect & { solid: Rect[] } {
-  const steps = Math.max(1, Math.ceil(between(from, to) * 4))
-  const tiles = new Map(Array.from({ length: steps + 1 }, (_, i) => {
-    const [x, z] = mix(from, to, i / steps).map(Math.floor)
-    return [`${x},${z}`, { x, z, w: 1, d: 1 }]
-  }))
-  const solid = [...tiles.values()]
-  const [x, z] = [Math.min(...solid.map((t) => t.x)), Math.min(...solid.map((t) => t.z))]
-  return { x, z, w: Math.max(...solid.map((t) => t.x)) + 1 - x, d: Math.max(...solid.map((t) => t.z)) + 1 - z, solid }
+/** The small squares a straight stretch passes through, `half` a tile to either side, and the rectangle around them. */
+function boxesUnder(from: Point, to: Point, half: number): Rect & { solid: Rect[] } {
+  const long = between(from, to)
+  const steps = Math.max(1, Math.ceil(long * 16))
+  const across = long ? [-(to[1] - from[1]) / long, (to[0] - from[0]) / long] : [0, 0]
+  const boxes = new Map((half ? [-half, 0, half] : [0]).flatMap((aside) => Array.from({ length: steps + 1 }, (_, i): [string, Rect] => {
+    const [x, z] = mix(from, to, i / steps).map((v, a) => Math.floor((v + across[a] * aside) / FINE) * FINE)
+    return [`${x},${z}`, { x, z, w: FINE, d: FINE }]
+  })))
+  const solid = [...boxes.values()]
+  const [x, z] = [Math.min(...solid.map((b) => b.x)), Math.min(...solid.map((b) => b.z))]
+  return { x, z, w: Math.max(...solid.map((b) => b.x)) + FINE - x, d: Math.max(...solid.map((b) => b.z)) + FINE - z, solid }
 }
 
 /**
@@ -98,6 +104,7 @@ export function fenceObjects(path: Point[], nodes: string[], height: Height): Ma
   const kind = nodes[0]?.replace(/_\d+$/, '')
   if (!nodes.includes(`${kind}_1`)) throw new Error(`A fence needs a model 1 unit long, not ${nodes.join(', ') || 'none'}`)
   const pieces = fencePieces(path, height, nodes.includes(`${kind}_2`))
+  const half = kind === 'fence_stones' ? BROAD : 0
 
   /** One model from `from` to `to`, `long` units long as it is made. Its posts stay upright on a slope. */
   const object = (model: string, from: Point, to: Point, [along, climb]: [Point, number], rect: Rect & { solid: Rect[] }): MapObject => {
@@ -110,14 +117,14 @@ export function fenceObjects(path: Point[], nodes: string[], height: Height): Ma
 
   const objects = pieces.map(({ from, to, long }) => {
     const along: Point = [(to[0] - from[0]) / long, (to[1] - from[1]) / long]
-    return object(`${kind}_${long}`, from, to, [along, (height(...to) - height(...from)) / long], tilesUnder(from, to))
+    return object(`${kind}_${long}`, from, to, [along, (height(...to) - height(...from)) / long], boxesUnder(from, to, half))
   })
   const last = pieces.at(-1)
   // a path that comes back to its start already has a post there
   if (last && between(last.to, path[0]) > 1e-6) {
     const [dx, dz] = [last.to[0] - last.from[0], last.to[1] - last.from[1]]
     const length = Math.hypot(dx, dz)
-    objects.push(object(`${kind}_0`, last.to, last.to, [[dx / length, dz / length], 0], tilesUnder(last.to, last.to)))
+    objects.push(object(`${kind}_0`, last.to, last.to, [[dx / length, dz / length], 0], boxesUnder(last.to, last.to, half)))
   }
   return objects
 }

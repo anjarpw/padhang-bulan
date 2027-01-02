@@ -124,3 +124,37 @@ test('a guide line is where it is drawn, whatever the land starts at', () => {
   expect(first.at!.x).toBeLessThan(-14)
   expect(first.at!.z).toBeGreaterThan(9)
 })
+
+/** Flat ground of 20 by 20 with one fence on it. */
+const withFence = (path: [number, number][], kind = 'wood') => {
+  const config: MapConfig = { name: 'desa', polygon: { path: 'map.svg', type: 'svg' }, Objects: [{ types: 'follow-path', source: { path: 'models/fences.glb', type: 'glb', nodes: [`fence_${kind}_1`, `fence_${kind}_2`] }, path }] }
+  const land: Polygon = { vertices: [[0, 0], [20, 0], [20, 20], [0, 20]], triangles: [[0, 3, 2], [0, 2, 1]], walkable: [true, true], zones: [1, 1], heights: [0, 0, 0, 0] }
+  return new Region(buildSpec(info, config, new Map(), areaConfigs({}).footprints, land))
+}
+
+test('a fence is thin: one stands right beside it, and still cannot step across', () => {
+  const region = withFence([[2, 5], [12, 5]]) // along the line between two rows of tiles
+  expect(region.standingLevel({ x: 7, z: 4 })).toBe(0)
+  expect(region.standingLevel({ x: 7, z: 5 })).toBe(0)
+  expect(region.canStep({ x: 7, z: 4 }, { x: 7, z: 5 })).toBe(false)
+  expect(region.canStep({ x: 7, z: 5 }, { x: 7, z: 4 })).toBe(false)
+  expect(region.canStep({ x: 6, z: 4 }, { x: 7, z: 5 })).toBe(false) // nor aslant
+  expect(region.canStep({ x: 7, z: 4 }, { x: 8, z: 4 })).toBe(true) // along it
+  expect(region.canStep({ x: 1, z: 4 }, { x: 1, z: 5 })).toBe(true) // past its end
+})
+
+test('only a tile whose middle is on a fence cannot be stood on, and boulders take more room than rails', () => {
+  expect(withFence([[2, 5.5], [12, 5.5]]).standingLevel({ x: 7, z: 5 })).toBeNull()
+  expect(withFence([[2, 5.5], [12, 5.5]]).standingLevel({ x: 7, z: 4 })).toBe(0)
+  expect(withFence([[2, 5.1], [12, 5.1]]).standingLevel({ x: 7, z: 5 })).toBe(0) // 0.4 away
+  expect(withFence([[2, 5.1], [12, 5.1]], 'stones').standingLevel({ x: 7, z: 5 })).toBeNull()
+})
+
+test('what a fence blocks is told to a quarter of a tile', () => {
+  const boxes = withFence([[2, 3], [9, 8]]).objects.filter((o) => o.kind === 'fence').flatMap((o) => o.solid!)
+  expect(boxes.length).toBeGreaterThan(20)
+  for (const { x, z, w, d } of boxes) {
+    expect([w, d]).toEqual([0.25, 0.25])
+    expect([(x * 4) % 1, (z * 4) % 1]).toEqual([0, 0])
+  }
+})

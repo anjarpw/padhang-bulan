@@ -53,9 +53,11 @@ function fileOf(source: SourceFile | (() => object)): SourceFile {
 /** Trees may share this much of their combined width before one of them is too close. */
 const APART = 0.35
 
-/** A tree seeded at a point. It blocks only the tile it stands in, so Bagus can walk under its branches. */
+/** A tree seeded at a point. Only its trunk blocks, half a tile across, so Bagus can walk under its branches. */
 function treeAt(x: number, z: number, kind: string, size: number): MapObject {
+  const edge = (v: number) => Math.round((v - 0.25) * 4) / 4
   return {
+    solid: [{ x: edge(x), z: edge(z), w: 0.5, d: 0.5 }],
     id: `Pohon ${x},${z}`, kind: 'tree', model: `${kind}_${size}x${size}`, x: Math.floor(x), z: Math.floor(z), w: 1, d: 1,
     height: size * 1.15, walkable: false, at: { x, z },
   }
