@@ -30,7 +30,7 @@ function pixelsOf(png: Buffer) {
   return { pixels, width }
 }
 
-const PEOPLE = ['bagus.glb', 'ajeng.glb', 'darto.glb', 'gembul.glb'] // a face may be painted
+const PEOPLE = ['bagus.glb', 'ajeng.glb', 'darto.glb', 'dodo.glb', 'gembul.glb'] // a face may be painted
 const THE_TREES = ['leaf', 'sprig', 'bark'] // what the rest is modelled on
 
 /** Every picture on the village's models and houses, by the name of its material. */

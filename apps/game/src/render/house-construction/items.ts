@@ -1,12 +1,18 @@
 /** Add-ons a house plan can list in `items`. Each one is built at the origin facing south (+z), then turned and placed. */
 import * as THREE from 'three'
 import type { HousePlan } from './plan'
-import { board, DARK, FLOOR, LEAF, parts, PLASTER, POT, RATTAN, RED, round, SIGN, STONE, vary, WOOD } from './pieces'
+import { ROOFINGS } from './roofs'
+import { board, BOARD, DARK, FLOOR, GLASS, GREY, LEAF, parts, PLASTER, POT, RATTAN, RED, ROOF_TRIM, round, SIGN, STONE, vary, WOOD } from './pieces'
+
+type Options = { size?: number; look?: string }
+const AWNING = ROOFINGS.metal.material // as the roof: it turns see-through when Bagus is under it
+const AWNING_RED = ROOFINGS.metal.tiles[0][0]
 
 const TURN: Record<string, number> = { S: 0, SE: 1, E: 2, NE: 3, N: 4, NW: 5, W: 6, SW: 7 }
 
-/** A double door with carved panels, 2 tiles wide. It stands against the wall behind it. */
-function doubleDoor() {
+/** A double door with carved panels, 2 tiles wide. It stands against the wall behind it. Its `look` may be `glass`. */
+function doubleDoor({ look }: Options) {
+  if (look === 'glass') return glassDoor()
   board(DARK, [1.72, 1.86, 0.06], [0, FLOOR + 0.93, 0.02], { tint: 0.55 })
   for (const s of [-1, 1]) {
     board(DARK, [0.14, 1.95, 0.2], [s * 0.82, FLOOR + 0.97, 0.06], { tint: 1.1 })
@@ -72,7 +78,82 @@ function flag() {
   board(PLASTER, [0.9, 0.3, 0.03], [0.48, 2.55, 0], { tint: 1, scale: 0.05 })
 }
 
-export const ITEMS: Record<string, (options: { size?: number }) => void> = { 'double-door': doubleDoor, step, chair, table, pot, bench, sign, flag }
+/** The way into a shop: two glass leaves in white frames, between red curtains. */
+function glassDoor() {
+  board(GLASS, [1.3, 1.5, 0.05], [0, FLOOR + 0.76, 0.06], { tint: 1 })
+  for (const x of [-0.66, 0, 0.66]) board(PLASTER, [x ? 0.07 : 0.1, 1.56, 0.1], [x, FLOOR + 0.78, 0.08], { tint: 1 })
+  for (const y of [0.05, 0.62, 1.53]) board(PLASTER, [1.38, 0.07, 0.1], [0, FLOOR + y, 0.08], { tint: 1 })
+  for (const s of [-1, 1]) {
+    board(RED, [0.03, 0.3, 0.05], [s * 0.11, FLOOR + 0.84, 0.15], { tint: 1 }) // handles
+    for (const n of [0, 1]) board(RED, [0.065, 1.5, 0.05 + n * 0.03], [s * (0.57 - n * 0.065), FLOOR + 0.78, 0.07], { tint: 1 - n * 0.14 })
+    board(PLASTER, [0.14, 1.66, 0.16], [s * 0.77, FLOOR + 0.83, 0.07], { tint: 1 })
+  }
+  board(PLASTER, [1.68, 0.12, 0.16], [0, FLOOR + 1.64, 0.07], { tint: 1 })
+}
+
+/** A red roller shutter in a white frame, `size` wide. It stands against the wall behind it. */
+function shutter({ size = 1.6 }: Options) {
+  const [wide, high] = [size - 0.22, 1.58]
+  const slats = 13
+  for (let i = 0; i < slats; i++) board(RED, [wide, high / slats - 0.022, 0.06], [0, FLOOR + ((i + 0.5) * high) / slats, 0.08], { tint: 0.82, turnX: 0.2 })
+  board(RED, [wide, high, 0.03], [0, FLOOR + high / 2, 0.055], { tint: 0.42 })
+  board(PLASTER, [0.3, 0.035, 0.04], [0, FLOOR + 0.12, 0.13], { tint: 0.8 }) // its handle
+  for (const s of [-1, 1]) board(PLASTER, [0.14, high + 0.08, 0.16], [s * (size / 2 - 0.03), FLOOR + high / 2 + 0.04, 0.07], { tint: 1 })
+  board(PLASTER, [size + 0.08, 0.12, 0.16], [0, FLOOR + high + 0.06, 0.07], { tint: 1 })
+}
+
+/** A red awning on white struts along a shop front, `size` wide, with a string of red and white flags below its edge. */
+function canopy({ size = 4 }: Options) {
+  const [top, low, out] = [2.3, 2.02, 0.92]
+  const tilt = Math.atan2(top - low, out)
+  const ribs = Math.round(size / 0.25)
+  const along = (i: number) => -size / 2 + ((i + 0.5) * size) / ribs
+  board(AWNING, [size, 0.04, Math.hypot(out, top - low)], [0, (top + low) / 2, out / 2], { turnX: tilt, tint: AWNING_RED })
+  for (let i = 0; i < ribs; i++) board(AWNING, [0.07, 0.05, Math.hypot(out, top - low)], [along(i), (top + low) / 2 + 0.03, out / 2], { turnX: tilt, tint: AWNING_RED.map((c) => c * 1.2) })
+  board(ROOF_TRIM, [size + 0.06, 0.12, 0.05], [0, low - 0.01, out + 0.01], { tint: 1 })
+  for (const s of [-1, 1]) board(ROOF_TRIM, [0.05, 0.12, Math.hypot(out, top - low)], [s * (size / 2 + 0.01), (top + low) / 2, out / 2], { turnX: tilt, tint: 1 })
+  const flags = Math.round(size / 0.2)
+  for (let i = 0; i < flags; i++) {
+    const wide = size / flags
+    const g = new THREE.BufferGeometry().setFromPoints([[-0.45, 0], [0, -0.17], [0.45, 0], [0.45, 0], [0, -0.17], [-0.45, 0]].map(([x, y]) => new THREE.Vector3(x * wide, y, 0)))
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(0), 2))
+    round(i % 2 ? PLASTER : RED, g, [-size / 2 + (i + 0.5) * wide, low - 0.06, out + 0.01], 1)
+  }
+}
+
+/** A grey stretch of wall, `size` wide, with the name of the Kopdes on it. */
+function panel({ size = 2 }: Options) {
+  const high = 2.36
+  board(GREY, [size, high, 0.08], [0, FLOOR + high / 2, 0.06], { tint: 1 })
+  const wide = Math.min(size - 0.2, 1.8)
+  round(BOARD, new THREE.BoxGeometry(wide, wide / 2, 0.07), [0, FLOOR + 1.45, 0.13], 1)
+}
+
+/** Three sacks of rice, one on top. */
+function sacks() {
+  const sack = (x: number, y: number, turn: number) => {
+    round(PLASTER, new THREE.SphereGeometry(1, 14, 10).scale(0.27, 0.13, 0.19).rotateY(turn), [x, FLOOR + y, 0], 0.93)
+    round(RED, new THREE.SphereGeometry(1, 14, 10).scale(0.1, 0.136, 0.15).rotateY(turn), [x, FLOOR + y, 0], 1)
+  }
+  sack(-0.24, 0.12, 0.1)
+  sack(0.27, 0.12, -0.12)
+  sack(0.02, 0.34, 0.05)
+}
+
+/** Two crates of the harvest: chilli and greens. */
+function crates() {
+  for (const [s, material, tint] of [[-1, RED, 1], [1, LEAF, 1.15]] as const) {
+    const x = s * 0.27
+    board(WOOD, [0.46, 0.04, 0.4], [x, FLOOR + 0.1, 0])
+    for (const d of [-1, 1]) {
+      for (const y of [0.13, 0.25]) board(WOOD, [0.48, 0.09, 0.03], [x, FLOOR + y, d * 0.2])
+      for (const y of [0.13, 0.25]) board(WOOD, [0.03, 0.09, 0.4], [x + d * 0.23, FLOOR + y, 0])
+    }
+    for (let i = 0; i < 12; i++) round(material, new THREE.SphereGeometry(0.075, 8, 6).scale(1.15, 0.8, 1), [x - 0.15 + (i % 4) * 0.1, FLOOR + 0.28 + (i % 3) * 0.015, -0.12 + Math.floor(i / 4) * 0.12], tint * vary(0.12))
+  }
+}
+
+export const ITEMS: Record<string, (options: Options) => void> = { 'double-door': doubleDoor, step, chair, table, pot, bench, sign, flag, shutter, canopy, panel, sacks, crates }
 
 /** Builds one item and puts it at `x, z`, looking the way `facing` says. */
 export function addItem({ item, facing, at: _, ...options }: HousePlan['items'][number], x: number, z: number) {

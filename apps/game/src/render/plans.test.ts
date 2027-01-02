@@ -4,7 +4,7 @@ import { loadModel } from './assets'
 import { buildHouse, type HousePlan } from './house-construction'
 
 const TYPES = ['pyramid', 'joglo', 'prism-n', 'prism-e', 'prism-s', 'prism-w', 'prism-center', 'side-n', 'side-e', 'side-s', 'side-w']
-const ITEMS = ['double-door', 'step', 'chair', 'table', 'pot', 'bench', 'sign', 'flag']
+const ITEMS = ['double-door', 'step', 'chair', 'table', 'pot', 'bench', 'sign', 'flag', 'shutter', 'canopy', 'panel', 'sacks', 'crates']
 const FACINGS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const tiles = ([x1, z1, x2, z2]: number[]) => {
   const found: string[] = []
@@ -22,9 +22,9 @@ const materialsOf = (name: string) => meshesOf(name).map((m) => m.material as TH
 const meshOf = (name: string, material: string) => meshesOf(name).find((m) => (m.material as THREE.Material).name === material)!
 
 // the material in the file for each choice a plan can make
-const WALLS: Record<string, string> = { woodwall: 'wood', brickwall: 'wall-brick', stonewall: 'wall-stone', plasterwall: 'wall-plaster' }
+const WALLS: Record<string, string> = { woodwall: 'wood', brickwall: 'wall-brick', stonewall: 'wall-stone', plasterwall: 'wall-plaster', shopwall: 'wall-plaster' }
 const FLOORS: Record<string, string> = { stones: 'stone', wood: 'floor-wood', tiles: 'floor-tiles' }
-const ROOFS: Record<string, string> = { terracotta: 'roof', mossy: 'roof-mossy', dark: 'roof-dark', 'glazed-red': 'roof-glazed', old: 'roof-old', patched: 'roof-patched' }
+const ROOFS: Record<string, string> = { terracotta: 'roof', mossy: 'roof-mossy', dark: 'roof-dark', 'glazed-red': 'roof-glazed', old: 'roof-old', patched: 'roof-patched', metal: 'roof-metal' }
 
 /** The material of a plan's floor: tiles come in kinds of their own. */
 const floorOf = (plan: any) => (plan.floor === 'tiles' ? `floor-tiles-${plan.floorProps.textureType}` : FLOORS[plan.floor])

@@ -1,13 +1,13 @@
 /** The roofs: how their tiles look, the tiles and ridges themselves, and the shapes they are laid in. */
 import * as THREE from 'three'
 import { shiftOf, type At, type HousePlan } from './plan'
-import { board, EAVE, mat, parts, random, ROOF, round, TOP_OF_WALL, vary, WOOD } from './pieces'
+import { board, EAVE, mat, parts, PLASTER, random, ROOF, ROOF_TRIM, round, TOP_OF_WALL, vary, WOOD } from './pieces'
 
 type Roof = HousePlan['roofs'][number]
 type Point = THREE.Vector3
 type Side = 'n' | 'e' | 's' | 'w'
 /** How one run of overlapping tiles is laid. */
-type Course = { lift: number; rest: number; thick: number; shift: number; colors: Palette; spots?: Palette }
+type Course = { lift: number; rest: number; thick: number; shift: number; colors: Palette; spots?: Palette; long?: number }
 
 const EAVE_Y = TOP_OF_WALL // every roof meets its area's edge at this height, so neighbours join up
 const OVER = 0.35
@@ -18,11 +18,12 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 // The looks a roof can have, by its `textureType`. Each tile takes one of the `tiles` colours, as often as its
 // share, then a shade of it up to `spread` lighter or darker. What lies below is in the `trim`, the ridges are in
 // the `cap`. A roof with `pans` shows flat tiles of those colours in the channels, between narrower barrels; one with
-// `spots` has lichen and moss on some tiles; an `even` one is newly laid, with its joints in line
+// `spots` has lichen and moss on some tiles; an `even` one is newly laid, with its joints in line; one of `sheet` is of
+// ribbed metal sheets from the eave to the ridge, edged in white
 type Palette = [number[], number][]
 const palette = (colors: [string, number][]): Palette => colors.map(([color, share]) => [new THREE.Color(color).toArray(), share])
-type Extras = { cap?: string; pans?: [string, number][]; spots?: [string, number][]; cover?: number; even?: boolean }
-const roofLook = (material: THREE.Material, tiles: [string, number][], trim: string, spread: number, { cap = trim, pans, spots, cover = 0.82, even = false }: Extras = {}) => ({
+type Extras = { cap?: string; pans?: [string, number][]; spots?: [string, number][]; cover?: number; even?: boolean; sheet?: boolean }
+const roofLook = (material: THREE.Material, tiles: [string, number][], trim: string, spread: number, { cap = trim, pans, spots, cover = 0.82, even = false, sheet = false }: Extras = {}) => ({
   material,
   tiles: palette(tiles),
   trim: new THREE.Color(trim).toArray(),
@@ -32,6 +33,7 @@ const roofLook = (material: THREE.Material, tiles: [string, number][], trim: str
   spread,
   cover,
   even,
+  sheet,
 })
 const TERRACOTTA: [string, number][] = [['#c4562a', 0.25], ['#a63a1f', 0.25], ['#8b4428', 0.2], ['#552a1c', 0.14], ['#e8cf98', 0.1], ['#dd7c30', 0.06]]
 export const ROOFINGS: Record<string, ReturnType<typeof roofLook>> = {
@@ -46,6 +48,7 @@ export const ROOFINGS: Record<string, ReturnType<typeof roofLook>> = {
   // much repaired, with whatever tiles were to hand
   patched: roofLook(mat('roof-patched', 0xffffff), [['#c4562a', 0.18], ['#a63a1f', 0.14], ['#e8cf98', 0.1], ['#80746a', 0.18], ['#564536', 0.14], ['#94805f', 0.12], ['#8e2d22', 0.14]], '#5a3c2c', 0.02,
     { cap: '#a8906c' }),
+  metal: roofLook(mat('roof-metal', 0xffffff, 0.5), [['#8f2335', 0.7], ['#852031', 0.3]], '#7a1d2d', 0.01, { even: true, sheet: true }),
 }
 let roofing = ROOFINGS.terracotta
 
@@ -67,6 +70,9 @@ function tileColor(pick: number, colors = roofing.tiles) {
 
 // barrel tiles: long and rounded, in channels that run straight down the slope
 const TILE = { wide: 0.29, long: 0.56, rise: 0.09 }
+// a ribbed metal sheet: flat, with a ridge down its middle
+const RIB = 0.25
+const RIBBED = [[0, 0], [0.3, 0], [0.42, 0.75], [0.58, 0.75], [0.7, 0], [1, 0]]
 const PROFILE = [[0, 0], [0.2, 0.75], [0.5, 1], [0.8, 0.75], [1, 0]] // across a tile: [how far, how high]
 
 /** Covers a sloping four-sided panel with columns of clay tiles that overlap downhill, cut off at its sloping sides. */
@@ -105,11 +111,11 @@ function tiles(a: Point, b: Point, c: Point, d: Point) {
    * A column of overlapping pieces `wide` across from `u`, shaped by `profile`, each with its lower end lifted by
    * `lift` and its upper end by `rest`. Its joints are `shift` of a piece lower than the next column's.
    */
-  const column = (u: number, wide: number, profile: number[][], { lift, rest, thick, shift, colors, spots }: Course) => {
+  const column = (u: number, wide: number, profile: number[][], { lift, rest, thick, shift, colors, spots, long = TILE.long }: Course) => {
     const [low, high] = span(u + wide / 2)
-    for (let k = Math.floor((low + shift * TILE.long) / TILE.long); k * TILE.long - shift * TILE.long < high - 0.02; k++) {
-      const from = k * TILE.long - shift * TILE.long
-      const [w0, w1] = [Math.max(low, from), Math.min(high, from + TILE.long * 1.2)]
+    for (let k = Math.floor((low + shift * long) / long); k * long - shift * long < high - 0.02; k++) {
+      const from = k * long - shift * long
+      const [w0, w1] = [Math.max(low, from), Math.min(high, from + long * 1.2)]
       if (w1 - w0 < 0.04) continue
       const raised = lift + (roofing.even ? 0 : random() * 0.012)
       const ends = [[w0, raised], [w1, rest]].flatMap(([w, height]) => profile.map(([t, bow]) => point(u + t * wide, w, height + bow * TILE.rise)))
@@ -130,6 +136,16 @@ function tiles(a: Point, b: Point, c: Point, d: Point) {
       const flat = new THREE.CircleGeometry(0.05 + random() * 0.025, 7).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), out))
       round(roofing.material, flat, [patch.x, patch.y, patch.z], tileColor(random(), spots))
     }
+  }
+
+  if (roofing.sheet) {
+    const ribs = Math.max(1, Math.round((right - left) / RIB))
+    const wide = (right - left) / ribs
+    for (let i = 0; i < ribs; i++) {
+      const [low, high] = span(left + (i + 0.5) * wide)
+      column(left + i * wide, wide, RIBBED, { lift: 0.02, rest: 0.02, thick: 0.03, shift: 0, colors: roofing.tiles, long: high - Math.min(0, low) + 0.1 })
+    }
+    return
   }
 
   const count = Math.max(1, Math.round((right - left) / TILE.wide))
@@ -157,8 +173,16 @@ function ridge(from: Point, to: Point, radius = 0.085) {
     round(roofing.material, g, [p.x, p.y + 0.07, p.z], roofing.cap.map((c) => c * shade))
   }
 }
+/** The sloping edge of a gable: ridge tiles, or a white board at the side of metal sheets. */
+function verge(from: Point, to: Point) {
+  if (!roofing.sheet) return ridge(from, to, 0.06)
+  const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize())
+  const m = from.clone().lerp(to, 0.5)
+  round(ROOF_TRIM, new THREE.BoxGeometry(0.07, from.distanceTo(to) + 0.06, 0.24).applyQuaternion(turn), [m.x, m.y, m.z], 1)
+}
 /** A pointed clay ornament that leans outward. */
 function finial(p: Point, lean: number, size = 1) {
+  if (roofing.sheet) return
   const g = new THREE.LatheGeometry([[0, 0], [0.1, 0], [0.13, 0.08], [0.07, 0.17], [0.1, 0.25], [0.04, 0.37], [0, 0.48]].map(([x, y]) => new THREE.Vector2(x * size, y * size)), 10)
   round(roofing.material, g.rotateZ(lean), [p.x, p.y + 0.06, p.z], trim(0.85))
 }
@@ -176,7 +200,7 @@ function panel(points: Point[]) {
   for (let i = 1; i + 1 < points.length; i++) corners.push(points[0], points[i], points[i + 1], points[0], points[i + 1], points[i])
   const g = new THREE.BufferGeometry().setFromPoints(corners)
   g.setAttribute('uv', new THREE.Float32BufferAttribute(corners.flatMap((p) => [(p.x + p.z) * 0.55, p.y * 0.55]), 2))
-  parts.add(WOOD, g, 0.8)
+  parts.add(roofing.sheet ? PLASTER : WOOD, g, roofing.sheet ? 1 : 0.8)
 }
 
 function roof({ type, area, pitch = 1, props }: Roof, roofs: Roof[], at: At) {
@@ -204,10 +228,10 @@ function roof({ type, area, pitch = 1, props }: Roof, roofs: Roof[], at: At) {
   const eaveBoard = (a: Point, b: Point) => {
     const length = a.distanceTo(b)
     const m = a.clone().lerp(b, 0.5)
-    board(EAVE, [length, 0.09, 0.05], [m.x, m.y - 0.05, m.z], { turnY: -Math.atan2(b.z - a.z, b.x - a.x), tint: 1 })
+    board(roofing.sheet ? ROOF_TRIM : EAVE, [length, roofing.sheet ? 0.26 : 0.09, 0.05], [m.x, m.y - (roofing.sheet ? 0.12 : 0.05), m.z], { turnY: -Math.atan2(b.z - a.z, b.x - a.x), tint: 1 })
   }
   // wooden ceiling, so the underside isn't see-through
-  board(EAVE, [R - L, 0.03, F - B], [mx, EAVE_Y - 0.02, mz], { tint: 0.6 })
+  board(roofing.sheet ? ROOF_TRIM : EAVE, [R - L, 0.03, F - B], [mx, EAVE_Y - (roofing.sheet ? 0.1 : 0.02), mz], { tint: roofing.sheet ? 0.9 : 0.6 })
 
   if (type === 'pyramid' || type === 'joglo') {
     const s = Math.min(R - L, F - B) / 2
@@ -279,7 +303,7 @@ function roof({ type, area, pitch = 1, props }: Roof, roofs: Roof[], at: At) {
         const across = dx ? [v(wx, EAVE_Y, B), v(wx, EAVE_Y, F)] : [v(L, EAVE_Y, wz), v(R, EAVE_Y, wz)]
         panel([...across, v(wx, peak - 0.03, wz)])
         finial(m, dx ? -dx * 0.25 : 0, 0.7)
-        for (const [x, z] of ends) ridge(corner(x, z, acrossX), m, 0.06)
+        for (const [x, z] of ends) verge(corner(x, z, acrossX), m)
       } else {
         const [a, c] = ends.map(([x, z]) => v(x, over[side] ? edge : EAVE_Y, z))
         eaveBoard(a, c)

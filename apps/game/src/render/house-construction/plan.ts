@@ -8,7 +8,7 @@ export type HousePlan = {
   walls: string
   rooms: number[][]
   roofs: { type: string; area: number[]; pitch?: number; props?: { textureType?: string; 'y-shift'?: number; 'y-scale'?: number } }[]
-  items: { item: string; at: number[]; facing: string; size?: number }[]
+  items: { item: string; at: number[]; facing: string; size?: number; look?: string }[]
 }
 
 /** Puts a place of the plan where it is in the model, whose middle is at 0, 0. */

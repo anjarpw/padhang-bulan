@@ -19,7 +19,7 @@ export function turned(x: number, level: number, z: number, degrees: number): nu
 export type Footprint = { w: number; d: number; solid: Rect[] }
 
 /** The items too big to walk through. */
-const BLOCKING = ['chair']
+const BLOCKING = ['chair', 'sacks', 'crates']
 
 /** The pier at the beach, a little above the sand so that its planks stay clear of it. */
 export const DERMAGA: Deck = { length: 15, width: 2, transform: turned(41.5, 1.25, 30, 0) }
@@ -45,7 +45,7 @@ const ground = (id: RegionId, water = false): MapConfig => ({
 
 type Plan = { foundation: number[]; rooms: number[][]; items: { item: string; at: number[] }[] }
 
-/** A house's footprint comes from its plan: the rooms and the chairs block. */
+/** A house's footprint comes from its plan: the rooms and the blocking items. */
 export function areaConfigs(plans: Record<string, Plan>) {
   const footprints: Record<string, Footprint> = {}
   for (const [model, { foundation: [w, d], rooms, items }] of Object.entries(plans)) {

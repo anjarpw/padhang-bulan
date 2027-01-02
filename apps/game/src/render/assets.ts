@@ -10,7 +10,7 @@ const PLANS: Record<string, HousePlan> = plans
 export const MODELED = [...Object.keys(plans), 'trees', 'fences']
 
 /** Everyone with a file in public/models. */
-const PEOPLE = ['bagus', 'ajeng', 'darto', 'penjaga']
+const PEOPLE = ['bagus', 'ajeng', 'darto', 'dodo', 'penjaga']
 const ANIMALS = Object.keys(HABITS)
 
 export type Model = { scene: THREE.Group; clips: THREE.AnimationClip[] }

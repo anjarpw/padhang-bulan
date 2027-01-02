@@ -91,6 +91,13 @@ const LETTERS: Record<string, string[]> = {
   D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
   E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
   S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  G: ['01110', '10001', '10000', '10111', '10001', '10001', '01110'],
+  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+  N: ['10001', '11001', '10101', '10101', '10011', '10001', '10001'],
+  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
 }
 /** A red board, edged in white, that says KOPDES. It is laid on a board 2.5 wide and 1 high. */
 export const signboard = picture(256, (u, v) => {
@@ -101,4 +108,20 @@ export const signboard = picture(256, (u, v) => {
   const name = 'KOPDES'[letter]
   if (name && at < 5 && row >= 0 && row < 7 && LETTERS[name][Math.floor(row)][at] === '1') return [0.98, 0.97, 0.94]
   return [0.79, 0.15, 0.17]
+})
+
+/** Whether a line of text covers a point: its top left corner is at `left`, `top`, and its pixels are `dot` wide. y runs up. */
+const written = (text: string, left: number, top: number, dot: number) => (x: number, y: number) => {
+  const [col, row] = [(x - left) / dot, (top - y) / dot]
+  const [letter, at] = [LETTERS[text[Math.floor(col / 6)]], Math.floor(col) % 6]
+  return Boolean(letter) && at < 5 && row >= 0 && row < 7 && letter[Math.floor(row)][at] === '1'
+}
+const [TITLE, VILLAGE] = [written('KOPDES', 0.68, 0.81, 0.033), written('PADHANG BULAN', 0.235, 0.33, 0.02)]
+/** The board on the big Kopdes: its name and the village's, with a full moon. It is laid on a board 2 wide and 1 high. */
+export const kopdesBoard = picture(512, (u, v) => {
+  const [x, y] = [u * 2, v]
+  if (x < 0.05 || x > 1.95 || y < 0.05 || y > 0.95) return [0.79, 0.15, 0.17]
+  if (y < 0.42) return VILLAGE(x, y) ? [0.98, 0.97, 0.94] : [0.79, 0.15, 0.17]
+  if (Math.hypot(x - 0.37, y - 0.69) < 0.19) return Math.hypot(x - 0.3, y - 0.74) < 0.04 || Math.hypot(x - 0.43, y - 0.63) < 0.055 ? [0.9, 0.66, 0.2] : [0.98, 0.79, 0.32]
+  return TITLE(x, y) ? [0.79, 0.15, 0.17] : [0.98, 0.97, 0.94]
 })

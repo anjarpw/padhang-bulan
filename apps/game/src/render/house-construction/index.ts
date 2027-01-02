@@ -5,14 +5,16 @@
  * A plan has these, all counted in tiles, with z = 0 at the back:
  *   foundation [width, depth], and `floor`: stones, wood or tiles; floorProps.textureType is white, gray, checker,
  *              terracotta or motif tiles
- *   rooms      [x1, z1, x2, z2] per room, both ends included, with `walls`: woodwall, brickwall, stonewall or plasterwall
+ *   rooms      [x1, z1, x2, z2] per room, both ends included, with `walls`: woodwall, brickwall, stonewall,
+ *              plasterwall or shopwall (white, with a red foot, and no timber or windows)
  *   roofs      { type, area: [x1, z1, x2, z2], pitch, props } where `pitch` (default 1) makes it steeper or flatter,
- *              and props.textureType is terracotta, mossy, dark, glazed-red, old or patched; props['y-shift'] raises
+ *              and props.textureType is terracotta, mossy, dark, glazed-red, old, patched
+ *              or metal (long ribbed sheets with a white edge); props['y-shift'] raises
  *              (or lowers) a roof and props['y-scale'] stretches its height, so that neighbours fit. Walls and columns
  *              reach up to it
  *   items      { item, at: [x, z], facing } add-ons such as doors and chairs, see items.ts. `at` is a point measured
  *              in tiles from the back left corner, so [0.5, 0.5] is the middle of the first tile. facing is N, NE, E,
- *              SE, S, SW, W or NW. A plan with a double-door gets no automatic doors.
+ *              SE, S, SW, W or NW. `size` is how wide a shutter, canopy or panel is. A plan with a double-door gets no automatic doors.
  * Roof types: pyramid, joglo, prism-n/e/s/w (ridged, gable end facing that way), prism-center (joins the prisms that
  * touch it: L, T or +), side-n/e/s/w (one slope, low on that side).
  */
@@ -22,7 +24,7 @@ import { addItem } from './items'
 import { parts, start } from './pieces'
 import type { At, HousePlan } from './plan'
 import { fitted } from './roofs'
-import { brick, clay, plain, type Picture, signboard, stone, TILES, wood } from './textures'
+import { brick, clay, plain, kopdesBoard, type Picture, signboard, stone, TILES, wood } from './textures'
 import { columns, MASONRY, walls } from './walls'
 
 export type { HousePlan } from './plan'
@@ -33,7 +35,8 @@ const FLOORS = ['stones', 'wood', 'tiles']
 const PICTURES: Record<string, Picture> = {
   wood, darkwood: wood, roofwood: wood, stone, 'floor-wood': wood, 'wall-brick': brick,
   ...Object.fromEntries(Object.entries(TILES).map(([kind, tile]) => [`floor-tiles-${kind}`, tile])),
-  'wall-stone': stone, 'wall-plaster': plain, 'kopdes-red': plain, 'kopdes-sign': signboard,
+  'wall-stone': stone, 'wall-plaster': plain, 'kopdes-red': plain, 'kopdes-sign': signboard, 'kopdes-board': kopdesBoard,
+  'kopdes-grey': plain, glass: plain, 'roof-trim': plain, 'roof-metal': plain,
   roof: clay, 'roof-mossy': clay, 'roof-dark': clay, 'roof-glazed': clay, 'roof-old': clay, 'roof-patched': clay,
 }
 

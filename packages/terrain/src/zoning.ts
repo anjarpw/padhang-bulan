@@ -22,7 +22,7 @@ export type Strewn = {
   tall?: [number, number]
 }
 /** Clumps of tall grass and of alang-alang in drifts, with tall bushes among them. */
-export type Thicket = { item: 'thicket'; places: [number, number]; /** of the drifts, mostly alang-alang */ alang: number; /** the chance of a bush in a tile */ bushes: number }
+export type Thicket = { item: 'thicket'; places: [number, number]; /** of the drifts, mostly alang-alang */ alang: number; /** of the clumps of alang-alang that would fill them, how many stand */ plumes: number; /** the chance of a bush in a tile */ bushes: number }
 /** Flat stones in rows along a road. */
 export type Paving = { item: 'paving' }
 export type Growth = Strewn | Thicket | Paving
@@ -40,7 +40,7 @@ export type Look = {
 
 const garden: Look = {
   color: '#567a30',
-  grows: [{ item: 'thicket', places: [3, 2], alang: 0.5, bushes: 0.2 }],
+  grows: [{ item: 'thicket', places: [3, 2], alang: 0.5, plumes: 0.6, bushes: 0.12 }],
 }
 
 export const ZONING: Record<string, Look> = {

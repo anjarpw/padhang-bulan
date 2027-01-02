@@ -6,6 +6,7 @@ Put `.glb` files here, named after the object they replace:
 |---|---|---|
 | `bagus.glb` | Bagus, about 1.2 tall, in a blangkon and a surjan, with animations `Idle` and `Walk`. His head is `tools/heads/bagus.glb`. He blinks with the joint `Eyes`, and a talk shows either the joint `Smile` or `Talk` | 1x1 |
 | `darto.glb` | Pak Darto, the fisherman, built like Bagus by `npm run make:darto`. His head is `tools/heads/darto.glb`. He blinks with the joint `Lids`, and a talk shows either the joint `Smile` or `Talk`, the open mouth | 1x1 |
+| `dodo.glb` | Dodo, made after Bagus by `npm run make:dodo`, in a T-shirt and shorts. His head is `tools/heads/dodo.glb`, Bagus's face with his hair uncovered. He is not in the village yet | 1x1 |
 | `ajeng.glb` | Ajeng, made by `npm run make:ajeng`. Her body is built in that script, and her painted head is `tools/heads/ajeng.glb`, put on by `tools/painted-head.mjs`. It has the shape keys `Talk` and `Blink` | 1x1 |
 | `gembul.glb` | A chubby man in a batik shirt, made by `npm run make:gembul` in the same way, with the head `tools/heads/gembul.glb`. He is not in the village yet: to add him, put him in `PEOPLE` in `src/render/assets.ts` and among the `people` of `desa.ts` | 1x1 |
 | `tree.glb` | Tree, about 2.5 tall | 1x1 |
@@ -42,7 +43,8 @@ Note where each downloaded model came from and its license here:
 
 Houses have no files: the game builds each one as it loads, from its plan in `src/world/plans.json` and the floors,
 walls, roofs and items in `src/render/house-construction`. A change to a plan needs only a reload. What a plan holds is
-written at the top of `house-construction/index.ts`.
+written at the top of `house-construction/index.ts`. `house-kopdes-besar` is the
+village cooperative, 12x8 tiles.
 
 A MapConfig still names a house as `models/<plan>.glb`; only the name of the plan is read from it. A house with `to` is
 entered behind its double door, which must face south. To put a new plan in the village, add its name to `MODELS` in

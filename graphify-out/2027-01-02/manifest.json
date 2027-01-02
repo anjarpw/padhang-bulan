@@ -72,15 +72,15 @@
     "semantic_hash": ""
   },
   "apps/game/src/render/Character.ts": {
-    "mtime": 1798711975.3045533,
-    "seen": 1798712949.820656,
-    "ast_hash": "56727368b0d2c0e24c3a2d67377589a8",
+    "mtime": 1798891217.2159488,
+    "seen": 1798891382.0581005,
+    "ast_hash": "ee809833251a79ee9c32d45dbaed982f",
     "semantic_hash": ""
   },
   "apps/game/src/render/WorldView.ts": {
-    "mtime": 1798889697.7076342,
-    "seen": 1798891033.8165636,
-    "ast_hash": "146c34bca98a25968d58aae4f375fcfe",
+    "mtime": 1798891217.2159488,
+    "seen": 1798891382.058126,
+    "ast_hash": "495daf4cbe151a0445332640de9306bd",
     "semantic_hash": ""
   },
   "apps/game/src/render/assets.ts": {
@@ -96,15 +96,15 @@
     "semantic_hash": ""
   },
   "apps/game/src/render/camera.test.ts": {
-    "mtime": 1798889564.602439,
-    "seen": 1798891033.816583,
-    "ast_hash": "e2db35adae45c1f7526da20f42f881bf",
+    "mtime": 1798891171.1191876,
+    "seen": 1798891382.0581553,
+    "ast_hash": "bd5cb8ae52c6e313a125da6503aab179",
     "semantic_hash": ""
   },
   "apps/game/src/render/camera.ts": {
-    "mtime": 1798889697.6981697,
-    "seen": 1798891033.8165872,
-    "ast_hash": "360d07a3e884ec0ed4d897ed22ef378a",
+    "mtime": 1798891217.2159488,
+    "seen": 1798891382.0581622,
+    "ast_hash": "597e4b5e032485c759b7df157e0b6374",
     "semantic_hash": ""
   },
   "apps/game/src/render/mapConfig.ts": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "apps/game/src/world/map.test.ts": {
-    "mtime": 1798890302.3941166,
-    "seen": 1798891033.8168936,
-    "ast_hash": "2151369f440ae2a2613397e55e415465",
+    "mtime": 1798891279.3487027,
+    "seen": 1798891382.0585797,
+    "ast_hash": "e35b2e2459b5c0e581e49c355b3cc386",
     "semantic_hash": ""
   },
   "apps/game/src/world/map.ts": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "packages/terrain/src/scatter.ts": {
-    "mtime": 1798890881.2519257,
-    "seen": 1798891033.817251,
-    "ast_hash": "09deb9f74aa7b1c6e4411b831eaa0132",
+    "mtime": 1798891264.2575524,
+    "seen": 1798891382.0592318,
+    "ast_hash": "c1eb7f851f7b1249416274b66618fc2e",
     "semantic_hash": ""
   },
   "packages/terrain/src/terrain.ts": {

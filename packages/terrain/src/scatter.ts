@@ -193,14 +193,15 @@ function drift(x: number, z: number, share: number) {
 }
 
 /** The places of one tile of a garden: clumps of tall grass or of alang-alang, and here and there a tall bush. */
-function* thicket({ places: [across, down], alang: share, bushes }: Thicket, tx: number, tz: number, seed: number) {
+function* thicket({ places: [across, down], alang: share, plumes, bushes }: Thicket, tx: number, tz: number, seed: number) {
   const random = randomAt(tx + 1117 + seed, tz + 2237) // numbers of its own, so that what else grows stays put
   random()
   for (let n = 0; n < across * down; n++) {
     const [x, z, chance, pick, size, turn, shade] = [tx + ((n % across) + random()) / across, tz + (Math.floor(n / across) + random()) / down, random(), random(), random(), random(), random()]
     const { alang, thick } = drift(x, z, share)
     const kind: Kind = alang && pick < 0.75 ? 'alang' : 'tallgrass'
-    if (chance < thick) yield { kind, x, z, size: 0.7 + 0.85 * size, turn, shade, reach: 0.4 }
+    const thinned = kind === 'alang' && pick >= 0.75 * plumes // its place stays bare
+    if (chance < thick && !thinned) yield { kind, x, z, size: 0.7 + 0.85 * size, turn, shade, reach: 0.4 }
   }
   const [x, z, chance, pick, size, turn, shade, high] = [tx + random(), tz + random(), random(), random(), random(), random(), random(), random()]
   const kind: Kind = pick < 0.55 ? 'bush' : 'shrub'

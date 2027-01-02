@@ -431,11 +431,11 @@ const of = (items: { kind: string }[], ...kinds: string[]) => items.filter((i) =
 test('a garden is grown thick with tall grass and alang-alang, and with tall bushes', () => {
   const found = growing()
   expect(new Set(found.map((i) => i.kind))).toEqual(new Set(['tallgrass', 'alang', 'bush', 'shrub']))
-  expect(of(found, 'tallgrass', 'alang')).toBeGreaterThan(380) // many still, on a hundred tiles, but no more than it takes
-  expect(of(found, 'tallgrass', 'alang')).toBeLessThan(600)
-  expect(of(found, 'alang')).toBeGreaterThan(90)
-  expect(of(found, 'bush', 'shrub')).toBeGreaterThan(10)
-  expect(of(found, 'bush', 'shrub')).toBeLessThan(32)
+  expect(of(found, 'tallgrass', 'alang')).toBeGreaterThan(320) // many still, on a hundred tiles, but no more than it takes
+  expect(of(found, 'tallgrass', 'alang')).toBeLessThan(500)
+  expect(of(found, 'alang')).toBeGreaterThan(55)
+  expect(of(found, 'bush', 'shrub')).toBeGreaterThan(5)
+  expect(of(found, 'bush', 'shrub')).toBeLessThan(20)
   // taller than those among the grass by a fence
   const high = (items: ReturnType<typeof growing>) => items.filter((i) => i.kind === 'bush' || i.kind === 'shrub').map((i) => i.size * (0.2 + 1.2 * i.relief!))
   expect(Math.min(...high(found))).toBeGreaterThan(Math.max(...high(scatterDetail(fields, { x: 0, z: 0, w: 10, d: 10 }))))
@@ -455,6 +455,16 @@ test('a garden grows unevenly: alang-alang in drifts, thick and thin places, and
   expect(Math.max(...sizes) / Math.min(...sizes)).toBeGreaterThan(2)
   const key = (items: { x: number; z: number }[]) => items.map((i) => `${i.x},${i.z}`).sort()
   expect(key([0, 23].flatMap((z) => growing(long, { x: 30, z, w: 10, d: z ? 37 : 23 })))).toEqual(key(found))
+})
+
+test('of a garden, alang-alang and bushes are the sparser plants, among the tall grass', () => {
+  const long = { heightAt: () => 0, spec: { faces: [[[30, 0], [30, 60], [40, 60]], [[30, 0], [40, 60], [40, 0]]].map((points) => ({ points, kind: 6, steepness: 0, color: '#567a30', zones: ['garden'] })), clean: true } } as unknown as Ground
+  const found = growing(long, { x: 30, z: 0, w: 10, d: 60 }) // 600 tiles
+  expect(of(found, 'tallgrass')).toBeGreaterThan(1850)
+  expect(of(found, 'alang')).toBeGreaterThan(590) // three fifths of one to a tile and a bit
+  expect(of(found, 'alang')).toBeLessThan(730)
+  expect(of(found, 'bush', 'shrub')).toBeGreaterThan(45) // about one to eight tiles
+  expect(of(found, 'bush', 'shrub')).toBeLessThan(85)
 })
 
 test('nothing of a garden reaches over a road, and what is excluded does not grow', () => {

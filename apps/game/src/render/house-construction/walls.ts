@@ -1,10 +1,10 @@
 /** The walls around the rooms, with their doors and windows, and the columns of the open floor. */
 import * as THREE from 'three'
 import { inside, shiftOf, type At, type HousePlan } from './plan'
-import { board, BRICK, DARK, FLOOR, parts, PLASTER, STONE, TOP_OF_WALL, vary, WALL_STONE, WOOD, type Xyz } from './pieces'
+import { board, BRICK, DARK, FLOOR, parts, PLASTER, RED, STONE, TOP_OF_WALL, vary, WALL_STONE, WOOD, type Xyz } from './pieces'
 
 // the walls that are one face of masonry between the timbers; a wooden wall is made of planks instead
-export const MASONRY: Record<string, THREE.Material | null> = { woodwall: null, brickwall: BRICK, stonewall: WALL_STONE, plasterwall: PLASTER }
+export const MASONRY: Record<string, THREE.Material | null> = { woodwall: null, brickwall: BRICK, stonewall: WALL_STONE, plasterwall: PLASTER, shopwall: PLASTER }
 const EAVE_Y = TOP_OF_WALL
 
 /** One tile's length of wall, and the two tiles it separates. */
@@ -21,6 +21,11 @@ function shutters(x: number, z: number, out: number[], dy = 0, wide = 0.82) {
   for (const side of [-1, 1]) for (let i = 0; i < 4; i++) board(WOOD, [wide / 2 - 0.08, 0.2, 0.035], at((side * wide) / 4, 0.95 + i * 0.255, 0.1), { turnY, tint: vary(0.04) * 1.1 })
   parts.move(first, 0, dy, 0)
 }
+/** A plain white pillar with a red foot. */
+function pillar(x: number, z: number, up: number) {
+  board(PLASTER, [0.26, up - 0.1 - FLOOR, 0.26], [x, (up - 0.1 + FLOOR) / 2, z], { tint: 1 })
+  board(RED, [0.3, 0.16, 0.3], [x, FLOOR + 0.08, z], { tint: 1 })
+}
 function column(x: number, z: number, up: number) {
   board(STONE, [0.32, 0.16, 0.32], [x, FLOOR + 0.08, z], { tint: 0.95 })
   board(STONE, [0.25, 0.1, 0.25], [x, FLOOR + 0.2, z], { tint: 1.05 })
@@ -32,6 +37,7 @@ function column(x: number, z: number, up: number) {
 /** Walls go on the tile edges around each room. Touching rooms share them. */
 export function walls({ foundation: [w, d], walls: style, rooms, roofs, items = [] }: HousePlan, at: At) {
   const masonry = MASONRY[style]
+  const shop = style === 'shopwall'
   // a wall reaches up to the higher of the roofs over its two tiles: below a roof that isn't shifted it is the usual height
   const topOf = (e: Edge) => {
     const shifts = [e.a, e.b].flatMap((t) => roofs.filter((r) => inside(r.area, t[0], t[1])).map(shiftOf))
@@ -91,7 +97,7 @@ export function walls({ foundation: [w, d], walls: style, rooms, roofs, items = 
       const p = `${e.x + along[0] * t},${e.z + along[1] * t}`
       posts.set(p, Math.max(posts.get(p) ?? 0, topOf(e)))
     }
-    const top = topOf(e)
+    const top = topOf(e) - (shop ? 0.08 : 0) // a roof of sheets is thin: the wall ends just below it
     const high = top - FLOOR
     if (doors.has(key)) {
       board(DARK, [0.72, 1.7, 0.05], point(0.5, FLOOR + 0.85), { turnY, tint: 0.55 })
@@ -108,11 +114,11 @@ export function walls({ foundation: [w, d], walls: style, rooms, roofs, items = 
     }
     for (const [y, h] of [[FLOOR + 0.09, 0.18], [top - 0.09, 0.16]]) {
       if (y < 1 && (doors.has(key) || covered?.whole)) continue
-      board(DARK, [1, h, 0.15], point(0.5, y), { turnY })
+      board(shop ? (y < 1 ? RED : PLASTER) : DARK, [1, h, 0.15], point(0.5, y), { turnY, ...(shop && { tint: 1 }) })
     }
     // a window on every other outside stretch, and fewer in masonry, so that it shows
     const outward = [e.a, e.b].find((t) => roomAt(t[0], t[1]) < 0)
-    if (outward && !doors.has(key) && !covered && (e.x + e.z) % (masonry ? 3 : 2) === 1) {
+    if (outward && !shop && !doors.has(key) && !covered && (e.x + e.z) % (masonry ? 3 : 2) === 1) {
       const sign = outward === e.b ? 1 : -1
       const [x, , z] = point(0.5, 0)
       shutters(x, z, e.axis === 'x' ? [0, sign] : [sign, 0], -0.05, 0.62)
@@ -123,12 +129,14 @@ export function walls({ foundation: [w, d], walls: style, rooms, roofs, items = 
     const met = ways.get(p)!
     if (masonry && met.length === 2 && met[0] === met[1]) continue
     const [x, z] = p.split(',').map(Number)
-    board(DARK, [0.2, top - FLOOR, 0.2], at(x, (top + FLOOR) / 2, z))
+    const up = shop ? top - 0.12 : top // below the sheets of its roof, which are thin
+    board(shop ? PLASTER : DARK, [0.2, up - FLOOR, 0.2], at(x, (up + FLOOR) / 2, z), shop ? { tint: 1 } : {})
+    if (shop) board(RED, [0.22, 0.18, 0.22], at(x, FLOOR + 0.09, z), { tint: 1 })
   }
 }
 
 /** Columns along the outer edge of roofed open floor: at every corner, and every second tile between. */
-export function columns({ rooms, roofs }: HousePlan, at: At) {
+export function columns({ walls: style, rooms, roofs }: HousePlan, at: At) {
   const roofed = (x: number, z: number) => roofs.some((r) => inside(r.area, x, z))
   const room = (x: number, z: number) => rooms.some((r) => inside(r, x, z))
   const xs = roofs.flatMap((r) => [r.area[0], r.area[2] + 1])
@@ -143,7 +151,8 @@ export function columns({ rooms, roofs }: HousePlan, at: At) {
       const lean = [0, 1].map((axis) => Math.sign(around.filter((t) => roofed(t[0], t[1])).reduce((s, t) => s + t[axis] + 0.5 - [x, z][axis], 0)))
       const [px, , pz] = at(x + lean[0] * 0.15, 0, z + lean[1] * 0.15)
       const over = roofs.filter((r) => around.some((t) => inside(r.area, t[0], t[1])))
-      column(px, pz, EAVE_Y + Math.min(...over.map(shiftOf)))
+      const stand = style === 'shopwall' ? pillar : column
+      stand(px, pz, EAVE_Y + Math.min(...over.map(shiftOf)))
     }
   }
 }

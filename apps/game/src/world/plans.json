@@ -313,5 +313,38 @@
       { "item": "pot", "at": [1.4, 6.2], "facing": "S", "size": 1.05 },
       { "item": "pot", "at": [4.6, 6.2], "facing": "S", "size": 1.05 }
     ]
+  },
+  "house-kopdes-besar": {
+    "foundation": [12, 8],
+    "floor": "tiles",
+    "floorProps": { "textureType": "white" },
+    "walls": "shopwall",
+    "rooms": [
+      [0, 0, 9, 5],
+      [10, 0, 11, 3]
+    ],
+    "roofs": [
+      { "type": "prism-e", "area": [0, 0, 11, 5], "props": { "textureType": "metal", "y-shift": 0.5, "y-scale": 0.62 } }
+    ],
+    "items": [
+      { "item": "double-door", "at": [4, 6], "facing": "S", "look": "glass" },
+      { "item": "shutter", "at": [0.8, 6], "facing": "S", "size": 1.6 },
+      { "item": "shutter", "at": [2.4, 6], "facing": "S", "size": 1.6 },
+      { "item": "shutter", "at": [5.6, 6], "facing": "S", "size": 1.6 },
+      { "item": "shutter", "at": [7.2, 6], "facing": "S", "size": 1.6 },
+      { "item": "canopy", "at": [4, 6], "facing": "S", "size": 8 },
+      { "item": "panel", "at": [9, 6], "facing": "S", "size": 1.9 },
+      { "item": "shutter", "at": [11, 4], "facing": "S", "size": 1.8 },
+      { "item": "step", "at": [4, 8.2], "facing": "S" },
+      { "item": "crates", "at": [1.5, 6.55], "facing": "S" },
+      { "item": "sacks", "at": [6.5, 6.5], "facing": "S" },
+      { "item": "chair", "at": [8.4, 6.6], "facing": "S" },
+      { "item": "table", "at": [9, 6.55], "facing": "S" },
+      { "item": "chair", "at": [9.6, 6.6], "facing": "S" },
+      { "item": "flag", "at": [11.3, 7.6], "facing": "S" },
+      { "item": "pot", "at": [2.4, 8.2], "facing": "S", "size": 1.05 },
+      { "item": "pot", "at": [5.6, 8.2], "facing": "S", "size": 1.05 },
+      { "item": "pot", "at": [0.3, 8.2], "facing": "S", "size": 0.85 }
+    ]
   }
 }
