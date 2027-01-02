@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { polygonFrom, type Polygon } from './polygonGround'
 import type { Ground } from './ground'
 import { LEVEL_HEIGHT } from './terrain'
+import { layerOf } from './strata'
 import { buildGround } from './terrainMesh'
 import { faceColor } from './zones'
 
@@ -102,7 +103,7 @@ test('ground of a kind of the map\'s own is drawn in its colour', () => {
   expect([own.color, pond.color]).toEqual(['#c82814', undefined])
 })
 
-test('soil shows through on a bank, half as much as it is steep', () => {
+test('soil shows through on a bank, half as much as it is steep, and on a very steep one its layers', () => {
   const colour = (rise: number) => {
     const levels = [0, rise / LEVEL_HEIGHT, 0]
     const faces = [{ points: [[0, 0], [1, 0], [0, 1]], kind: 0, steepness: rise, bank: rise > 0, levels }]
@@ -110,7 +111,7 @@ test('soil shows through on a bank, half as much as it is steep', () => {
     const colors = buildGround(ground, { x: 0, z: 0, w: 1, d: 1 }).getAttribute('color')
     return new THREE.Color().fromBufferAttribute(colors as THREE.BufferAttribute, 0).getHexString()
   }
-  expect([0, 0.5, 2, 5].map((rise) => `#${colour(rise)}`)).toEqual([0, 0.5, 2, 2].map((rise) => faceColor(0, rise)))
+  expect([0, 0.5, 2, 5].map((rise) => `#${colour(rise)}`)).toEqual([faceColor(0, 0), faceColor(0, 0.5), layerOf(0), layerOf(0)])
 })
 
 test('a road is gravel that one can walk on', () => {

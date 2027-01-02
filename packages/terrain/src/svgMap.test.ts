@@ -1,7 +1,7 @@
 import { heightsFromContours, STEP, traceContours } from './contours'
 import type { Heights } from './heights'
 import { areaOf, box, capsule, contains } from './shapes'
-import { gridOf, pointsOfPath, readSvg, writeSvg, type VectorMap } from './svgMap'
+import { gridLayer, gridOf, pointsOfPath, readSvg, writeSvg, type VectorMap } from './svgMap'
 import { fill, paint, VOID, type Painting } from './vectorPaint'
 import { polygonOf } from './svgMesh'
 import { meshFromPaths } from './tin'
@@ -108,4 +108,26 @@ test('a bevel that cuts ground out is still one after writing and reading', () =
   const { map } = readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" data-w="20" data-d="20" data-margin="0"><g id="zoning"></g><g id="explorable"></g><g id="contour" data-base="0"><path data-bevel="valley" data-height="0" data-cut="true" data-bank="2" d="M2 2L8 2L8 8Z"/></g></svg>`)
   expect(map.contours.bevels![0].cut).toBe(true)
   expect(readSvg(writeSvg(map)).map.contours.bevels![0]).toMatchObject({ cut: true, bank: 2 })
+})
+
+test('guide lines are kept just as they were drawn, curves and all', () => {
+  const guides = [{ id: 'fence-1', d: 'M1 2L3 2C4 2 4 3 4 4Z' }, { id: 'fence-2', d: 'M5 5L9 5' }]
+  const plain: VectorMap = { frame, zones: new Map(), explorable: [], contours: traceContours(bumpy) }
+  const svg = writeSvg({ ...plain, guides })
+  expect(svg).toContain('<path id="fence-1" d="M1 2L3 2C4 2 4 3 4 4Z"/>')
+  expect(readSvg(svg).map.guides).toEqual(guides)
+  expect(readSvg(writeSvg(plain)).map.guides).toBeUndefined()
+})
+
+test('every cell of the grid is marked with its own coordinate, in small writing', () => {
+  const grid = gridLayer(frame) // 30 tiles each way: three columns and three rows
+  const small = /<g font-size="1.2"[^>]*>([\s\S]*?)<\/g>/.exec(grid)![1]
+  const marks = [...small.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)">([A-Z]+\d+)<\/text>/g)]
+  expect(marks.map((m) => m[3]).sort()).toEqual(['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'])
+  // in the north-west corner of its cell, which starts 5 tiles outside the walkable box
+  const [, x, y] = marks.find((m) => m[3] === 'B3')!.map(Number)
+  expect(x - 5).toBeGreaterThan(0)
+  expect(x - 5).toBeLessThan(1)
+  expect(y - 15).toBeGreaterThan(0)
+  expect(y - 15).toBeLessThan(2)
 })

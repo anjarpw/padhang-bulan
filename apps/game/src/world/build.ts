@@ -1,10 +1,12 @@
 /** Turns a MapConfig and its images into the ground and the objects of an area. */
 import type { Deck, MapConfig, ObjectDescription, SourceFile } from '../render/mapConfig'
 import { crossings } from './drawn'
-import { TREES, type Footprint } from './areas'
+import { SPECIES, TREES, type Footprint } from './areas'
 import { fenceObjects } from './fence'
 import type { Image } from '@padhang/terrain/gif'
 import type { Rect } from '@padhang/terrain/grid'
+import { excludables, type Exclusion } from '@padhang/terrain/ground'
+import { on } from '@padhang/terrain/scatter'
 import { dots, groundFrom, scattered } from '@padhang/terrain/groundMap'
 import { polygonFrom, type Polygon } from '@padhang/terrain/polygonGround'
 import { middlesOf } from './pasture'
@@ -52,31 +54,49 @@ function fileOf(source: SourceFile | (() => object)): SourceFile {
 const APART = 0.35
 
 /** A tree seeded at a point. It blocks only the tile it stands in, so Bagus can walk under its branches. */
-function treeAt(x: number, z: number, size: number): MapObject {
+function treeAt(x: number, z: number, kind: string, size: number): MapObject {
   return {
-    id: `Pohon ${x},${z}`, kind: 'tree', model: `tree_${size}x${size}`, x: Math.floor(x), z: Math.floor(z), w: 1, d: 1,
+    id: `Pohon ${x},${z}`, kind: 'tree', model: `${kind}_${size}x${size}`, x: Math.floor(x), z: Math.floor(z), w: 1, d: 1,
     height: size * 1.15, walkable: false, at: { x, z },
   }
+}
+
+/** The trees a source names, by kind. A kind named alone, such as palm, stands for all its sizes. */
+function kindsOf(source: SourceFile): [string, number[]][] {
+  const found = new Map<string, number[]>()
+  for (const name of source.nodes ?? []) {
+    const [kind, tiles] = name.split('_')
+    const made = SPECIES[kind]
+    const sizes = tiles ? [Number(tiles.split('x')[0])] : made
+    if (!made || !sizes.every((n) => made.includes(n))) {
+      throw new Error(`"${name}" is not a kind of tree: use ${Object.keys(SPECIES).join(', ')}, alone or with a size as in palm_3x3`)
+    }
+    found.set(kind, [...(found.get(kind) ?? []), ...sizes])
+  }
+  return [...found]
 }
 
 /**
  * Seeds trees one by one. Each takes a size from its source, or a smaller one where there is less room.
  * A painted tree (`always`) grows however crowded it is; a random one with no room is left out.
  */
-function planter(houses: MapObject[]) {
+export function planter(houses: MapObject[]) {
   const grown: { x: number; z: number; size: number }[] = []
   const fits = (x: number, z: number, size: number) =>
     grown.every((t) => Math.hypot(t.x - x, t.z - z) >= (t.size + size) * APART) &&
     houses.every((h) => x + size / 2 <= h.x || x - size / 2 >= h.x + h.w || z + size / 2 <= h.z || z - size / 2 >= h.z + h.d)
   return (source: SourceFile, x: number, z: number, always: boolean): MapObject[] => {
-    const sizes = (source.nodes ?? []).map((n) => Number(n.split('x').pop()))
-    if (source.path !== TREES || sizes.length === 0) throw new Error(`Only trees from ${TREES} can be seeded, not ${source.path}`)
+    const kinds = kindsOf(source)
+    if (source.path !== TREES || kinds.length === 0) throw new Error(`Only trees from ${TREES} can be seeded, not ${source.path}`)
+    // which kind first, so that a kind made in many sizes is no more common than one made in one
+    const [kind, sizes] = kinds[kinds.length > 1 ? Math.floor(vary(z + 1, x + 7) * kinds.length) : 0]
+    const least = SPECIES[kind][0]
     const wanted = sizes[Math.floor(vary(x, z) * sizes.length)]
-    const smaller = [wanted, ...sizes.filter((n) => n < wanted).sort((a, b) => b - a), 3]
-    const size = smaller.find((n) => fits(x, z, n)) ?? (always ? 3 : null)
+    const smaller = [wanted, ...sizes.filter((n) => n < wanted).sort((a, b) => b - a), least]
+    const size = smaller.find((n) => fits(x, z, n)) ?? (always ? least : null)
     if (size === null) return []
     grown.push({ x, z, size })
-    return [treeAt(x, z, size)]
+    return [treeAt(x, z, kind, size)]
   }
 }
 
@@ -170,6 +190,20 @@ function stood(house: MapObject, height: (x: number, z: number) => number, { w, 
   return { ...house, level, ...(depth > SLAB && { plinth: { w, d, depth: depth + 0.1 } }) }
 }
 
+/** The box of each deck's length and width, and what it lists as not to be in it. */
+export function exclusionsOf(decks: Deck[]): Exclusion[] {
+  return decks.flatMap(({ length, width, transform, excludes }) => {
+    const what = excludables(excludes ?? '')
+    if (!what.length) return []
+    const [[cos, , , x], , [sin, , , z]] = transform
+    const floor = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]): [number, number] => {
+      const [u, v] = [(i * length) / 2, (j * width) / 2]
+      return [x + u * cos - v * sin, z + u * sin + v * cos]
+    })
+    return [{ floor, what }]
+  })
+}
+
 /** A bridge or pier, where its transform puts it. `height` is the ground's, for ends that rest on it. */
 export function deckObject({ length, width, transform, onBanks, rise, ramp, bare }: Deck, height: (x: number, z: number) => number): MapObject {
   const [[cos, , , x], [, , , y], [sin, , , z]] = transform
@@ -242,7 +276,8 @@ export function* buildSteps(info: AreaInfo, config: MapConfig, images: Map<strin
     ...config.Objects.flatMap((o) => {
       if (o.types !== 'determined-single' || fileOf(o.source).path !== TREES) return []
       const [[, , , x], [, y], [, , , z]] = [o.transform[0], [0, o.transform[1][3]], o.transform[2]]
-      return plant(fileOf(o.source), x, z, true).map((t) => ({ ...t, level: y / LEVEL_HEIGHT }))
+      // it stands on the ground, unless its transform lifts it to a height
+      return plant(fileOf(o.source), x, z, true).map((t) => (y ? { ...t, level: y / LEVEL_HEIGHT } : t))
     }),
     ...config.Objects.flatMap((o) => (o.types === 'determined-many' ? dots(land, image(o.area)).flatMap((p) => plant(fileOf(o.source), p.x, p.z, true)) : [])),
     ...config.Objects.flatMap((o, n) => (o.types === 'random-many'
@@ -253,11 +288,24 @@ export function* buildSteps(info: AreaInfo, config: MapConfig, images: Map<strin
   // the village's bridges go where its drawing needs them
   const cut = made && config.bridge ? crossings(info.bounds, made.roadAt, (x, z) => made.waterDistanceAt(x, z) > 0).map(config.bridge) : []
   const decks = [...(config.decks ?? []), ...cut].map((d) => deckObject(d, ground.levelAt))
+  const excluded = exclusionsOf(config.decks ?? [])
   // the trees were painted for flat ground: none stays where the polygon now has a river
   const dry = made ? trees.filter((t) => made.waterDistanceAt(t.at!.x, t.at!.z) < 0) : trees
-  const clear = dry.filter((t) => !decks.some((d) => covers(d, t))) // nor through a bridge
+  // nor on a road, which may have been drawn over where trees were painted
+  const onRoad = (t: Rect) => !!made && Array.from({ length: t.w * t.d }, (_, i) => made.onRoad(t.x + (i % t.w) + 0.5, t.z + Math.floor(i / t.w) + 0.5)).some(Boolean)
+  /** Whether a tree covers any of a box that excludes trees. */
+  const shutOut = (t: Rect) => excluded.some(({ floor, what }) => what.includes('tree')
+    && Array.from({ length: t.w * t.d }, (_, i) => on(floor, t.x + (i % t.w) + 0.5, t.z + Math.floor(i / t.w) + 0.5, 0)).some(Boolean))
+  const clear = dry.filter((t) => !decks.some((d) => covers(d, t)) && !onRoad(t) && !shutOut(t)) // nor through a bridge
   yield 'fences'
-  const fences = config.Objects.flatMap((o) => (o.types === 'follow-path' ? fenceObjects(o.path, fileOf(o.source).nodes ?? [], ground.levelAt) : []))
+  /** The strokes of the path a fence follows: its own places, or a guide line of the map, which starts where the land does. */
+  const strokes = (o: { path: [number, number][] } | { pathRefOnMap: string }): [number, number][][] => {
+    if (!('pathRefOnMap' in o)) return [o.path]
+    const drawn = polygon?.guides?.[o.pathRefOnMap]
+    if (!drawn) throw new Error(`${config.name}'s map has no guide line ${o.pathRefOnMap}`)
+    return drawn.map((line) => line.map(([x, z]) => [land.x + x, land.z + z]))
+  }
+  const fences = config.Objects.flatMap((o) => (o.types === 'follow-path' ? strokes(o).flatMap((path) => fenceObjects(path, fileOf(o.source).nodes ?? [], ground.levelAt)) : []))
   const pastures = config.Objects.flatMap((o) => (o.types === 'pasture' ? [o] : []))
   const middles = pastures.flatMap((p) => middlesOf(p, ground.levelAt))
   const objects = [...houses, ...clear, ...fences, ...decks, ...middles]
@@ -266,10 +314,11 @@ export function* buildSteps(info: AreaInfo, config: MapConfig, images: Map<strin
     ...info,
     height: ground.levelAt,
     sand: ground.sandAt,
-    ...(made && { walkable: made.walkableAt, faces: made.faces, kerb: made.kerbAt, faceCuts: 1 }), // flat triangles, cut where they bend
+    ...(made && { walkable: made.walkableAt, faces: made.faces, kerb: made.kerbAt, road: made.onRoad, faceCuts: 1 }), // flat triangles, cut where they bend
     built: [...houses.map((h) => h.outline!.base), ...middles.map((m) => m.rim!)],
     pastures,
     trees: clear,
+    excluded,
     ...(ground.hasWater && {
       water: ground.waterDistanceAt,
       waterLevel: (x: number, z: number) => ground.waterLevelAt(x, z) ?? SEA_LEVEL,

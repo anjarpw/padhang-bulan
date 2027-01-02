@@ -47,38 +47,28 @@ function woodFence(long) {
   if (long) for (const y of [0.24, 0.53, 0.82]) rail(long, y)
 }
 
-// shades of the bamboo's own colour, for the cord and the post, so that a piece is all one material
-const CORD = [0.1, 0.09, 0.09]
+// a shade of the bamboo's own colour, for the cord, so that a piece is all one material
+const CORD = [0.35, 0.28, 0.22]
 // the hedge's posts: its own leaves' colour, much darker
 const POST_GREEN = [0.3, 0.3, 0.3]
-const POST = [0.42, 0.34, 0.3]
 
-/** A culm from the ground up, with the rings where it grew in lengths. */
-function culm(x, z, high, radius) {
-  const tint = vary(0.05)
-  round(BAMBOO, new THREE.CylinderGeometry(radius * 0.92, radius, high + DEEP, 6), [x, (high - DEEP) / 2, z], tint)
-  round(BAMBOO, new THREE.CylinderGeometry(radius * 1.18, radius * 1.18, 0.022, 6, 1, true), [x, 0.3 + pieces.random() * 0.4, z], tint * 0.6)
+/** A culm from the ground up, with the ring where it grew in two lengths. */
+function culm(x, high) {
+  const tint = 0.96 + pieces.random() * 0.12
+  round(BAMBOO, new THREE.CylinderGeometry(0.043, 0.048, high + DEEP, 6, 1, true), [x, (high - DEEP) / 2, 0], tint)
+  round(BAMBOO, new THREE.CircleGeometry(0.043, 6).rotateX(-Math.PI / 2), [x, high, 0], tint * 1.1)
+  round(BAMBOO, new THREE.CylinderGeometry(0.052, 0.052, 0.018, 6, 1, true), [x, high * (0.3 + pieces.random() * 0.45), 0], tint * 0.7)
 }
 
-const RAILS = [0.2, 0.48, 0.76]
+const CANES = 6 // to a unit of length, with a gap between each two
+const TIES = [0.24, 0.7]
 
-/** Thin culms standing apart, on either side of three rails they are tied to, and a stout post: 0.21 thick. */
+/** Canes side by side with gaps between, held by two thin cords: a rolled bamboo screen, opened out. */
 function bambooFence(long) {
-  for (let i = 0; i < Math.max(1, long); i++) {
-    const x = i - long / 2
-    round(BAMBOO, new THREE.CylinderGeometry(0.065, 0.075, 1.1 + DEEP, 8), [x, (1.1 - DEEP) / 2, 0], POST)
-    round(BAMBOO, new THREE.CylinderGeometry(0.082, 0.082, 0.07, 8), [x, 0.82, 0], CORD)
-  }
-  if (!long) return
-  for (const y of RAILS) round(BAMBOO, new THREE.CylinderGeometry(0.035, 0.035, long, 6, 1, true).rotateZ(Math.PI / 2), [0, y, 0], vary(0.1) * 0.95)
-  const count = long * 3
-  for (let i = 0; i < count; i++) {
-    const x = -long / 2 + ((i + 0.5) * long) / count
-    const z = i % 2 ? -0.07 : 0.07
-    culm(x, z, 0.9 + pieces.random() * 0.1, 0.045)
-    // the cord goes round the culm and the rail behind it
-    for (const y of RAILS) round(BAMBOO, new THREE.BoxGeometry(0.085, 0.045, 0.1), [x, y, z / 2], CORD)
-  }
+  // the end of a path is one cane more
+  if (!long) return culm(0, 1)
+  for (let i = 0; i < long * CANES; i++) culm(-long / 2 + (i + 0.5) / CANES, 0.92 + pieces.random() * 0.08)
+  for (const y of TIES) for (const z of [-0.05, 0.05]) round(BAMBOO, new THREE.BoxGeometry(long, 0.022, 0.012), [0, y, z], CORD)
 }
 
 /** A loose leaf like those of the trees, lying on the hedge at `at` and lit like the face it grows from. */
@@ -134,13 +124,40 @@ function grassFence(long) {
   for (let i = 0; i < wide * 8; i++) leaf(new THREE.Vector3(spot(), HIGH + 0.01, (pieces.random() - 0.5) * thick), new THREE.Vector3(0, 1, 0))
 }
 
+const STONE = mat('stone', 0x938d82)
+
+/** A rounded, lumpy boulder, its foot in the ground: `r` across and `high` up from its middle. */
+function boulder(x, z, r, high) {
+  const g = new THREE.IcosahedronGeometry(1, 1)
+  const at = g.getAttribute('position')
+  const p = new THREE.Vector3()
+  const turn = pieces.random() * Math.PI * 2
+  for (let i = 0; i < at.count; i++) {
+    p.fromBufferAttribute(at, i)
+    // by where the corner is, so that it moves the same way for every face that meets there
+    p.multiplyScalar(0.8 + 0.2 * Math.abs(Math.sin(p.x * 12.9 + p.y * 7.8 + p.z * 3.7 + turn)))
+    at.setXYZ(i, p.x, p.y, p.z)
+  }
+  g.computeVertexNormals()
+  round(STONE, g.scale(r, high, r * 0.9).rotateY(turn / 8), [x, high * 0.45, z], 0.85 + pieces.random() * 0.3)
+}
+
+/** Boulders side by side, as fell down a slope: what keeps people in without a fence. */
+function stonesFence(long) {
+  if (!long) return boulder(0, 0, 0.3, 0.32)
+  for (let i = 0; i < long * 2; i++) {
+    boulder(-long / 2 + 0.25 + i * 0.5, (pieces.random() - 0.5) * 0.1, 0.34 + 0.08 * pieces.random(), 0.28 + 0.12 * pieces.random())
+    if (pieces.random() < 0.6) boulder(-long / 2 + 0.5 * i + 0.45 * pieces.random(), (pieces.random() < 0.5 ? -1 : 1) * 0.22, 0.14, 0.12)
+  }
+}
+
 const scene = new THREE.Object3D()
-for (const [kind, make] of [['wood', woodFence], ['bamboo', bambooFence], ['grass', grassFence]]) {
+for (const [kind, make] of [['wood', woodFence], ['bamboo', bambooFence], ['grass', grassFence], ['stones', stonesFence]]) {
   for (const long of [0, 1, 2]) {
     start(211 + long)
     make(long)
     scene.add(pieces.parts.build(`fence_${kind}_${long}`))
   }
 }
-await writeGlb(new URL('../public/models/fences.glb', import.meta.url), scene, { textures: { splitwood: wood, bamboo: wood, leaf: foliage, sprig: foliage } })
+await writeGlb(new URL('../public/models/fences.glb', import.meta.url), scene, { textures: { splitwood: wood, leaf: foliage, sprig: foliage } })
 console.log('public/models/fences.glb')

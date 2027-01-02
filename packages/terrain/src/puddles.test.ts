@@ -60,3 +60,26 @@ test('a puddle is flat, and no pebble sticks out of it, but they do where it is 
   expect(under(true)).toEqual([])
   expect(under(false).length).toBeGreaterThan(0)
 })
+
+test('no puddle lies in a box that excludes them', () => {
+  const all = puddlesIn(street(0), { x: 0, z: 0, w: 40, d: 40 })
+  const [x, z] = [all[0].x, all[0].z]
+  const floor = [[x - 0.5, z - 0.5], [x + 0.5, z - 0.5], [x + 0.5, z + 0.5], [x - 0.5, z + 0.5]]
+  const kept = (what: string[]) => {
+    const ground = street(0)
+    ground.spec.excluded = [{ floor: floor as [number, number][], what: what as never }]
+    return puddlesIn(ground, { x: 0, z: 0, w: 40, d: 40 }).filter((p) => inPuddle(p, x, z)).length
+  }
+  expect(kept(['grass'])).toBe(1)
+  expect(kept(['puddle'])).toBe(0)
+})
+
+test('most puddles are shallow enough to see through, and deep ones that mirror are few', () => {
+  const corners: [number, number][] = [[0, 0], [0, 100], [100, 100], [100, 0]]
+  const faces = [[0, 1, 2], [0, 2, 3]].map((t) => ({ kind: KINDS.indexOf('gravel'), steepness: 0, points: t.map((n) => corners[n]) }))
+  const found = puddlesIn({ heightAt: () => 0, spec: { faces, clean: true } } as unknown as Ground, { x: 0, z: 0, w: 100, d: 100 })
+  const share = (which: (soak: number) => boolean) => found.filter((p) => which(p.soak)).length / found.length
+  expect(share((soak) => soak < SOAKED)).toBeGreaterThan(0.7)
+  expect(share((soak) => soak >= 0.75)).toBeLessThan(0.1)
+  expect(share((soak) => soak >= 0.75)).toBeGreaterThan(0.02)
+})

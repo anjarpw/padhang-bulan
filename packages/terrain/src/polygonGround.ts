@@ -17,6 +17,8 @@ export type Polygon = Mesh & {
   /** For each triangle, whether it is the side of a bevel. */
   banks?: boolean[]
   palette?: Color[]
+  /** By id, the strokes of each of the map's guide lines, in tiles as the vertices are. */
+  guides?: Record<string, Corner[][]>
 }
 type Corner = [number, number]
 /**
@@ -173,7 +175,8 @@ export function polygonFrom(
   if (raised) faces.push(...walls())
 
   const walkableAt = (x: number, z: number) => walkable[find(x, z).n]
-  const roadAt = (x: number, z: number) => walkableAt(x, z) && KINDS[zones[find(x, z).n]] === 'gravel'
+  const onRoad = (x: number, z: number) => KINDS[zones[find(x, z).n]] === 'gravel'
+  const roadAt = (x: number, z: number) => walkableAt(x, z) && onRoad(x, z)
 
-  return { ...shores, levelAt, kerbAt, waterLevelAt, walkableAt, roadAt, faces }
+  return { ...shores, levelAt, kerbAt, waterLevelAt, walkableAt, roadAt, onRoad, faces }
 }

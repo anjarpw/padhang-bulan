@@ -4,6 +4,7 @@ import { CHUNK, contains, type Rect, type Tile } from './grid'
 import { PIXELS } from './groundMap'
 import type { Ground } from './ground'
 import type { Face } from './polygonGround'
+import { BAND, layerOf, outcrop } from './strata'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
 import { faceColor, KINDS, onSlope, SLOPE_SHADES, STEEPNESS } from './zones'
 
@@ -154,11 +155,54 @@ function withinOf(faces: Face[]) {
   return within
 }
 
+/** A corner of a triangle being drawn: x, level, z, then its normal, then its colour. */
+type Vertex = number[]
+
+/** The part of a flat shape where `keep` is not below 0. */
+function clip(shape: Vertex[], keep: (v: Vertex) => number): Vertex[] {
+  return shape.flatMap((a, i) => {
+    const b = shape[(i + 1) % shape.length]
+    const [from, to] = [keep(a), keep(b)]
+    const inside = from >= 0 ? [a] : []
+    return from >= 0 === to >= 0 ? inside : [...inside, a.map((value, k) => value + (b[k] - value) * (from / (from - to)))]
+  })
+}
+
+/** Whether three corners span nothing, as a cut through a corner leaves them. */
+function flat([a, b, c]: Vertex[]) {
+  const [u, v] = [b, c].map((p) => [p[0] - a[0], (p[1] - a[1]) * LEVEL_HEIGHT, p[2] - a[2]])
+  return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 1e-9
+}
+
+/** A triangle cut where it passes from one layer of the ground to the next, each piece as much in its layer's colour as `strength` says. */
+function layered(triangle: Vertex[], strength: number): Vertex[] {
+  const levels = triangle.map((v) => v[1])
+  const first = Math.floor(Math.min(...levels) / BAND + 1e-6)
+  const last = Math.max(first, Math.ceil(Math.max(...levels) / BAND - 1e-6) - 1)
+  const found: Vertex[] = []
+  const color = new THREE.Color()
+  const layer = new THREE.Color()
+  for (let n = first; n <= last; n++) {
+    const piece = clip(clip(triangle, (v) => v[1] - n * BAND), (v) => (n + 1) * BAND - v[1])
+    layer.set(layerOf((n + 0.5) * BAND))
+    for (let i = 1; i + 1 < piece.length; i++) {
+      const corners = [piece[0], piece[i], piece[i + 1]]
+      if (flat(corners)) continue
+      for (const v of corners) {
+        color.setRGB(v[6], v[7], v[8]).lerp(layer, strength)
+        found.push([...v.slice(0, 6), color.r, color.g, color.b])
+      }
+    }
+  }
+  return found
+}
+
 /** The triangles of one piece of ground, those whose middle is in it: one kind each, shaded smoothly by slope. */
 function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeometry {
   const positions: number[] = []
   const normals: number[] = []
   const colors: number[] = []
+  const rocks: number[] = [] // how much of the painted stones each corner shows
   const color = new THREE.Color()
   const normal = new THREE.Vector3()
   const cuts = ground.spec.faceCuts ?? CUTS
@@ -176,7 +220,8 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
     }
     return found
   }
-  for (const { points, kind, color: own, bank, wall, levels } of within(area)) {
+  for (const { points, kind, color: own, bank, wall, levels, steepness: lean } of within(area)) {
+    const rock = KINDS[kind] === 'water' ? 0 : outcrop(wall ? Infinity : lean)
     const [a, b, c] = points
     /** The corner i steps towards b and j towards c, as x, level, z. */
     const at = (i: number, j: number): [number, number, number] => {
@@ -196,7 +241,7 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
         const det = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
         tilt = [((bh - ah) * (cz - az) - (ch - ah) * (bz - az)) / det, ((bx - ax) * (ch - ah) - (cx - ax) * (bh - ah)) / det]
       }
-      for (const [x, level, z] of corners) {
+      const triangle = corners.map(([x, level, z]): Vertex => {
         const [dx, dz] = tilt ?? slopeAt(x, z)
         if (KINDS[kind] === 'water') color.copy(RIVERBED)
         else {
@@ -205,9 +250,13 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
         }
         const relief = LEVEL_HEIGHT * (bank && !wall ? BANK_RELIEF : RELIEF)
         normal.set(-dx * relief, 1, -dz * relief).normalize()
+        return [x, level, z, normal.x, normal.y, normal.z, color.r, color.g, color.b]
+      })
+      for (const [x, level, z, nx, ny, nz, r, g, b] of rock ? layered(triangle, rock) : triangle) {
         positions.push(x, level * LEVEL_HEIGHT, z)
-        normals.push(normal.x, normal.y, normal.z)
-        colors.push(color.r, color.g, color.b)
+        normals.push(nx, ny, nz)
+        colors.push(r, g, b)
+        rocks.push(rock)
       }
     }
     for (let i = 0; i < cuts; i++) {
@@ -221,6 +270,7 @@ function buildFaces(ground: Ground, faces: Face[], area: Rect): THREE.BufferGeom
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  g.setAttribute('rock', new THREE.Float32BufferAttribute(rocks, 1))
   return g
 }
 

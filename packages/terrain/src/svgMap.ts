@@ -4,10 +4,11 @@
  * `data-bevel` gives heights over the bare ground (see bevel.ts).
  * Over them lies the helping grid (see cells.ts), which is only to look at and is not read back.
  * The names of places are `<text>`s in a layer of their own, which is left out of a map without any.
+ * Guide lines, which the game's config can refer to by id, are in a layer of their own too.
  * Places are written in tiles from the north-west corner of the walkable box, so the padding is below 0.
  */
 import type { Bevel } from './bevel'
-import { cellsAlong, columnName, linesAlong } from './cells'
+import { CELL, cellsAlong, columnName, linesAlong } from './cells'
 import { STEP, type Contours, type Line } from './contours'
 import type { Color } from './gif'
 import { KIND_COLORS, KINDS, type Zone } from './kinds'
@@ -23,7 +24,12 @@ export type VectorMap = {
   contours: Contours
   /** What places are called, to talk about the map by. The game does not use them. */
   names?: Name[]
+  /** Lines drawn for things to follow, such as fences. */
+  guides?: Guide[]
 }
+
+/** `d` is kept just as it is in the file, in tiles from the walkable box's north-west corner, so that a hand-drawn curve stays one. */
+export type Guide = { id: string; d: string }
 
 /** `at` is in tiles from the land's north-west corner, as everything else is. */
 export type Name = { text: string; at: Point }
@@ -36,7 +42,7 @@ const hex = (color: Color) => `#${color.map((v) => v.toString(16).padStart(2, '0
 const escaped = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const unescaped = (text: string) => text.replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
 
-/** Lines every 10 tiles over the whole map, with the name of each column along the top and of each row on the left. */
+/** Lines every 10 tiles over the whole map, with the name of each column along the top and of each row on the left, and each cell marked with its own. */
 export function gridLayer({ w, d, margin }: Frame): string {
   const [wide, deep] = [w + 2 * margin, d + 2 * margin]
   const label = (x: number, z: number, text: string | number) => `<text x="${number(x - margin)}" y="${number(z - margin)}">${text}</text>`
@@ -49,11 +55,15 @@ export function gridLayer({ w, d, margin }: Frame): string {
     `<path fill="none" stroke-opacity="0.35" stroke-width="0.15" d="${lines.join('')}"/>`,
     ...cellsAlong(wide).map(({ index, middle }) => label(middle, 4, columnName(index))),
     ...cellsAlong(deep).map(({ index, middle }) => label(2, middle + 1, index + 1)),
+    // small enough not to hide what is drawn under it
+    `<g font-size="1.2" text-anchor="start" stroke-width="0.25" fill-opacity="0.85">`,
+    ...cellsAlong(deep).flatMap(({ index: row }) => cellsAlong(wide).map(({ index }) => label(index * CELL + 0.4, row * CELL + 1.4, `${columnName(index)}${row + 1}`))),
+    `</g>`,
     `</g>`,
   ].join('\n')
 }
 
-export function writeSvg({ frame: { w, d, margin }, zones, explorable, contours, names: places = [] }: VectorMap, own: readonly Zone[] = []): string {
+export function writeSvg({ frame: { w, d, margin }, zones, explorable, contours, names: places = [], guides = [] }: VectorMap, own: readonly Zone[] = []): string {
   const path = (points: Point[], closed: boolean) => `M${points.map(([x, z]) => `${number(x - margin)} ${number(z - margin)}`).join('L')}${closed ? 'Z' : ''}`
   const region = (rings: Region) => rings.map((r) => path(r, true)).join('')
   const names = [...KINDS, ...own.map((zone) => zone.name)]
@@ -78,6 +88,9 @@ export function writeSvg({ frame: { w, d, margin }, zones, explorable, contours,
     ...contours.lines.map((line) => `<path data-height="${number(line.height)}"${line.strict ? ' data-elevation-strict="true"' : ''} stroke="${shade(line.height)}" d="${path(line.points, line.closed)}"/>`),
     ...(contours.bevels ?? []).map((bevel) => `<path data-bevel="${escaped(bevel.name)}" data-height="${number(bevel.height)}"${bevel.strict ? ' data-elevation-strict="true"' : ''}${bevel.cut ? ' data-cut="true"' : ''}${bevel.bank ? ` data-bank="${number(bevel.bank)}"` : ''} stroke="${bevel.strict ? '#c2410c' : '#f59e0b'}" d="${region(bevel.region)}"/>`),
     `</g>`,
+    ...(guides.length
+      ? [`<g id="guides" fill="none" stroke="#3b1d0a" stroke-width="0.4">`, ...guides.map(({ id, d }) => `<path id="${escaped(id)}" d="${d}"/>`), `</g>`]
+      : []),
     gridLayer({ w, d, margin }),
     ...(places.length
       ? [
@@ -103,11 +116,11 @@ const needed = (tag: string, name: string) => {
 
 const CURVE_STEP = 0.5 // tiles between the points read along a curve
 
-/** The points along a cubic Bezier curve, after its start. */
-function flattened(a: Point, b: Point, c: Point, d: Point): Point[] {
+/** The points along a cubic Bezier curve, after its start, no further apart than `step`. */
+function flattened(a: Point, b: Point, c: Point, d: Point, step: number): Point[] {
   // the controls are no shorter a way than the curve, so the points come no further apart than the step
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1]) + Math.hypot(d[0] - c[0], d[1] - c[1])
-  const steps = Math.max(1, Math.ceil(long / CURVE_STEP))
+  const steps = Math.max(1, Math.ceil(long / step))
   return Array.from({ length: steps }, (_, i): Point => {
     const t = (i + 1) / steps
     const [p, q, r, u] = [(1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3]
@@ -119,7 +132,7 @@ function flattened(a: Point, b: Point, c: Point, d: Point): Point[] {
  * The lines of a path. Only absolute M, L, C and Z are read: straight segments, as `writeSvg` writes, and cubic
  * Bezier curves, as a river drawn by hand has.
  */
-export function pointsOfPath(d: string, margin: number): { points: Point[]; closed: boolean }[] {
+export function pointsOfPath(d: string, margin: number, step = CURVE_STEP): { points: Point[]; closed: boolean }[] {
   if (/[^MLCZ0-9.,\-\s]/.test(d)) throw new Error('the map has a path with curves other than C, or relative steps, which are not read')
   return [...d.matchAll(/M([^MZ]*)(Z?)/g)].map(([, body, z]) => {
     const points: Point[] = []
@@ -128,7 +141,7 @@ export function pointsOfPath(d: string, margin: number): { points: Point[]; clos
       const n = numbers.trim().split(/[\s,]+/).map(Number)
       const pairs = Array.from({ length: n.length / 2 }, (_, i): Point => [n[2 * i] + margin, n[2 * i + 1] + margin])
       if (command !== 'C') points.push(...pairs)
-      else for (let i = 0; i + 2 < pairs.length; i += 3) points.push(...flattened(points[points.length - 1], pairs[i], pairs[i + 1], pairs[i + 2]))
+      else for (let i = 0; i + 2 < pairs.length; i += 3) points.push(...flattened(points[points.length - 1], pairs[i], pairs[i + 1], pairs[i + 2], step))
     }
     return { points, closed: z === 'Z' }
   })
@@ -168,7 +181,8 @@ export function readSvg(text: string): { map: VectorMap; own: Zone[] } {
   })
   const written = /<g id="names"[^>]*>([\s\S]*?)<\/g>/.exec(text)?.[1] ?? ''
   const names: Name[] = [...written.matchAll(/(<text\b[^>]*>)([^<]*)<\/text>/g)].map(([, tag, said]) => ({ text: unescaped(said), at: [needed(tag, 'x') + frame.margin, needed(tag, 'y') + frame.margin] }))
-  return { map: { frame, zones, explorable, contours: { base: needed(contour.head, 'data-base'), lines, ...(bevels.length && { bevels }) }, ...(names.length && { names }) }, own }
+  const guides: Guide[] = (/<g id="guides"[^>]*>([\s\S]*?)<\/g>/.exec(text)?.[1].match(/<path\b[^>]*>/g) ?? []).map((tag) => ({ id: attribute(tag, 'id') ?? '', d: attribute(tag, 'd') ?? '' }))
+  return { map: { frame, zones, explorable, contours: { base: needed(contour.head, 'data-base'), lines, ...(bevels.length && { bevels }) }, ...(names.length && { names }), ...(guides.length && { guides }) }, own }
 }
 
 /** The size, in corners, of the height grid of a map. */

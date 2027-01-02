@@ -13,6 +13,7 @@ import { Herd, HABITS, type Beast } from '../world/herd'
 import { SURFACE, type Shine } from './pasture'
 import { buildPuddles, puddlesIn } from '@padhang/terrain/puddles'
 import { buildDetail, scatterDetail } from '@padhang/terrain/scatter'
+import { paintRock } from '@padhang/terrain/rockPaint'
 import { buildGround, buildWater, contourPoints, DETAIL } from '@padhang/terrain/terrainMesh'
 
 export type Mode = 'game' | 'debug'
@@ -65,8 +66,8 @@ export class WorldView {
   private region!: Region
   private chunks: Chunk[] = []
   private items: Item[] = []
-  private near = new THREE.MeshLambertMaterial({ vertexColors: true })
-  private far = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x55607a })
+  private near = paintRock(new THREE.MeshLambertMaterial({ vertexColors: true }))
+  private far = paintRock(new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x55607a }))
   private farWater = new THREE.MeshLambertMaterial({ color: 0x1d3a5c })
   private mirror = new Mirror()
   private puddled = true // whether a puddle was in sight in the last picture
@@ -574,7 +575,7 @@ function modelsIn(name: string, scene: THREE.Group): Map<string, THREE.Object3D>
   if (name !== 'trees' && name !== 'fences') return new Map([[name, scene]])
   const named: THREE.Object3D[] = []
   scene.traverse((o) => {
-    if (/^(tree_\d+x\d+|fence_[a-z]+_\d)$/.test(o.name)) named.push(o)
+    if (/^([a-z]+_\d+x\d+|fence_[a-z]+_\d)$/.test(o.name)) named.push(o)
   })
   return new Map(named.map((o) => {
     o.position.set(0, 0, 0) // each model's own origin is where it stands

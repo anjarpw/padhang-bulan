@@ -1,6 +1,20 @@
 import type { Rect } from './grid'
 import type { Face } from './polygonGround'
 
+/** What can be kept out of a piece of ground. */
+export const EXCLUDABLE = ['grass', 'rock', 'gravel', 'tree', 'bush', 'puddle'] as const
+export type Excludable = (typeof EXCLUDABLE)[number]
+/** An area, as its corners in turn, that some things are kept out of. */
+export type Exclusion = { floor: readonly (readonly [number, number])[]; what: readonly Excludable[] }
+
+/** The things named in a list with commas, such as "grass, rock". */
+export function excludables(list: string): Excludable[] {
+  return list.split(',').map((word) => word.trim()).filter(Boolean).map((word) => {
+    if (!EXCLUDABLE.includes(word as Excludable)) throw new Error(`"${word}" cannot be excluded: only ${EXCLUDABLE.join(', ')}`)
+    return word as Excludable
+  })
+}
+
 /** What a piece of ground looks like, apart from its height. */
 export type GroundSpec = {
   /** The part that matters: contour lines are drawn inside it. */
@@ -21,10 +35,14 @@ export type GroundSpec = {
   objects?: readonly Rect[]
   /** The floors of what is built on the ground, as their corners in turn. Nothing grows or lies on them. */
   built?: readonly (readonly (readonly [number, number])[])[]
+  /** Areas that something is to be kept out of, such as the grass out from under a deck. */
+  excluded?: readonly Exclusion[]
   /** The crowns of the trees, by the tiles they cover. Fallen leaves lie under them, and the grass is thinner. */
   trees?: readonly Rect[]
   /** How much of the height at a place is a raised edge, in levels, which anyone steps up without climbing. */
   kerb?: (x: number, z: number) => number
+  /** Whether a place is road, walked on or not. Only its own pebbles lie on it, and no tree stands there. */
+  road?: (x: number, z: number) => boolean
   /** Nothing grows here, so only stones lie on the slopes. */
   bare?: boolean
   /** No scrub, brushwood or stones lie on it. */

@@ -208,7 +208,7 @@ test.skipIf(!SPECS.hutan)('trees grow in the forest, block their tile, and are s
   const grown = forest.objects.filter((o) => o.kind === 'tree')
   const tree = grown.find((t) => t.x >= forest.spec.bounds.x && t.x < forest.spec.bounds.x + forest.spec.bounds.w)!
   expect(forest.standingLevel(tree)).toBeNull()
-  expect([...new Set(grown.map((t) => t.model))].sort()).toEqual([3, 4, 5, 6, 7].map((n) => `tree_${n}x${n}`))
+  expect([...new Set(grown.map((t) => t.model))].sort()).toEqual([3, 4, 5, 6, 7].map((n) => `trembesi_${n}x${n}`))
 })
 
 test('a missing map names the file', async () => {

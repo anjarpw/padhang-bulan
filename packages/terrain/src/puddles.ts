@@ -17,12 +17,13 @@ export const SOAKED = 0.5
 
 const CELL = 5 // tiles: each square of so many has its own puddles
 /** What is looked for in each square, in turn: the chance of it, and how wet it is. */
+// mostly shallow: a deep one that mirrors is a rare find
 const KINDS_OF_WET = [
-  { chance: 0.9, soak: [0.75, 1], long: [0.55, 1.3] },
-  { chance: 0.9, soak: [0.15, 0.45], long: [0.8, 1.6] },
-  { chance: 0.8, soak: [0.5, 0.8], long: [0.3, 0.7] },
-  { chance: 0.8, soak: [0.1, 0.4], long: [0.5, 1.1] },
-  { chance: 0.6, soak: [0.5, 0.75], long: [0.2, 0.45] },
+  { chance: 0.2, soak: [0.75, 1], long: [0.55, 1.1] },
+  { chance: 0.95, soak: [0.15, 0.45], long: [0.8, 1.6] },
+  { chance: 0.35, soak: [0.5, 0.72], long: [0.3, 0.7] },
+  { chance: 0.95, soak: [0.1, 0.4], long: [0.5, 1.1] },
+  { chance: 0.8, soak: [0.2, 0.48], long: [0.5, 0.8] },
 ]
 const TRIES = 30
 const CORNERS = 28
@@ -34,7 +35,8 @@ const GRAVEL = KINDS.indexOf('gravel')
 const found = new WeakMap<object, Map<string, Puddle[]>>() // asked for by the water and by the pebbles
 
 function inCell(ground: Ground, i: number, j: number): Puddle[] {
-  const { faces = [], built = [] } = ground.spec
+  const { faces = [], built = [], excluded = [] } = ground.spec
+  const dry = excluded.filter((e) => e.what.includes('puddle'))
   const list: Puddle[] = []
   KINDS_OF_WET.forEach(({ chance, soak, long: [least, most] }, kind) => {
     const random = randomAt(i * 31 + 4513 + kind * 977, j * 17 - 8231)
@@ -57,6 +59,8 @@ function inCell(ground: Ground, i: number, j: number): Puddle[] {
       const heights = rim.map(([px, pz]) => ground.heightAt(px, pz) * LEVEL_HEIGHT)
       if (heights.some((h) => Math.abs(h - middle) > (wet < SOAKED ? SLANT : LEVEL))) continue
       if (built.some((floor) => rim.some(([px, pz]) => inside(floor, px, pz)))) continue
+      // nor reach into an area that excludes them, however small that is
+      if (dry.some(({ floor }) => rim.some(([px, pz]) => inside(floor, px, pz)) || floor.some(([px, pz]) => inside(rim, px, pz)))) continue
       const edge = heights.map((h) => (wet < SOAKED ? h : middle) + OVER)
       const puddle = { x, y: middle + OVER, z, rim, edge, soak: wet }
       if (list.some((o) => touch(o, puddle))) continue

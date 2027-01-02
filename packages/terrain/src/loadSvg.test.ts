@@ -29,3 +29,24 @@ test('it tells what it is doing, task by task in order, and how far each has com
 test('the ground is the same whether anyone listens or not', () => {
   expect(polygonFromSvg(svg, () => {})).toEqual(polygonFromSvg(svg))
 })
+
+test('the guide lines come with the ground, in its tiles, each stroke of one on its own', () => {
+  const guided = writeSvg({
+    frame: { w: 60, d: 60, margin: 5 }, zones: new Map(), explorable: road, contours: traceContours(hilly),
+    guides: [{ id: 'gate', d: 'M0 0L10 0M12 0L20 0' }, { id: 'ring', d: 'M0 0L2 0L2 2Z' }],
+  })
+  expect(polygonFromSvg(guided).guides).toEqual({
+    gate: [[[5, 5], [15, 5]], [[17, 5], [25, 5]]],
+    ring: [[[5, 5], [7, 5], [7, 7], [5, 5]]],
+  })
+})
+
+test('a small curve in a guide line comes out smooth, so that what follows it sees no sharp turn', () => {
+  const guided = writeSvg({
+    frame: { w: 60, d: 60, margin: 0 }, zones: new Map(), explorable: road, contours: traceContours(hilly),
+    guides: [{ id: 'corner', d: 'M0 0L5 0C5.41 0 5.75 0.34 5.75 0.75L5.75 6' }],
+  })
+  const [line] = polygonFromSvg(guided).guides!.corner
+  const ways = line.slice(1).map(([x, z], i) => (Math.atan2(z - line[i][1], x - line[i][0]) * 180) / Math.PI)
+  expect(Math.max(...ways.slice(1).map((way, i) => Math.abs(way - ways[i])))).toBeLessThan(20)
+})

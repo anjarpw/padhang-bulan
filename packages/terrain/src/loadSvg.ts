@@ -4,8 +4,11 @@ import { heightsFromContours, STEP } from './contours'
 import type { Polygon } from './polygonGround'
 import { meshFromPaths, type MeshTold } from './tin'
 import type { Point } from './shapes'
-import { gridOf, readSvg } from './svgMap'
+import { gridOf, pointsOfPath, readSvg } from './svgMap'
 import { palette } from './zones'
+
+/** Tiles between the points of a guide line's curves: close enough that a small round corner stays round. */
+const GUIDE_STEP = 0.15
 
 /** What is done to a saved map, in turn. */
 export const TASKS = ['read', 'heights', 'cut', 'triangulate', 'refine', 'zones', 'raise'] as const
@@ -43,5 +46,9 @@ export function polygonFromSvg(text: string, told: Told = () => {}): Polygon {
       return found
     }) as [number, number, number]
   })
+  made.guides = Object.fromEntries((map.guides ?? []).map(({ id, d }) => [
+    id,
+    pointsOfPath(d, map.frame.margin, GUIDE_STEP).map(({ points, closed }) => (closed ? [...points, points[0]] : points)),
+  ]))
   return made
 }

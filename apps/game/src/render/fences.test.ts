@@ -12,14 +12,14 @@ function sizeOf(name: string) {
   return [0, 1, 2].map((i) => Math.max(...boxes.map((a: any) => a.max[i])) - Math.min(...boxes.map((a: any) => a.min[i])))
 }
 
-test.each(['wood', 'bamboo', 'grass'])('the %s fence comes 1 and 2 units long, with an end piece, 0.2 to 0.5 thick', (kind) => {
+test.each([['wood', 0.2], ['bamboo', 0.08], ['grass', 0.2]])('the %s fence comes 1 and 2 units long, with an end piece, from %s to 0.5 thick', (kind, least) => {
   for (const long of [1, 2]) {
     const [x, y, z] = sizeOf(`fence_${kind}_${long}`)
     // a post stands at the near end, so it reaches half a post past the length
     expect(x).toBeGreaterThan(long - 0.05)
     expect(x).toBeLessThan(long + 0.3)
     expect(y).toBeGreaterThan(0.8)
-    expect(z).toBeGreaterThanOrEqual(0.2)
+    expect(z).toBeGreaterThanOrEqual(least as number)
     expect(z).toBeLessThanOrEqual(0.5)
   }
   expect(sizeOf(`fence_${kind}_0`)[0]).toBeLessThanOrEqual(0.5)
@@ -35,7 +35,9 @@ test('the grass fence is a solid hedge in leaves, and the bamboo one is open', (
     return all.reduce((sum: number, p: any) => sum + json.accessors[p.indices ?? p.attributes.POSITION].count / 3, 0)
   }
   expect(triangles('fence_grass_1', material('leaf'))).toBeGreaterThan(0)
-  expect(triangles('fence_bamboo_1')).toBeLessThan(400)
+  // a plain screen of canes
+  expect(sizeOf('fence_bamboo_1')[2]).toBeLessThan(0.14)
+  expect(triangles('fence_bamboo_1')).toBeLessThan(250)
 })
 
 test('a piece is drawn in at most two goes, as there are thousands of them', () => {
@@ -53,5 +55,19 @@ test('the hedge has the colour and leaf picture of the trees', () => {
     const [mine, tree] = [json, theirs].map((file) => file.materials.find((m: any) => m.name === name))
     expect(mine.pbrMetallicRoughness.baseColorFactor, name).toEqual(tree.pbrMetallicRoughness.baseColorFactor)
     expect(mine.pbrMetallicRoughness.baseColorTexture, name).toBeDefined()
+  }
+})
+
+test('a barrier of stones is boulders about waist high, in pieces of 1 and 2 units and one to end with', () => {
+  for (const long of [0, 1, 2]) {
+    const [x, y, z] = sizeOf(`fence_stones_${long}`)
+    if (long) {
+      expect(x).toBeGreaterThan(long - 0.05)
+      expect(x).toBeLessThan(long + 0.5)
+    } else expect(x).toBeLessThan(0.8)
+    expect(y).toBeGreaterThan(0.45)
+    expect(y).toBeLessThan(0.9)
+    expect(z).toBeGreaterThan(0.4)
+    expect(z).toBeLessThan(0.9)
   }
 })

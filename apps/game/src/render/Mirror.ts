@@ -55,8 +55,9 @@ export class Mirror {
         vec3 mirrored = texture2D(picture, seen.xy / seen.w * 0.5 + 0.5 + ripple).rgb;
         vec3 mud = vec3(0.07, 0.055, 0.04);
         // a damp street is darker, with only a sheen of what is above it, and dries towards its edge
-        float sheen = mix(0.14, 0.76, wet * wet);
-        float cover = mix(0.55, 0.92, wet) * smoothstep(0.0, mix(0.45, 0.14, wet), deep);
+        float sheen = mix(0.12, 0.66, wet * wet);
+        // a shallow one is seen through: only deep water hides the street
+        float cover = mix(0.3, 0.88, smoothstep(0.4, 0.95, wet)) * smoothstep(0.0, mix(0.4, 0.14, wet), deep);
         gl_FragColor = vec4(mix(mud, mirrored, sheen), cover);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -117,7 +118,7 @@ export class Mirror {
             float a = fract(time * 0.45), b = fract(time * 0.45 + 0.5);
             float drift = mix(streak(at - way * a * 2.6, way), streak(at - way * b * 2.6 + 17.0, way), abs(1.0 - 2.0 * a));
             float line = smoothstep(0.54, 0.74, drift) * pace;
-            outgoingLight += vec3(0.16, 0.2, 0.22) * line;
+            outgoingLight += vec3(0.11, 0.14, 0.16) * line;
             diffuseColor.a = mix(diffuseColor.a, 1.0, line * 0.5);
           }
           #include <opaque_fragment>`)

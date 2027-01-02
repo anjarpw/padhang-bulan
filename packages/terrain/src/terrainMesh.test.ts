@@ -129,3 +129,56 @@ test('a little water that stands up against its shore stays its own colour', () 
   const color = buildWater(pond, { x: 0, z: 0, w: 30, d: 30 })!.getAttribute('color')
   expect([0, 1, 2].map((n) => color.getX(n))).toEqual([1, 1, 1])
 })
+
+/** One triangle that climbs 4 levels over a tile, told to be as steep as given. */
+const steep = (steepness: number) => ({
+  heightAt: () => 0,
+  spec: { colors: { base: color, alt: color, high: color }, paleBetween: [50, 60], faceCuts: 1, faces: [{ points: [[0, 0], [0, 1], [1, 0]], kind: 0, steepness, levels: [0, 0, 4] }] },
+}) as unknown as Ground
+
+/** The triangles of a drawn piece of ground: where each is, and the colours of its corners. */
+function drawn(ground: Ground) {
+  const g = buildGround(ground, { x: 0, z: 0, w: 1, d: 1 })
+  const [position, colors] = [g.getAttribute('position'), g.getAttribute('color')]
+  return Array.from({ length: position.count / 3 }, (_, t) => [0, 1, 2].map((k) => {
+    const n = t * 3 + k
+    return { x: position.getX(n), level: position.getY(n) / LEVEL_HEIGHT, z: position.getZ(n), color: new THREE.Color(colors.getX(n), colors.getY(n), colors.getZ(n)).getHex() }
+  }))
+}
+
+test('ground twice as steep as it runs shows its layers, level by level, as a dug bank does', () => {
+  const found = drawn(steep(2))
+  const layers = new Map<number, Set<number>>()
+  for (const corners of found) {
+    const layer = Math.floor(Math.min(...corners.map((c) => c.level)) / 0.5 + 1e-4)
+    expect(Math.max(...corners.map((c) => c.level))).toBeLessThanOrEqual((layer + 1) * 0.5 + 1e-4) // it keeps within its layer
+    for (const c of corners) layers.set(layer, (layers.get(layer) ?? new Set()).add(c.color))
+  }
+  expect(layers.size).toBe(8)
+  expect([...layers.values()].every((c) => c.size === 1)).toBe(true)
+  expect(new Set([...layers.values()].map((c) => [...c][0])).size).toBeGreaterThan(3)
+  // nothing is lost or added in the cutting
+  const area = found.reduce((sum, [a, b, c]) => sum + Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) / 2, 0)
+  expect(area).toBeCloseTo(0.5)
+})
+
+test('the layers come out of the ground little by little, from as steep as it runs', () => {
+  expect(drawn(steep(1))).toHaveLength(1)
+  const plain = drawn(steep(1))[0][0].color
+  const strength = (rise: number) => {
+    const low = drawn(steep(rise)).find((corners) => corners.every((c) => c.level <= 0.5 + 1e-4))!
+    const [a, b] = [new THREE.Color(low[0].color), new THREE.Color(plain)]
+    return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b)
+  }
+  expect(strength(1.25)).toBeGreaterThan(0)
+  expect(strength(2)).toBeGreaterThan(strength(1.25) * 2)
+  expect(strength(3)).toBeGreaterThanOrEqual(strength(2) * 0.8) // the colour beneath changes with the slope
+})
+
+test('steep ground takes the painting of stones, as strongly as its layers show', () => {
+  const strength = (rise: number) => {
+    const rock = buildGround(steep(rise), { x: 0, z: 0, w: 1, d: 1 }).getAttribute('rock')
+    return [...new Set(Array.from({ length: rock.count }, (_, n) => rock.getX(n)))]
+  }
+  expect([1, 1.5, 3].map(strength)).toEqual([[0], [0.5], [1]])
+})

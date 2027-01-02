@@ -96,6 +96,7 @@ export async function resizeArea(name: string, area: Area, size: MapSize): Promi
   const to = frameOf(size)
   const { zones, explorable, heights } = reframed({ ...area.map, heights: area.heights }, area.frame, to)
   const map: VectorMap = { frame: to, zones, explorable, contours: keepStrict(traceContours(heights), { ...area.map.contours, bevels: undefined }) }
+  map.guides = area.map.guides // the file holds these from the walkable box, which stays put
   // the outlines were cut to the new size: the bevels made from them are drawn again, and the others cut to it
   if (area.map.contours.bevels) map.contours.bevels = remadeBevels(area.map.contours.bevels, map)
   // the names stay by the places they name

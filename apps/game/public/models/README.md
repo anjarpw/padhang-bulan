@@ -65,8 +65,34 @@ entered behind its double door, which must face south. To put a new plan in the 
 
 ## Trees
 
-`trees.glb` (made by `tools/make-trees.mjs`, run `npm run make:trees`) holds five big trees as the nodes
-`tree_3x3` to `tree_7x7`, laid side by side. The game seeds them from the maps of the village and the forest; see `src/world/areas.ts`.
+`trees.glb` (made by `tools/make-trees.mjs`, run `npm run make:trees`) holds the trees as nodes named
+`<kind>_NxN`, N tiles wide, laid side by side:
+
+| Kind | Tree | Sizes |
+|------|------|-------|
+| `trembesi` | Broad rain tree | 3 to 7 |
+| `beringin` | Banyan with hanging roots | 5, 7 |
+| `moringa` | Kelor: thin, airy, with long pods | 3 |
+| `cemara` | Pointed tiers of needles | 3, 4 |
+| `bamboo` | A clump of 12 (3x3) or 18 (4x4) canes | 3, 4 |
+| `palm` | Bent trunk, fronds and coconuts | 3, 4 |
+
+A source's `nodes` say what may grow. A kind alone (`"palm"`) means all its sizes, a name with a size
+(`"palm_3x3"`) means that one, and several names grow a random mix, each kind as often as another.
+
+One tree, in `Objects`, at `x` and `z` in tiles (it stands on the ground while the height is 0):
+
+```json
+{"types":"determined-single","source":{"path":"models/trees.glb","type":"glb","nodes":["beringin_7x7"]},"transform":[[1,0,0,45],[0,1,0,0],[0,0,1,60],[0,0,0,1]]}
+```
+
+Many trees from a black and white gif of the area, 2 pixels to a tile: `determined-many` grows one at every white
+dot, and `random-many` seeds white patches by chance.
+
+```json
+{"types":"determined-many","source":{"path":"models/trees.glb","type":"glb","nodes":["palm"]},"area":{"path":"maps/desa/palms.gif","type":"gif"}}
+{"types":"random-many","sources":[{"path":"models/trees.glb","type":"glb","nodes":["bamboo","moringa"]}],"probabilityOfSeeding":0.01,"area":{"path":"maps/desa/foot-trees.gif","type":"gif"}}
+```
 
 ## Fences
 

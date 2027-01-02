@@ -2,10 +2,10 @@
 import * as THREE from 'three'
 import { noise, png } from './glb.mjs'
 
-const clusters = noise(23, 10, 10)
-const fine = noise(24, 32, 32)
+// flat, in broad patches of two shades, as a cartoon's leaves are painted
+const clusters = noise(23, 5, 5)
 export const foliage = png(128, (u, v) => {
-  const l = 0.62 + 0.36 * clusters(u, v) + 0.3 * (fine(u, v) - 0.5)
+  const l = clusters(u, v) > 0.55 ? 0.98 : 0.88
   return [l * 0.97, l, l * 0.9]
 })
 

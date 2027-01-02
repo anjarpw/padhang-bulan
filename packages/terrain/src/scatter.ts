@@ -4,14 +4,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { contains, type Rect } from './grid'
 import { inPuddle, puddlesIn, SOAKED } from './puddles'
 import { randomAt } from './random'
-import type { Ground } from './ground'
+import type { Excludable, Ground } from './ground'
 import type { Face } from './polygonGround'
 import { LEVEL_HEIGHT, smoothstep } from './terrain'
 import { faceColor, KINDS, soilShare } from './zones'
 
 export type Kind = 'scrub' | 'brush' | 'stone' | 'tuft' | 'pebble' | 'cobble' | 'boulder' | 'leaf' | 'reed' | 'fern' | 'bloom' | 'pine' | 'bamboo'
 /** `shade` is from 0 to 1, between the colours of its kind. A tuft has the `color` of the ground it grows on. */
-export type Item = { kind: Kind; x: number; y: number; z: number; size: number; turn: number; shade: number; color?: string }
+export type Item = { kind: Kind; x: number; y: number; z: number; size: number; turn: number; shade: number; color?: string; tilt?: [number, number] /* what it lies on rises to the east and to the south */; across?: number /* tiles a stone of a road is wide, `size` being how long */; relief?: number /* from 0 to 1, how far it stands out */ }
 
 const TRIES = 3 // places tried in each tile
 const MOST = 0.7 // of them are used on a steep slope
@@ -49,11 +49,11 @@ function holds({ points }: Face, x: number, z: number): boolean {
 export const faceAt = (faces: Face[], x: number, z: number) => byTile(faces).get(`${Math.floor(x)},${Math.floor(z)}`)?.find((f) => holds(f, x, z))
 
 // places tried in each tile, across and down, so that they are spread evenly
-const COVER = { pebble: [5, 5], tuft: [4, 3], cobble: [3, 2] } as const // cobble last, so the others stay put
+const COVER = { tuft: [4, 3], cobble: [3, 2] } as const // cobble last, so the others stay put
 /** The smallest of each, and how much bigger the biggest is. A cobble is from a quarter to half a tile across. */
-const SIZES = { pebble: [0.6, 0.9], tuft: [0.8, 0.45], cobble: [1.6, 1.5] } as const
+const SIZES = { tuft: [0.8, 0.45], cobble: [1.6, 1.5] } as const
 
-const bearing = new WeakMap<Face, { kind: keyof typeof COVER | null; color: string }>() // asked for again and again
+const bearing = new WeakMap<Face, { kind: keyof typeof COVER | 'pebble' | null; color: string }>() // asked for again and again
 
 /** What grows or lies on a triangle, if anything: pebbles on gravel, cobbles on rock, grass wherever it is green. */
 function bears(face: Face) {
@@ -68,17 +68,20 @@ function bears(face: Face) {
   return found
 }
 
+/** The middle of a circle, and places over it, as shares of its radius. */
+const AROUND = [[0, 0], ...[1, 0.5].flatMap((far) => Array.from({ length: 8 }, (_, i) => [far * Math.cos((i * Math.PI) / 4), far * Math.sin((i * Math.PI) / 4)]))]
+
 const CLEAR = 0.25 // tiles kept bare around a floor, so that no blade comes through its edge
 type Floor = NonNullable<Ground['spec']['built']>[number]
 
-/** Whether a place is on a floor, or right against it. */
-function on(floor: Floor, x: number, z: number): boolean {
+/** Whether a place is on a floor, or nearer to it than `clear`. */
+export function on(floor: Floor, x: number, z: number, clear = CLEAR): boolean {
   let inside = false
   for (let i = 0; i < floor.length; i++) {
     const [[ax, az], [bx, bz]] = [floor[i], floor[(i + 1) % floor.length]]
     if (az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az)) inside = !inside
     const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)))
-    if (Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < CLEAR) return true
+    if (Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < clear) return true
   }
   return inside
 }
@@ -90,6 +93,10 @@ function floorsIn({ spec }: Ground, area: Rect): Floor[] {
     return Math.max(...xs) > area.x - CLEAR && Math.min(...xs) < area.x + area.w + CLEAR && Math.max(...zs) > area.z - CLEAR && Math.min(...zs) < area.z + area.d + CLEAR
   })
 }
+
+/** Whether road comes within `reach` of a place. */
+const nearRoad = ({ road }: Ground['spec'], x: number, z: number, reach: number) =>
+  !!road && AROUND.some(([dx, dz]) => road(x + dx * reach, z + dz * reach))
 
 const PAST = 1.25 // tiles that the leaves lie past a crown, which hides what is right under it
 const underCrown = (t: Rect, x: number, z: number) => Math.hypot(x - t.x - t.w / 2, z - t.z - t.d / 2) < t.w / 2 + PAST
@@ -108,14 +115,64 @@ function leaves(ground: Ground, area: Rect): Item[] {
     for (let n = 0; n < LEAVES_PER_TILE * tree.w * tree.w; n++) {
       const [far, round, size, turn, shade] = [reach * Math.sqrt(random()), random() * Math.PI * 2, 0.25 + 0.15 * random(), random() * Math.PI * 2, random()]
       const [x, z] = [cx + far * Math.cos(round), cz + far * Math.sin(round)]
-      if (!contains(area, { x: Math.floor(x), z: Math.floor(z) }) || (ground.spec.water?.(x, z) ?? -1) > 0 || floors.some((f) => on(f, x, z))) continue
+      if (!contains(area, { x: Math.floor(x), z: Math.floor(z) }) || (ground.spec.water?.(x, z) ?? -1) > 0 || nearRoad(ground.spec, x, z, 0.2) || floors.some((f) => on(f, x, z))) continue
       items.push({ kind: 'leaf', x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size, turn, shade })
     }
   }
   return items
 }
 
-/** Grass and pebbles over the painted ground of one piece. */
+const ROW = 0.31 // tiles from one row of a road's stones to the next, on average
+const SPAN = 1.3 // tiles of a row that are shared out among its stones at a time
+const FILLS = [0.92, 0.88] // of its share a stone takes, along the row and across it
+const LEVEL_ENOUGH = 0.7 // rise over run: no slab is laid on steeper ground
+
+/** The way a road runs at a tile, as its slabs are turned: square with the tiles, or an eighth of a turn from it. */
+function laid({ road }: Ground['spec'], x: number, z: number): number {
+  if (!road) return 0
+  const far = (turn: number) => [1, 2, 3].reduce((sum, d) => sum + [d, -d].filter((way) => road(x + way * Math.cos(turn), z + way * Math.sin(turn))).length, 0)
+  const [square, slanting] = [[0, 2], [1, 3]].map((ways) => Math.max(...ways.map((n) => far((n * Math.PI) / 4))))
+  return slanting > square ? Math.PI / 4 : 0
+}
+
+/**
+ * The places of a road's stones in one tile. Rows run along the way it goes, two by two of uneven width, and each
+ * stretch of a row is shared out unevenly among a few stones, so that they are of many sizes and shapes and yet none
+ * lies on another.
+ */
+function* slabs(ground: Ground['spec'], tx: number, tz: number) {
+  const way = laid(ground, tx + 0.5, tz + 0.5)
+  const [c, s] = [Math.cos(way), Math.sin(way)]
+  const corners = [[tx, tz], [tx + 1, tz], [tx, tz + 1], [tx + 1, tz + 1]]
+  const [us, vs] = [corners.map(([x, z]) => x * c + z * s), corners.map(([x, z]) => z * c - x * s)]
+  for (let pair = Math.floor(Math.min(...vs) / (2 * ROW)); pair <= Math.max(...vs) / (2 * ROW); pair++) {
+    const own = randomAt(1511, pair - 733) // by the rows' own place, so that any piece of ground finds the same
+    own()
+    const first = 2 * ROW * (0.38 + 0.24 * own())
+    for (const [row, from, wide] of [[2 * pair, 2 * ROW * pair, first], [2 * pair + 1, 2 * ROW * pair + first, 2 * ROW - first]]) {
+      const on = (((row * 0.618) % 1) + 1) % 1 // so that the joints of one row don't meet those of the next
+      for (let span = Math.floor(Math.min(...us) / SPAN - on); span <= Math.max(...us) / SPAN - on; span++) {
+        const random = randomAt(span + 1511, row - 733)
+        random()
+        const shares = Array.from({ length: 3 + Math.floor(random() * 2) }, () => 0.8 + random())
+        const all = shares.reduce((sum, share) => sum + share, 0)
+        let u = (span + on) * SPAN
+        for (const share of shares) {
+          const long = (SPAN * share) / all
+          const v = from + wide / 2
+          const [x, z] = [(u + long / 2) * c - v * s, (u + long / 2) * s + v * c]
+          u += long
+          // either way about, so that their dents are not all on one side
+          const [about, off, shade, relief] = [random(), random(), random(), random()]
+          if (Math.floor(x) !== tx || Math.floor(z) !== tz) continue
+          yield { x, z, size: long * FILLS[0], across: wide * FILLS[1], turn: -way + (about < 0.5 ? 0 : Math.PI) + 0.08 * (off - 0.5), shade, relief }
+        }
+      }
+    }
+  }
+}
+
+/** Grass over the painted ground of one piece, cobbles on its rock, and slabs on its roads. */
 function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
   const tiles = byTile(faces)
   const items: Item[] = []
@@ -128,6 +185,15 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
       const floors = floorsIn(ground, tile)
       const puddles = puddlesIn(ground, tile).filter((p) => p.soak >= SOAKED)
       const trees = (ground.spec.trees ?? []).filter((t) => t.x - PAST < tx + 1 && t.x + t.w + PAST > tx && t.z - PAST < tz + 1 && t.z + t.d + PAST > tz)
+      for (const slab of slabs(ground.spec, tx, tz)) {
+        const face = near.find((f) => holds(f, slab.x, slab.z))
+        if (!face || bears(face).kind !== 'pebble' || floors.some((f) => on(f, slab.x, slab.z)) || puddles.some((p) => inPuddle(p, slab.x, slab.z))) continue
+        const height = (x: number, z: number) => ground.heightAt(x, z) * LEVEL_HEIGHT
+        const slope = (dx: number, dz: number) => (height(slab.x + dx, slab.z + dz) - height(slab.x - dx, slab.z - dz)) / (2 * (dx + dz))
+        const tilt: [number, number] = [slope(0.15, 0), slope(0, 0.15)]
+        if (Math.hypot(...tilt) > LEVEL_ENOUGH) continue
+        items.push({ kind: 'pebble', y: height(slab.x, slab.z), tilt, color: bears(face).color, ...slab })
+      }
       for (const kind of Object.keys(COVER) as (keyof typeof COVER)[]) {
         const [across, down] = COVER[kind]
         for (let n = 0; n < across * down; n++) {
@@ -135,7 +201,6 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
           const [size, turn, shade] = [random(), random(), random()]
           const face = near.find((f) => holds(f, x, z))
           if (!face || bears(face).kind !== kind || floors.some((f) => on(f, x, z))) continue
-          if (kind === 'pebble' && puddles.some((p) => inPuddle(p, x, z))) continue
           if (kind === 'tuft' && (shade * 97) % 1 < soilShare(face.steepness)) continue // where the soil shows instead
           if (kind === 'tuft' && turn > THINNED && trees.some((t) => underCrown(t, x, z))) continue
           const [least, more] = SIZES[kind]
@@ -148,7 +213,6 @@ function cover(ground: Ground, faces: Face[], area: Rect): Item[] {
 }
 
 const BOULDERS = 0.04 // the chance of a huge rock in a tile
-const AROUND = [[0, 0], ...[1, 0.5].flatMap((far) => Array.from({ length: 8 }, (_, i) => [far * Math.cos((i * Math.PI) / 4), far * Math.sin((i * Math.PI) / 4)]))]
 
 /** Huge rocks where nobody can walk: none of one reaches onto ground that can be walked on, or into what stands. */
 function boulders(ground: Ground, area: Rect): Item[] {
@@ -163,7 +227,7 @@ function boulders(ground: Ground, area: Rect): Item[] {
       const [x, z, size, turn, shade] = [tx + random(), tz + random(), 1 + 2 * random(), random() * Math.PI * 2, random()]
       const r = size / 2
       if ((water?.(x, z) ?? -Infinity) > -r) continue
-      if (!AROUND.every(([dx, dz]) => closed(x + dx * r, z + dz * r))) continue
+      if (!AROUND.every(([dx, dz]) => closed(x + dx * r, z + dz * r)) || nearRoad(ground.spec, x, z, r)) continue
       if (objects.some((o) => x + r > o.x && x - r < o.x + o.w && z + r > o.z && z - r < o.z + o.d)) continue
       items.push({ kind: 'boulder', x, y: ground.heightAt(x, z) * LEVEL_HEIGHT, z, size, turn, shade })
     }
@@ -191,7 +255,7 @@ function plants(ground: Ground, area: Rect): Item[] {
       const random = randomAt(tx + 4409, tz - 1733)
       for (let n = 0; n < TRIES; n++) {
         const [x, z, chance, other, pick, size, turn, shade] = [tx + random(), tz + random(), random(), random(), random(), random(), random(), random()]
-        if (walkable(x, z) || kerb(x, z) < 0.2 || (water?.(x, z) ?? -1) > -0.3) continue
+        if (walkable(x, z) || kerb(x, z) < 0.2 || (water?.(x, z) ?? -1) > -0.3 || nearRoad(ground.spec, x, z, 0.5)) continue
         const across = ground.heightAt(x + 0.5, z) - ground.heightAt(x - 0.5, z)
         const down = ground.heightAt(x, z + 0.5) - ground.heightAt(x, z - 0.5)
         const steepness = Math.hypot(across, down) * LEVEL_HEIGHT // rise over run
@@ -202,7 +266,7 @@ function plants(ground: Ground, area: Rect): Item[] {
       }
       // and here and there a pine, or a clump of a bamboo grove: not at the foot, nor on a steep face
       const [x, z, chance, size, turn, shade] = [tx + random(), tz + random(), random(), random(), random(), random()]
-      if (walkable(x, z) || kerb(x, z) < 1 || (water?.(x, z) ?? -1) > -0.3) continue
+      if (walkable(x, z) || kerb(x, z) < 1 || (water?.(x, z) ?? -1) > -0.3 || nearRoad(ground.spec, x, z, 1)) continue
       if (Math.hypot(ground.heightAt(x + 0.5, z) - ground.heightAt(x - 0.5, z), ground.heightAt(x, z + 0.5) - ground.heightAt(x, z - 0.5)) * LEVEL_HEIGHT > 0.6) continue
       const grove = randomAt(Math.floor(tx / (2 * PATCH)) - 613, Math.floor(tz / (2 * PATCH)) + 271)() < 0.25
       if (chance >= (grove ? 0.12 : 0.025)) continue
@@ -212,7 +276,26 @@ function plants(ground: Ground, area: Rect): Item[] {
   return items
 }
 
+const EXCLUDED_AS: Record<Kind, Excludable> = {
+  tuft: 'grass', reed: 'grass', bloom: 'grass',
+  scrub: 'bush', brush: 'bush', fern: 'bush',
+  stone: 'rock', cobble: 'rock', boulder: 'rock',
+  pebble: 'gravel',
+  pine: 'tree', bamboo: 'tree', leaf: 'tree',
+}
+
+/** What is on the ground of one piece, without what is excluded from where it lies. */
 export function scatterDetail(ground: Ground, area: Rect): Item[] {
+  const items = lying(ground, area)
+  const { excluded } = ground.spec
+  if (!excluded?.length) return items
+  return items.filter(({ kind, x, z, size }) => {
+    const reach = kind === 'boulder' ? size / 2 : CLEAR // a big rock keeps all of itself out
+    return !excluded.some(({ floor, what }) => what.includes(EXCLUDED_AS[kind]) && on(floor, x, z, reach))
+  })
+}
+
+function lying(ground: Ground, area: Rect): Item[] {
   const { faces, water, sand, bare, clean } = ground.spec
   const covered = [...(faces ? cover(ground, faces, area) : []), ...(ground.spec.boulders === false ? [] : boulders(ground, area)), ...plants(ground, area), ...leaves(ground, area)]
   if (clean) return covered
@@ -226,7 +309,7 @@ export function scatterDetail(ground: Ground, area: Rect): Item[] {
         const down = ground.heightAt(x, z + 0.5) - ground.heightAt(x, z - 0.5)
         const steepness = Math.hypot(across, down) * LEVEL_HEIGHT // rise over run
         if (chance >= MOST * smoothstep(0.08, 0.5, steepness)) continue
-        if ((water?.(x, z) ?? -1) > -0.3) continue
+        if ((water?.(x, z) ?? -1) > -0.3 || nearRoad(ground.spec, x, z, 0.2)) continue
         const stones = 0.1 + 0.8 * smoothstep(0.4, 1.1, steepness)
         const brush = (1 - stones) * 0.6 * smoothstep(0.15, 0.6, steepness)
         const kind: Kind = bare || pick < stones ? 'stone' : pick < stones + brush ? 'brush' : 'scrub'
@@ -309,6 +392,41 @@ function bamboo(): THREE.BufferGeometry {
   ]))
 }
 
+const DEEP = 0.72 // how wide the stone below is made, for its length of 1
+
+/**
+ * A flat stone of a road, a tile long and not quite as wide: a rectangle with round corners and a dent in one of its
+ * long sides, hollowed towards the middle. Its sides slope gently and have its own colour, so that it is embossed on
+ * the road with no dark border.
+ */
+function slab(): THREE.BufferGeometry {
+  const [long, wide, corner] = [0.5, DEEP / 2, 0.17]
+  const outline = [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([east, south], quarter) => {
+    const round = [0, 1, 2].map((i) => {
+      const a = ((quarter + i / 2) * Math.PI) / 2
+      return [east * (long - corner) + corner * Math.cos(a), south * (wide - corner) + corner * Math.sin(a)]
+    })
+    // the middle of the long side that follows, which is further in on one than on the other
+    return quarter % 2 ? round : [...round, [0, south * (wide - (quarter ? 0.015 : 0.06))]]
+  })
+  const rim = outline.map(([x, z]) => [x * 0.82, 0.062, z * 0.76])
+  const foot = outline.map(([x, z]) => [x, 0, z])
+  const top = rim.flatMap((p, i) => [[0, 0.045, 0], rim[(i + 1) % rim.length], p])
+  const sides = foot.flatMap((p, i) => {
+    const j = (i + 1) % foot.length
+    return [p, rim[i], rim[j], p, rim[j], foot[j]]
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...top, ...sides].flat(), 3))
+  g.computeVertexNormals()
+  // the top is lit level, hollow or not
+  const normal = g.getAttribute('normal')
+  top.forEach((_, i) => normal.setXYZ(i, 0, 1, 0))
+  // a little darker in the hollow
+  g.setAttribute('color', new THREE.Float32BufferAttribute([...top, ...sides].flatMap((p) => Array(3).fill(p[0] || p[2] ? 1 : 0.95)), 3))
+  return g
+}
+
 /** A lumpy six-sided stone, light on top and dark underneath. */
 function pebble(): THREE.BufferGeometry {
   return sprite(
@@ -360,15 +478,15 @@ const SHAPES: Record<Kind, THREE.BufferGeometry> = {
   bloom: bloom(),
   pine: pine(),
   bamboo: bamboo(),
-  pebble: pebble(),
+  pebble: slab(),
   cobble: pebble(),
   boulder: boulder(),
   scrub: mergeGeometries([part(clump(0.17), 0, 0.1, 0), part(clump(0.12), 0.15, 0.07, 0.06), part(clump(0.11), -0.1, 0.06, -0.11)]),
   brush: mergeGeometries([part(twig(0.42), 0, 0, 0), part(twig(0.34), 0.03, 0, 0, 0, -0.6), part(twig(0.36), -0.03, 0, 0, 0, 0.55), part(twig(0.3), 0, 0, 0.03, 0.65), part(twig(0.32), 0, 0, -0.03, -0.6)]),
   stone: clump(0.16).scale(1, 0.6, 0.85).translate(0, 0.04, 0),
 }
-/** Grey, warm grey, tan, brown and pale. */
-const PEBBLES = [0x9d9c9a, 0xb4a998, 0xc2a57c, 0x8d6a4a, 0xd8ccb4].map((c) => new THREE.Color(c))
+/** What a road's stones lean to from the colour of its ground. */
+const STONE_GREY = new THREE.Color(0x9a968e)
 /** Greys of the rock they lie on. */
 const COBBLES = [0x8b8780, 0x9d9a92, 0x76726b, 0xa9a398].map((c) => new THREE.Color(c))
 const COLOURS: Record<'scrub' | 'brush' | 'stone' | 'boulder' | 'reed' | 'fern' | 'bloom' | 'pine' | 'bamboo', [THREE.Color, THREE.Color]> = {
@@ -387,6 +505,8 @@ const LEAVES = [0xc9a227, 0xb5651d, 0x8a5a2b, 0xd4922f].map((c) => new THREE.Col
 const MATERIAL = new THREE.MeshLambertMaterial({ flatShading: true })
 // drawn over the ground it lies on, which it would otherwise flicker into
 const LITTER = new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+// over the road, which a slab laid on a bend of it would otherwise flicker into
+const SLABS = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
 const SPRITES = new THREE.MeshLambertMaterial({ vertexColors: true })
 const TINTED = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) // trunks and leaves of one shape
 // Each sprite's spot is placed as usual, and its shape is then laid out around that spot as the camera sees it. They
@@ -402,9 +522,11 @@ SPRITES.onBeforeCompile = (shader) => {
   )
 }
 
+const UPRIGHT = new THREE.Vector3(0, 1, 0)
+
 /** Puts the colour of an item into `color`. */
 function paint({ kind, shade, color: ground }: Item, color: THREE.Color) {
-  if (kind === 'pebble') return color.copy(PEBBLES[Math.floor(shade * PEBBLES.length) % PEBBLES.length])
+  if (kind === 'pebble') return color.set(ground!).lerp(STONE_GREY, 0.2 * ((shade * 7) % 1)).multiplyScalar(0.93 + 0.14 * shade)
   if (kind === 'leaf') return color.copy(LEAVES[Math.floor(shade * LEAVES.length) % LEAVES.length])
   if (kind === 'cobble') return color.copy(COBBLES[Math.floor(shade * COBBLES.length) % COBBLES.length])
   if (kind === 'tuft') return color.set(ground!).multiplyScalar(0.88 + 0.3 * shade)
@@ -415,21 +537,26 @@ function paint({ kind, shade, color: ground }: Item, color: THREE.Color) {
 export function buildDetail(items: Item[]): THREE.InstancedMesh[] {
   const spot = new THREE.Object3D()
   const color = new THREE.Color()
+  const [normal, turned] = [new THREE.Vector3(), new THREE.Quaternion()]
   return (Object.keys(SHAPES) as Kind[]).flatMap((kind) => {
     const these = items.filter((i) => i.kind === kind)
     if (these.length === 0) return []
-    const flat = kind === 'tuft' || kind === 'reed' || kind === 'bloom' || kind === 'pebble' || kind === 'cobble'
-    const mesh = new THREE.InstancedMesh(SHAPES[kind], flat ? SPRITES : kind === 'leaf' ? LITTER : kind === 'pine' || kind === 'bamboo' ? TINTED : MATERIAL, these.length)
+    const flat = kind === 'tuft' || kind === 'reed' || kind === 'bloom' || kind === 'cobble'
+    const mesh = new THREE.InstancedMesh(SHAPES[kind], flat ? SPRITES : kind === 'pebble' ? SLABS : kind === 'leaf' ? LITTER : kind === 'pine' || kind === 'bamboo' ? TINTED : MATERIAL, these.length)
     these.forEach((item, n) => {
       spot.position.set(item.x, item.y + (kind === 'leaf' ? 0.12 : 0), item.z) // caught on the grass, where they can be seen
-      spot.rotation.y = item.turn
-      spot.scale.setScalar(item.size)
+      // turned about its own upright, and then laid along the ground
+      const [east, south] = item.tilt ?? [0, 0]
+      spot.quaternion.setFromUnitVectors(UPRIGHT, normal.set(-east, 1, -south).normalize()).multiply(turned.setFromAxisAngle(UPRIGHT, item.turn))
+      spot.scale.set(item.size, item.size * (item.relief === undefined ? 1 : 0.2 + 1.2 * item.relief), item.across === undefined ? item.size : item.across / DEEP)
+      // slabs that lie over one another, where roads meet, do not fight for the same height
+      if (kind === 'pebble') spot.position.y += 0.006 * item.shade
       spot.updateMatrix()
       mesh.setMatrixAt(n, spot.matrix)
       mesh.setColorAt(n, paint(item, color))
     })
     mesh.receiveShadow = true
-    mesh.castShadow = !flat && kind !== 'leaf' // too many and too small to be worth it
+    mesh.castShadow = !flat && kind !== 'leaf' && kind !== 'pebble' // too many and too small to be worth it
     mesh.raycast = () => {} // a click has to hit the ground under it
     mesh.computeBoundingSphere()
     return [mesh]

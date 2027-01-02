@@ -24,9 +24,16 @@ const BLOCKING = ['chair']
 /** The pier at the beach, a little above the sand so that its planks stay clear of it. */
 export const DERMAGA: Deck = { length: 15, width: 2, transform: turned(41.5, 1.25, 30, 0) }
 
-/** The trees of models/trees.glb. The model tree_NxN is N tiles wide. */
+/** The trees of models/trees.glb. The model <kind>_NxN is N tiles wide. */
 export const TREES = 'models/trees.glb'
-const trees = (...sizes: number[]): SourceFile => ({ path: TREES, type: 'glb', nodes: sizes.map((n) => `tree_${n}x${n}`) })
+/**
+ * The kinds of tree, and the widths each is made in. trembesi is the broad rain tree, beringin the banyan with its
+ * hanging roots, moringa is kelor, cemara the pointed casuarina-pine, bamboo a clump of 12 to 18 canes.
+ */
+export const SPECIES: Record<string, number[]> = {
+  trembesi: [3, 4, 5, 6, 7], beringin: [5, 7], moringa: [3], cemara: [3, 4], bamboo: [3, 4], palm: [3, 4],
+}
+const trees = (...sizes: number[]): SourceFile => ({ path: TREES, type: 'glb', nodes: sizes.map((n) => `trembesi_${n}x${n}`) })
 
 const ground = (id: RegionId, water = false): MapConfig => ({
   name: id,

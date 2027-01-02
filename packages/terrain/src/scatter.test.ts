@@ -1,6 +1,7 @@
 // @vitest-environment node
 import * as THREE from 'three'
 import type { Ground } from './ground'
+import { faceColor } from './zones'
 import { LEVEL_HEIGHT } from './terrain'
 import { buildDetail, scatterDetail } from './scatter'
 
@@ -42,6 +43,8 @@ test('nothing grows in water or on painted sand, and a cave has only stones', ()
 
 test('clean ground has nothing lying on it, however steep', () => {
   expect(scatterDetail(slope(1.2, { clean: true }), area)).toEqual([])
+  // the rock of a very steep face is painted on it, not strewn
+  expect(scatterDetail(slope(3, { clean: true, walkable: () => false, boulders: false }), area)).toEqual([])
 })
 
 /** Four level squares of 10 x 10 tiles side by side: grass, gravel, rock and a map's own dark forest. */
@@ -60,7 +63,7 @@ test('grass stands in tufts on green ground and pebbles lie on gravel, even wher
   expect(items.filter((t) => !['tuft', 'pebble', 'cobble'].includes(t.kind))).toEqual([])
   for (const i of [0, 3]) expect(tufts[i]).toBeGreaterThanOrEqual(10) // a tile
   expect([tufts[1], tufts[2]]).toEqual([0, 0])
-  expect(pebbles[1]).toBeGreaterThanOrEqual(20)
+  expect(pebbles[1]).toBeGreaterThanOrEqual(6)
   expect([pebbles[0], pebbles[2], pebbles[3]]).toEqual([0, 0, 0])
 })
 
@@ -76,26 +79,108 @@ test('tufts and pebbles are in the same places whichever piece of ground they ar
   expect(key(halves)).toEqual(key(scatterDetail(fields, whole)))
 })
 
-test('a tuft is blades standing up and a pebble has a body, each drawn many at a time', () => {
+test('a tuft is blades standing up and gravel is flat slabs lying down, each drawn many at a time', () => {
   const meshes = buildDetail(scatterDetail(fields, whole).filter((t) => t.kind !== 'cobble'))
   expect(meshes).toHaveLength(2)
   const sizes = meshes.map((mesh) => {
     mesh.geometry.computeBoundingBox()
     const size = mesh.geometry.boundingBox!.getSize(new THREE.Vector3())
-    return { wide: Math.max(size.x, size.z), high: size.y, count: mesh.count }
+    return { x: size.x, z: size.z, high: size.y, count: mesh.count }
   })
-  const [tuft, pebble] = sizes.sort((a, b) => b.high - a.high)
+  const [tuft, slab] = sizes.sort((a, b) => b.high - a.high)
   expect(tuft.high).toBeGreaterThan(0.38) // to the knee, at its usual size
   expect(tuft.high).toBeLessThan(0.5)
-  expect(tuft.wide).toBeGreaterThan(0.35)
-  expect(tuft.wide).toBeLessThan(0.55)
-  expect(pebble.high).toBeGreaterThan(0.05)
-  expect(pebble.wide).toBeLessThan(0.2)
-  expect(Math.min(tuft.count, pebble.count)).toBeGreaterThan(500)
+  expect(tuft.x).toBeGreaterThan(0.35)
+  expect(tuft.x).toBeLessThan(0.55)
+  // a unit long and shorter across, low: it is drawn about a third of a tile long
+  expect(slab.x).toBeCloseTo(1, 1)
+  expect(slab.z).toBeGreaterThan(0.6)
+  expect(slab.z).toBeLessThan(0.8)
+  expect(slab.high).toBeLessThan(0.15)
+  expect(Math.min(tuft.count, slab.count)).toBeGreaterThan(500)
+})
+
+const gravel = () => scatterDetail(fields, whole).filter((t) => t.kind === 'pebble')
+
+test('the stones of gravel are of many sizes and shapes, set in rows with none on another', () => {
+  const slabs = gravel()
+  const long = slabs.map((s) => s.size)
+  const shape = slabs.map((s) => s.across! / s.size)
+  expect(Math.max(...long) / Math.min(...long)).toBeGreaterThan(2)
+  expect(Math.max(...long)).toBeLessThan(0.65)
+  expect(Math.min(...long)).toBeGreaterThan(0.15)
+  expect(Math.min(...shape)).toBeLessThan(0.65) // some long
+  expect(Math.max(...shape)).toBeGreaterThan(1.1) // and some as wide as they are long, or wider
+  // on the field's gravel, which has no road to turn with, they lie square with the tiles
+  const inner = slabs.filter((s) => s.x > 11 && s.x < 19 && s.z > 1 && s.z < 9)
+  expect(inner.length / 64).toBeGreaterThanOrEqual(6)
+  for (const a of inner) {
+    const over = slabs.filter((b) => b !== a && Math.abs(a.x - b.x) < (a.size + b.size) * 0.48 && Math.abs(a.z - b.z) < (a.across! + b.across!) * 0.48)
+    expect(over).toEqual([])
+  }
+})
+
+test('the stones of a road have nearly the colour of its ground, and no dark border', () => {
+  const [mesh] = buildDetail(gravel())
+  const ground = new THREE.Color(faceColor(3, 0))
+  const colour = new THREE.Color()
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getColorAt(i, colour)
+    expect(Math.hypot(colour.r - ground.r, colour.g - ground.g, colour.b - ground.b)).toBeLessThan(0.1)
+  }
+  const { color, normal, position } = mesh.geometry.attributes
+  for (let i = 0; i < position.count; i++) {
+    expect(color.getX(i)).toBeGreaterThan(0.94)
+    expect(normal.getY(i)).toBeGreaterThan(0.75) // sloping gently down its sides
+  }
+})
+
+/** A road of gravel over 20 x 20 tiles, where `road` says. */
+const paved = (road: (x: number, z: number) => boolean, heightAt = (_x: number, _z: number) => 0): Ground => {
+  const face = (...points: [number, number][]) => ({ points, kind: 3, steepness: 0 })
+  return { heightAt, spec: { faces: [face([0, 0], [0, 20], [20, 20]), face([0, 0], [20, 20], [20, 0])], clean: true, road } } as unknown as Ground
+}
+const middle = { x: 8, z: 8, w: 4, d: 4 }
+/** How far a slab is turned from square with the tiles, from 0 to a quarter turn. */
+const turned = (turn: number) => ((turn % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2)
+
+test('a slab is a rounded rectangle, a little dented', () => {
+  const [mesh] = buildDetail(gravel())
+  const at = mesh.geometry.getAttribute('position')
+  const corners = Array.from({ length: at.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(at, i))
+  const { max } = new THREE.Box3().setFromPoints(corners)
+  // its corners are rounded off
+  expect(corners.filter((p) => Math.abs(p.x) > 0.9 * max.x && Math.abs(p.z) > 0.9 * max.z)).toEqual([])
+  // the middle of its top lies lower than round it
+  const middle = corners.filter((p) => Math.hypot(p.x, p.z) < 0.01)
+  expect(middle.length).toBeGreaterThan(0)
+  for (const p of middle) expect(p.y).toBeLessThan(max.y - 0.01)
+  // and its outline is not quite true
+  const edge = corners.filter((p) => p.y === max.y && Math.abs(p.x) < 0.05).map((p) => Math.abs(p.z))
+  expect(Math.max(...edge) - Math.min(...edge)).toBeGreaterThan(0.01)
+})
+
+test('slabs are laid along the road they are on', () => {
+  for (const s of scatterDetail(paved((_x, z) => Math.abs(z - 10) < 2), middle)) expect(Math.abs(Math.sin(s.turn))).toBeLessThan(0.1) // long side along it
+  // the ground here is gravel all over: only what is on the road itself tells
+  const slanting = scatterDetail(paved((x, z) => Math.abs(x - z) < 3), middle).filter((s) => Math.abs(s.x - s.z) < 2)
+  expect(slanting.length).toBeGreaterThan(30)
+  for (const s of slanting) expect(Math.abs(turned(s.turn) - Math.PI / 4)).toBeLessThan(0.1)
+})
+
+test('a slab lies along the slope of the road', () => {
+  const [mesh] = buildDetail(scatterDetail(paved(() => true, (x) => x), middle)) // a level up each tile eastward
+  const matrix = new THREE.Matrix4()
+  mesh.getMatrixAt(0, matrix)
+  const up = new THREE.Vector3(0, 1, 0).transformDirection(matrix)
+  expect(up.x).toBeCloseTo(-LEVEL_HEIGHT / Math.hypot(1, LEVEL_HEIGHT), 2)
+  expect(up.z).toBeCloseTo(0, 2)
+  // and none where the ground is too steep to lay one, as at the foot of a bank
+  expect(scatterDetail(paved(() => true, (x) => x * 4), middle)).toEqual([])
 })
 
 test('grass and pebbles are flat sprites of a few triangles that stand on their spot', () => {
-  const meshes = buildDetail(scatterDetail(fields, whole))
+  const meshes = buildDetail(scatterDetail(fields, whole).filter((t) => t.kind !== 'pebble'))
   for (const { geometry } of meshes) {
     const at = geometry.getAttribute('position')
     const corners = geometry.index ? Array.from(geometry.index.array) : [...Array(at.count).keys()]
@@ -113,7 +198,7 @@ test('grass and pebbles are flat sprites of a few triangles that stand on their 
 })
 
 test('grass and pebbles are turned to face the camera, wherever it looks from', () => {
-  for (const mesh of buildDetail(scatterDetail(fields, whole))) {
+  for (const mesh of buildDetail(scatterDetail(fields, whole).filter((t) => t.kind !== 'pebble'))) {
     const shader = { vertexShader: THREE.ShaderLib.lambert.vertexShader } as THREE.WebGLProgramParametersWithUniforms
     ;(mesh.material as THREE.Material).onBeforeCompile(shader, null!)
     expect(shader.vertexShader).not.toContain('#include <project_vertex>')
@@ -252,4 +337,54 @@ test('pines and bamboo stand above the grass, fewer than it, and back from what 
     expect(mesh.geometry.boundingBox!.max.y).toBeGreaterThan(1.5)
   }
   expect(Math.min(...tall.map((i) => i.x))).toBeGreaterThanOrEqual(20)
+})
+
+test('a road is kept clear of rocks, plants, stones and leaves, on the slope or off it', () => {
+  const road = (x: number) => x >= 20 && x < 30
+  const climbing = { ...slope(0.6, { overgrown: true, bounds: { x: 0, z: 0, w: 1, d: 1 }, walkable: () => false, kerb: () => 2, trees: [{ x: 22, z: 4, w: 6, d: 6 }], road }) }
+  const found = scatterDetail(climbing, { x: 0, z: 0, w: 40, d: 40 })
+  expect(found.filter((i) => road(i.x))).toEqual([])
+  expect(found.filter((i) => !road(i.x)).length).toBeGreaterThan(100)
+  // not even reaching over its edge
+  expect(found.filter((i) => i.kind === 'boulder' && i.x + i.size / 2 > 20 && i.x - i.size / 2 < 30)).toEqual([])
+})
+
+/** A box from 5 to 15 both ways. */
+const box: [number, number][] = [[5, 5], [15, 5], [15, 15], [5, 15]]
+const inBox = (i: { x: number; z: number }) => i.x > 5 && i.x < 15 && i.z > 5 && i.z < 15
+
+test('what is excluded from a box does not lie in it, and the rest still does', () => {
+  const ground = (what: string[]) => slope(0.6, { excluded: [{ floor: box, what }] })
+  const inside = (what: string[]) => new Set(scatterDetail(ground(what), area).filter(inBox).map((i) => i.kind))
+  expect(inside([])).toEqual(new Set(['scrub', 'brush', 'stone']))
+  expect(inside(['bush'])).toEqual(new Set(['stone']))
+  expect(inside(['rock'])).toEqual(new Set(['scrub', 'brush']))
+  expect(scatterDetail(ground(['rock', 'bush']), area).filter(inBox)).toEqual([])
+  expect(scatterDetail(ground(['rock', 'bush']), area).length).toBeGreaterThan(100) // outside it
+})
+
+test('grass and gravel are excluded apart from one another, and no big rock reaches into a box', () => {
+  const ground = (what: string[]) => ({ ...fields, spec: { ...fields.spec, excluded: [{ floor: box, what }] } }) as unknown as Ground
+  const kinds = (what: string[]) => new Set(scatterDetail(ground(what), whole).filter((i) => i.x > 5 && i.x < 15 && i.z > 5).map((i) => i.kind))
+  expect(kinds(['grass'])).toEqual(new Set(['pebble']))
+  expect(kinds(['gravel'])).toEqual(new Set(['tuft']))
+  const walled = { ...drawnMap, spec: { ...drawnMap.spec, excluded: [{ floor: [[22, 0], [28, 0], [28, 40], [22, 40]], what: ['rock'] }] } } as unknown as Ground
+  for (const { x, size } of scatterDetail(walled, { x: 0, z: 0, w: 40, d: 40 }).filter((i) => i.kind === 'boulder')) {
+    expect(x + size / 2 <= 22 || x - size / 2 >= 28).toBe(true)
+  }
+})
+
+test('stones stand out of the road by different amounts', () => {
+  const [mesh] = buildDetail(gravel())
+  const [matrix, scale] = [new THREE.Matrix4(), new THREE.Vector3()]
+  const high = Array.from({ length: mesh.count }, (_, i) => {
+    mesh.getMatrixAt(i, matrix)
+    matrix.decompose(new THREE.Vector3(), new THREE.Quaternion(), scale)
+    return scale.y / scale.x
+  })
+  expect(Math.max(...high) / Math.min(...high)).toBeGreaterThan(3)
+  expect(Math.max(...high)).toBeLessThan(1.6)
+  // and a raised one shows a side
+  const normal = mesh.geometry.getAttribute('normal')
+  expect(Math.min(...Array.from({ length: normal.count }, (_, i) => normal.getY(i)))).toBeLessThan(0.9)
 })

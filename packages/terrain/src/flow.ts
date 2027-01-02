@@ -61,9 +61,9 @@ function survey(ground: Ground): (x: number, z: number) => Point {
     const levels = body.map(level)
     const top = levels.reduce((best, l, k) => (l > levels[best] ? k : best), 0)
     if (levels[top] - levels.reduce((low, l) => Math.min(low, l), Infinity) < FALL) continue
-    // distances from the top, spread until none gets shorter
-    along[body[top]] = 0
-    const next = [body[top]]
+    // distances from the upper end, all the way across it, spread until none gets shorter
+    const next = body.filter((_, k) => levels[k] > levels[top] - 0.05)
+    for (const n of next) along[n] = 0
     for (let k = 0; k < next.length; k++) {
       const n = next[k]
       const [i, j] = [n % w, Math.floor(n / w)]

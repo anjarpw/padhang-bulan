@@ -24,6 +24,8 @@ export type Deck = {
     bare?: boolean // a platform, without guardrails
     rise?: number // the levels its middle arches above its ends; left out, it is flat and stands on legs
     ramp?: number // the share of its length each end of the arch climbs over; left out, a half, a round arch
+    // what may not be within the box of its length and width, with commas: grass, rock, gravel, tree, bush, puddle
+    excludes?: string
 }
 
 export type ObjectDescription = { id?: string } & ({ // id: its name in a saved config
@@ -45,8 +47,11 @@ export type ObjectDescription = { id?: string } & ({ // id: its name in a saved 
 } | {
     source: (SourceFile | Func)
     types: "follow-path"
-    path: [number, number][]
-} | ({ types: "pasture" } & Pasture))
+} & ({
+    path: [number, number][] // in the game's tiles
+} | {
+    pathRefOnMap: string // the id of a guide line drawn on the polygon's map
+}) | ({ types: "pasture" } & Pasture))
 
 export type MapConfig = {
     name: string

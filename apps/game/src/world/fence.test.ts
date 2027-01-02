@@ -99,3 +99,28 @@ test('round a tight corner the pieces are short enough to follow it', () => {
   }
   for (const p of pieces) expect(length(p) / p.long).toBeGreaterThan(0.6)
 })
+
+const referring = (pathRefOnMap: string): MapConfig => ({
+  name: 'desa', polygon: { path: 'map.svg', type: 'svg' },
+  Objects: [{ types: 'follow-path', source: { path: 'models/fences.glb', type: 'glb', nodes: ['fence_grass_1', 'fence_grass_2'] }, pathRefOnMap }],
+})
+/** Flat ground of 20 by 20 with one guide line drawn on it. */
+const guided: Polygon = {
+  vertices: [[0, 0], [20, 0], [20, 20], [0, 20]], triangles: [[0, 3, 2], [0, 2, 1]], walkable: [true, true], zones: [1, 1], heights: [0, 0, 0, 0],
+  guides: { hedge: [[[2.5, 2.5], [12.5, 12.5]]] },
+}
+
+test('a fence may follow a line drawn on the map, and is as one given its places', () => {
+  const footprints = areaConfigs({}).footprints
+  const fences = (config: MapConfig) => buildSpec(info, config, new Map(), footprints, guided).objects.filter((o) => o.kind === 'fence')
+  expect(fences(referring('hedge'))).toEqual(fences(fenced))
+  expect(() => fences(referring('no-such-line'))).toThrow('no-such-line')
+})
+
+test('a guide line is where it is drawn, whatever the land starts at', () => {
+  const moved = { ...info, bounds: { x: -20, z: 7, w: 20, d: 20 } }
+  const region = buildSpec(moved, referring('hedge'), new Map(), areaConfigs({}).footprints, guided)
+  const first = region.objects.find((o) => o.kind === 'fence')!
+  expect(first.at!.x).toBeLessThan(-14)
+  expect(first.at!.z).toBeGreaterThan(9)
+})
